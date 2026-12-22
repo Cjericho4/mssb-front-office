@@ -16,7 +16,7 @@ Keep the local URL private. Anyone with access to it on the same computer can re
 
 A commissioner who does not run Rio cannot read the opening event from a remote game. Have both streamers [save a result](stock-report-contract.md) from the received matchup. Compare both files on the organizer’s computer. Use **Use a saved HUD…** on the organizer’s device only with a retained opening event and verified provenance. Never combine concurrent backup copies by overwriting the season.
 
-Follow the [book and final score guide](stock-book.md). The final HUD can show an earlier score on a walk-off. Hide the live sources immediately at the finish. Do not wait for the timeout.
+A large lead can cause [early game-over flags](early-final.md) even with mercy disabled. A hidden label cannot establish that play has stopped. Follow the [book and final score guide](stock-book.md). The final HUD can show an earlier score on a walk-off. Hide the live sources immediately at the finish. Do not wait for the timeout.
 
 ## Data and limits
 
