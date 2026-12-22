@@ -386,6 +386,8 @@ export async function run(options, app) {
     leagueButton("Schedule game").click();
     await waitFor(()=>manager().querySelector(".lm-game"),"schedule two clubs");
     await shot("league_schedule");
+    const {seasonSelftest} = await import("./season-selftest.mjs");
+    await seasonSelftest({manager,leagueButton,check,waitFor,choose});
     leagueButton("Back to editor").click();
     await waitFor(()=>!manager(),"league manager closes");
     const reopened = await openSeasons();

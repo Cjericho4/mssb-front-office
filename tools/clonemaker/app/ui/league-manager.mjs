@@ -1,4 +1,11 @@
 import {enroll, newId} from "./league.mjs";
+import {parseDraft,draftGuide} from "./season-draft.mjs";
+import {drawClubs} from "./season-clubs.mjs";
+import {drawTrades} from "./season-trades.mjs";
+import {drawArt} from "./season-art.mjs";
+import {roster} from "./league-transactions.mjs";
+import {sampleSeason,carrySeason,validateSnapshots} from "./season-match.mjs";
+import {drawSchedule,drawTable,receiveMatchup} from "./season-schedule.mjs";
 import {positions} from "./rio-roster.mjs";
 import {openSeasons} from "./league-store.mjs";
 import {club, createSeason, recordGame, saveClub, schedule, standings, totals, trade, validateBook} from "./league-book.mjs";
@@ -62,7 +69,8 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
   const header = group("lm-header"), rail = group("lm-rail"), page = group("lm-page");
   const panel = group("lm-panel",form,note,page);
   dialog.append(header,group("lm-main",rail,panel));
-  let list, book, revision, chosen, view="Clubs", busy=false;
+  let list, book, revision, storeKey, chosen, view="Clubs", busy=false;
+  let filters={};
   const idOf = t => t.league.teamId;
   const option = t => [idOf(t), t.league.displayName];
   const nameOf = r => r.label || names.get(r.source) || "Open spot";
@@ -71,6 +79,7 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
   function message(text="", error=false) {
     note.textContent = text;
     note.classList.toggle("lm-error",error);
+    if (error) note.scrollIntoView({block:"nearest"});
   }
   async function act(fn) {
     if (busy) return;
@@ -121,7 +130,11 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
   async function commit(next, text, select=chosen, creating=false) {
     if (new Blob([JSON.stringify(next)]).size > 128*1024*1024)
       throw Error("This edit would exceed the 128 MiB season backup limit.");
-    revision = await store.put(next,creating ? 0 : revision);
+    const key=creating ? newId() : storeKey;
+    validateSnapshots(next);
+    revision = await store.put(next,creating ? 0 : revision,key);
+    storeKey=key;
+    if (creating) filters={};
     book = next;
     chosen = select;
     list = await store.list();
@@ -129,22 +142,63 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
     message(text);
   }
   async function open(id) {
-    ({book,revision} = await store.get(id));
-    validateBook(book);
+    const saved=await store.get(id);
+    book=validateSnapshots(validateBook(saved.book));
+    revision=saved.revision;
+    storeKey=id;
+    filters={};
     chosen = undefined;
     view = "Clubs";
     draw();
+  }
+  function draftUpload() {
+    const upload=tag("input");
+    upload.type="file";
+    upload.accept=".csv,text/csv";
+    upload.hidden=true;
+    upload.onchange=()=>act(async()=>{
+      const [file]=upload.files;
+      upload.value="";
+      if (!file) return;
+      if (file.size>2*1024*1024) throw Error("Choose a draft CSV smaller than 2 MiB.");
+      const draft=parseDraft(await file.text(),"Draft");
+      for (const team of draft.teams) validateTeam(team);
+      const name=input((file.name.replace(/\.csv$/i,"") || "Draft").slice(0,64));
+      prompt("Review the draft",[
+        field("New season name",name),tag("p",draft.teams.length+" clubs · "+draft.teams.length*10+
+          " players. This creates a separate season. Use Restore backup to keep previous game records."),
+        table(["Club","Rio username","Stadium","Reserve"],draft.teams.map(t=>{
+          const key=idOf(t),v=draft.venues[key];
+          return [t.league.displayName,t.player || "Pending",v.stadium || "Flex",player(draft.reserves[key])];
+        }))],
+      "Import draft",async()=>{
+        view="Clubs";
+        await commit({...draft,name:name.value.trim()},"Draft imported. Check all ten players, hands, captain and stadium for each club before locking.",null,true);
+      });
+    });
+    return group("lm-file",button("Import draft CSV…",()=>upload.click()),upload);
+  }
+  function draftTools() {
+    return group("lm-actions",draftUpload(),button("Save CSV template…",async()=>{
+      const path=await invoke("save_draft_template");
+      if (path) message("Template saved to "+path);
+    }));
   }
   function newSeason() {
     const name = input();
     const copy = tag("input");
     copy.type = "checkbox";
-    const fields = [field("League and season",name)];
+    const type=picker([["league","All-Star · ten players and one stadium"],["classic","Classic · nine-player teams"]]);
+    copy.onchange=()=>{
+      type.disabled=copy.checked;
+      if (copy.checked) type.value=book.allStar ? "league" : "classic";
+    };
+    const fields = [field("League and season",name),field("Rules",type)];
     if (book?.teams.length) fields.push(field("Carry over clubs, uniforms and player IDs from "+book.name,copy));
+    fields.push(tag("p","Or start from a completed auction spreadsheet."),draftTools(),tag("small",draftGuide));
     prompt("New season",fields,"Create season",async () => {
       view = "Clubs";
-      const season = createSeason(name.value);
-      if (copy.checked) season.teams = book.teams;
+      const season = copy.checked ? carrySeason(book,name.value) : createSeason(name.value,{allStar:type.value==="league"});
       await commit(season,"Season saved on this device.",null,true);
     });
   }
@@ -152,10 +206,18 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
     return validateTeam(await invoke("prepare_team_sheet",{team:validateTeam(team)}));
   }
   async function restore([doc]) {
-    validateBook(doc);
-    const next = {...doc,id:newId(),teams:[]};
-    for (const t of doc.teams) next.teams.push(await prepare(t));
-    const name = input(doc.name);
+    doc=validateSnapshots(validateBook(doc));
+    const next = {...doc,teams:[],reserves:{}};
+    for (const t of doc.teams) {
+      next.teams.push(await prepare(t));
+      const reserve=doc.reserves[idOf(t)];
+      if (reserve) {
+        const rows=[{...reserve,pos:t.rows[0].pos},...t.rows.slice(1)];
+        const checked=await prepare({...t,rows});
+        next.reserves[idOf(t)]={...checked.rows[0],pos:reserve.pos};
+      }
+    }
+    const name = input(doc.name.slice(0,57)+" · Copy");
     prompt("Restore a separate season",[field("Season name",name),
       tag("p",doc.teams.length+" clubs · "+doc.games.length+" games. Existing seasons stay unchanged.")],
     "Restore copy",async () => {
@@ -299,9 +361,9 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
     const rows = [];
     for (const g of book.games) {
       const line = g.result?.lines.findIndex(r=>r.id===id) ?? -1;
-      if (line===-1) continue;
+      if (line===-1 || g.result.rehearsal) continue;
       const p = g.result.lines[line];
-      const team = club(book,line<9 ? g.away : g.home);
+      const team = club(book,p.teamId);
       rows.push([g.round,team.league.abbreviation,p.number || "—",p.name,p.ab,p.hits,p.hr,p.rbi,p.walks,p.outs,p.strikeouts]);
     }
     form.replaceChildren(tag("h3",name),tag("small","Player ID · "+id),
@@ -315,29 +377,44 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
     if (!rows.length) return page.append(tag("p","Import the first finished game from Schedule."));
     page.append(table(["Club","No.","Player","G","AB","H","HR","RBI","BB","Outs pitched","K pitched"],
       rows.map(r=>{
-        const team = book.teams.find(t=>t.rows.some(p=>p.playerId===r.id));
-        const now = team?.rows.find(p=>p.playerId===r.id);
+        const team = book.teams.find(t=>roster(book,t).some(p=>p.playerId===r.id));
+        const now = team && roster(book,team).find(p=>p.playerId===r.id);
         const label = button(now ? nameOf(now) : r.name,()=>history(r.id,now ? nameOf(now) : r.name),"lm-player");
         label.title = r.id;
         return [team?.league.abbreviation || "Former",tag("b",(now ? now.number : r.number)||"—","lm-number"),
           label,r.games,r.ab,r.hits,r.hr,r.rbi,r.walks,r.outs,r.strikeouts];
       })));
   }
+  function go(tab) {view=tab;draw();}
+  function selectClub(id) {chosen=id;draw();}
+  async function createDemo() {
+    view="Clubs";
+    const demo=sampleSeason();
+    await commit(demo,"Fictional exhibition. Open Schedule to review the first game. Supply your own artwork for in-game changes.",idOf(demo.teams[0]),true);
+  }
   function draw() {
     form.replaceChildren();
     page.replaceChildren();
     panel.scrollTop = 0;
-    header.replaceChildren(tag("strong","Leagues"),tag("span","Saved on this device"),button("Back to editor",()=>dialog.close()));
-    rail.replaceChildren(button("+ New season",newSeason,"lm-new"),files("Restore backup…",1,restore));
+    const ctx={book,chosen,tag,group,table,field,picker,input,button,crest,form,panel,dialog,page,option,player,act,message,
+      files,prompt,commit,draw,invoke,add,validateTeam,selectClub,go};
+    header.replaceChildren(tag("strong","League Desk"),tag("span","Saved on this device"),button("Back to editor",()=>dialog.close()));
+    rail.replaceChildren(button("+ New season",newSeason,"lm-new"),files("Restore backup…",1,restore),
+      files("Open matchup…",1,([doc])=>receiveMatchup(ctx,doc)));
     if (!book) {
-      page.append(tag("h2","Keep your league together"),tag("p","Save rosters and uniforms, set a schedule and track each player across games."),
-        button("Create your first season",newSeason,"lm-primary"));
+      page.append(group("sd-welcome",tag("small","ALL-STAR  /  SEASON SETUP"),tag("h2","From draft night to game day"),
+        tag("p","Save the draft once. Change the batting order, make trades and keep each player’s record with them."),
+        group("lm-actions",button("Create your first season",newSeason,"lm-primary"),button("Try an exhibition",createDemo))),
+        tag("h3","Already have a draft?"),draftTools(),
+        tag("h3","Playing a scheduled game?"),tag("p","Open the organizer’s Matchup.json. Check your lineup, add your local artwork and compare the pack with the other streamer."));
       return;
     }
-    const seasons = picker(list.map(s=>[s.id,s.name]),book.id);
+    const seasons = picker(list.map(s=>[s.id,s.name]),storeKey);
     seasons.onchange = ()=>act(()=>open(seasons.value));
-    rail.append(field("Active season",seasons),tag("small",book.teams.length+" clubs · "+book.games.filter(g=>g.result).length+" games played"));
-    for (const tab of ["Clubs","Schedule","Standings","Season stats"]) {
+    rail.append(field("Active season",seasons),tag("small",book.teams.length+" clubs · "+book.games.filter(g=>g.result && !g.result.rehearsal).length+" games played"+
+      (book.allStar ? (book.locked ? " · Locked" : " · Draft open") : "")));
+    const tabs=book.allStar ? ["Clubs","Schedule","Artwork","Trades","Standings","Season stats"] : ["Clubs","Schedule","Standings","Season stats"];
+    for (const tab of tabs) {
       const b = button(tab,()=>{view=tab;draw();},"lm-nav");
       b.setAttribute("aria-pressed",String(view===tab));
       rail.append(b);
@@ -349,7 +426,13 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
       const saved = await invoke("save_season_backup",{json:JSON.stringify(book)});
       if (saved) message("Saved "+saved);
     }));
-    if (view==="Clubs") clubs(); else if (view==="Schedule") fixtures(); else if (view==="Standings") records(); else stats();
+    rail.append(button("Try an exhibition",createDemo));
+    if (view==="Clubs") book.allStar ? drawClubs(ctx) : clubs();
+    else if (view==="Schedule") book.allStar ? drawSchedule(ctx,filters) : fixtures();
+    else if (view==="Trades") drawTrades(ctx);
+    else if (view==="Artwork") drawArt(ctx);
+    else if (view==="Standings") book.allStar ? drawTable(ctx) : records();
+    else stats();
   }
   dialog.oncancel = e=>{if (busy) e.preventDefault();};
   dialog.onclose = ()=>{store.close();dialog.remove();};

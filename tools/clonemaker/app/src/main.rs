@@ -7,6 +7,10 @@ mod planner_textures;
 mod portrait_assets;
 mod portraits;
 mod rio_teams;
+mod season_book;
+mod season_files;
+mod season_overlay;
+mod season_reports;
 mod selftest;
 mod tournament;
 mod tournament_files;
@@ -201,6 +205,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Core::default())
+        .manage(season_reports::StartWatch::default())
         .manage(native_launch::Launcher::default())
         .manage(options)
         .setup(|app| {
@@ -221,6 +226,18 @@ fn main() {
             tournament_files::save_tournament_team,
             tournament_files::save_tournament_matchup_sheet,
             tournament_files::save_season_backup,
+            season_files::build_stock_matchup,
+            season_files::install_stock_matchup,
+            season_reports::read_rio_game,
+            season_reports::watch_rio_start,
+            season_reports::cancel_rio_watch,
+            season_book::save_stream_book,
+            season_overlay::save_league_overlay,
+            season_overlay::save_league_final,
+            season_files::save_stock_art,
+            season_files::save_draft_template,
+            season_files::save_league_result,
+            season_files::stock_templates,
             tournament_library::list_tournament_teams,
             tournament_library::load_tournament_team,
             tournament_library::remember_imported_team,

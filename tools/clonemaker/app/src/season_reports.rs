@@ -1,0 +1,626 @@
+use serde_json::Value;
+use std::{
+    fs::{self, File},
+    io::Read,
+    path::{Component, Path, PathBuf},
+};
+use tauri::AppHandle;
+use tauri_plugin_dialog::DialogExt;
+
+const LIMIT: u64 = 16 * 1024 * 1024;
+const FOLDER: &str =
+    "Select the local Project Rio user folder. Avoid links and redirected folders.";
+const CHANGED: &str =
+    "Rio files changed during the check. Wait for a complete update and try again.";
+const HUD: &str = "Cannot read a complete decoded HUD. Check the Rio user folder and try again.";
+const REPORT: &str =
+    "Cannot read a complete decoded report for this game. Wait for the final result.";
+
+pub(crate) fn local_profile_path(path: &Path) -> bool {
+    #[cfg(windows)]
+    let disk = matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(),
+        std::path::Prefix::Disk(_) | std::path::Prefix::VerbatimDisk(_)));
+    #[cfg(not(windows))]
+    let disk = true;
+    disk && path.is_absolute() && path.components().all(|p| p != Component::ParentDir)
+}
+
+fn safe_path(path: &Path, directory: bool) -> bool {
+    if !local_profile_path(path) {
+        return false;
+    }
+    let parts: Vec<_> = path.ancestors().collect();
+    for part in parts.into_iter().rev() {
+        let Ok(meta) = fs::symlink_metadata(part) else {
+            return false;
+        };
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+            if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+                return false;
+            }
+        }
+        if part == path && !directory {
+            if !meta.is_file() || meta.len() == 0 || meta.len() > LIMIT {
+                return false;
+            }
+        } else if !meta.is_dir() {
+            return false;
+        }
+    }
+    true
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn open_read(path: &Path) -> Option<File> {
+    use rustix::fs::{open, openat, Mode, OFlags};
+    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
+    let mut dir = open("/", flags | OFlags::DIRECTORY, Mode::empty()).ok()?;
+    for name in path.parent()?.strip_prefix("/").ok()?.iter() {
+        dir = openat(&dir, name, flags | OFlags::DIRECTORY, Mode::empty()).ok()?;
+    }
+    Some(
+        openat(&dir, path.file_name()?, flags, Mode::empty())
+            .ok()?
+            .into(),
+    )
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn open_read(path: &Path) -> Option<File> {
+    let mut options = File::options();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+        options.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
+    }
+    options.open(path).ok()
+}
+
+fn read_file(path: &Path, error: &str) -> Result<Vec<u8>, String> {
+    if !safe_path(path, false) {
+        return Err(error.into());
+    }
+    let file = open_read(path).ok_or(error)?;
+    let meta = file.metadata().map_err(|_| error)?;
+    if !meta.is_file() || meta.len() > LIMIT {
+        return Err(error.into());
+    }
+    let mut bytes = Vec::new();
+    file.take(LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| error)?;
+    if bytes.len() as u64 != meta.len() {
+        return Err(CHANGED.into());
+    }
+    Ok(bytes)
+}
+
+fn find_report(root: &Path, id: &str) -> Result<PathBuf, String> {
+    let dir = root.join("StatFiles").join("MarioSuperstarBaseball");
+    if !safe_path(&dir, true) {
+        return Err(REPORT.into());
+    }
+    let suffix = format!("_{id}.json");
+    let mut found = None;
+    for entry in fs::read_dir(dir).map_err(|_| REPORT)? {
+        let entry = entry.map_err(|_| REPORT)?;
+        let filename = entry.file_name();
+        let name = filename.to_string_lossy();
+        if name.starts_with("decoded.")
+            && name.ends_with(&suffix)
+            && name.len() > "decoded.".len() + suffix.len()
+        {
+            if found.is_some() {
+                return Err("More than one decoded report matches this game. Review the files before importing.".into());
+            }
+            found = Some(entry.path());
+        }
+    }
+    found.ok_or_else(|| REPORT.into())
+}
+
+fn read_game(root: &Path, finished: bool) -> Result<Value, String> {
+    if !safe_path(root, true) {
+        return Err(FOLDER.into());
+    }
+    let path = root.join("HudFiles").join("decoded.hud.json");
+    let bytes = read_file(&path, HUD)?;
+    let hud: Value = serde_json::from_slice(&bytes).map_err(|_| HUD)?;
+    let id = hud["GameID"]
+        .as_str()
+        .filter(|s| {
+            (1..=13).contains(&s.len())
+                && !s.starts_with('0')
+                && s.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        })
+        .ok_or(HUD)?;
+    if hud["Version"] != "2.3.0" || !hud["Away Roster 0"]["CharID"].is_string() {
+        return Err(HUD.into());
+    }
+    let report = if finished {
+        let report_path = find_report(root, id)?;
+        let raw = read_file(&report_path, REPORT)?;
+        let doc: Value = serde_json::from_slice(&raw).map_err(|_| REPORT)?;
+        if doc["GameID"] != id || doc["Version"] != hud["Version"] || doc["Quitter Team"] != "None"
+        {
+            return Err(
+                "Check the game ID and Rio version. A quit game cannot be recorded.".into(),
+            );
+        }
+        let last = doc["Events"]
+            .as_array()
+            .and_then(|e| e.last())
+            .and_then(|e| e["Event Num"].as_u64())
+            .ok_or(REPORT)?;
+        if hud["Event Num"] != format!("{last}b") {
+            return Err("The HUD does not match the last completed play.".into());
+        }
+        if find_report(root, id)? != report_path || read_file(&report_path, REPORT)? != raw {
+            return Err(CHANGED.into());
+        }
+        doc
+    } else {
+        Value::Null
+    };
+    if read_file(&path, HUD)? != bytes {
+        return Err(CHANGED.into());
+    }
+    Ok(Value::Object(
+        [("hud".into(), hud), ("report".into(), report)]
+            .into_iter()
+            .collect(),
+    ))
+}
+
+#[tauri::command]
+pub(crate) async fn read_rio_game(app: AppHandle, finished: bool) -> Result<Option<Value>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(selected) = app
+            .dialog()
+            .file()
+            .set_title("Select the Project Rio user folder")
+            .blocking_pick_folder()
+        else {
+            return Ok(None);
+        };
+        let root = selected.into_path().map_err(|_| FOLDER)?;
+        read_game(&root, finished).map(Some)
+    })
+    .await
+    .map_err(|_| "Could not complete the local Rio check.".to_string())?
+}
+
+use sha2::{Digest, Sha256};
+use std::{
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc,
+    },
+    time::{Duration, Instant},
+};
+
+#[derive(Default)]
+pub(crate) struct StartWatch(Arc<AtomicU64>);
+
+pub(crate) struct VerifiedPack {
+    lineup: Value,
+    expected_pack: String,
+    // Rio can consume the starting HUD before the opening is captured.
+    hud: String,
+}
+
+pub(crate) fn verify_installed(
+    root: &Path,
+    lineup: &Value,
+    expected_reference: &str,
+    expected_pack: &str,
+) -> Result<VerifiedPack, String> {
+    use crate::tournament::encode_rio_matchup;
+    let hud = match lineup.get("startMethod") {
+        Some(method) if method == "menu" => {
+            if format!("{:x}", Sha256::digest(encode_rio_matchup(lineup.clone())?))
+                != expected_reference
+            {
+                return Err(MISMATCH.into());
+            }
+            Vec::new()
+        }
+        Some(_) => return Err(MISMATCH.into()),
+        None => {
+            let bytes = read_file(&root.join("HudFiles/hud.json"), MISMATCH)?;
+            if format!("{:x}", Sha256::digest(&bytes)) != expected_reference {
+                return Err(MISMATCH.into());
+            }
+            bytes
+        }
+    };
+    let verified = VerifiedPack {
+        lineup: lineup.clone(),
+        expected_pack: expected_pack.to_owned(),
+        hud: String::from_utf8(hud).map_err(|_| MISMATCH)?,
+    };
+    verified.check(root)?;
+    Ok(verified)
+}
+
+const MISMATCH: &str = "The installed files differ from the confirmed matchup. Check the selected Rio folder, pack and start method before play.";
+
+impl VerifiedPack {
+    fn check(&self, root: &Path) -> Result<(), String> {
+        use crate::tournament::{encode_rio_matchup, stock::fingerprint};
+        let expected_pack = self.expected_pack.as_str();
+        if expected_pack.len() != 64 || !expected_pack.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(MISMATCH.into());
+        }
+        let name = format!("League {}", &expected_pack[..16]);
+        let dir = root.join("TexturePacks").join(&name);
+        if !safe_path(&dir, true) {
+            return Err(MISMATCH.into());
+        }
+        let meta = encode_rio_matchup(
+            serde_json::json!({"name":name,"game":"baseball","category":"character"}),
+        )?;
+        if read_file(&dir.join("pack.json"), MISMATCH)? != meta.as_bytes() {
+            return Err(MISMATCH.into());
+        }
+        let mut files = std::collections::BTreeMap::new();
+        let mut left = 512 * 1024 * 1024usize;
+        for e in fs::read_dir(&dir).map_err(|_| MISMATCH)? {
+            let e = e.map_err(|_| MISMATCH)?;
+            let key = e.file_name().into_string().map_err(|_| MISMATCH)?;
+            if key == "pack.json" {
+                continue;
+            }
+            if !(key.starts_with("tex1_") && key.ends_with(".png")) || files.len() >= 4096 {
+                return Err(MISMATCH.into());
+            }
+            let data = read_file(&e.path(), MISMATCH)?;
+            left = left.checked_sub(data.len()).ok_or(MISMATCH)?;
+            if files.insert(key, data).is_some() {
+                return Err(MISMATCH.into());
+            }
+        }
+        if files.is_empty() || fingerprint(&self.lineup, &self.hud, &files)? != expected_pack {
+            return Err(MISMATCH.into());
+        }
+        Ok(())
+    }
+
+    fn capture(
+        &self,
+        armed: Armed,
+        serial: &AtomicU64,
+        ticket: u64,
+        timeout: Duration,
+    ) -> Result<Option<Value>, String> {
+        let Some(opening) = armed.capture(serial, ticket, timeout)? else {
+            return Ok(None);
+        };
+        let checked = self.check(&armed.root);
+        if serial.load(Ordering::Acquire) != ticket {
+            return Ok(None);
+        }
+        checked?;
+        Ok(Some(opening))
+    }
+}
+
+struct Armed {
+    root: PathBuf,
+    previous: Option<String>,
+}
+
+impl Armed {
+    fn new(root: PathBuf, expected: Option<&str>) -> Result<Self, String> {
+        if !safe_path(&root, true) {
+            return Err(FOLDER.into());
+        }
+        let dir = root.join("HudFiles");
+        let mismatch = "Install the matching starting HUD in this Rio folder. Start watching before the first pitch.";
+        if let Some(hash) = expected {
+            let start = read_file(&dir.join("hud.json"), mismatch)?;
+            if format!("{:x}", Sha256::digest(start)) != hash {
+                return Err(mismatch.into());
+            }
+        }
+        let previous = match fs::symlink_metadata(dir.join("decoded.hud.json")) {
+            Ok(_) => Some(
+                read_game(&root, false)?["hud"]["GameID"]
+                    .as_str()
+                    .ok_or(HUD)?
+                    .to_owned(),
+            ),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(_) => return Err(HUD.into()),
+        };
+        Ok(Self { root, previous })
+    }
+
+    fn capture(
+        &self,
+        serial: &AtomicU64,
+        ticket: u64,
+        timeout: Duration,
+    ) -> Result<Option<Value>, String> {
+        let deadline = Instant::now() + timeout;
+        while serial.load(Ordering::Acquire) == ticket {
+            if Instant::now() >= deadline {
+                return Err(
+                    "No new first pitch in 15 minutes. Check the folder and try again.".into(),
+                );
+            }
+            // Rio removes and recreates the decoded HUD twice per play.
+            if let Ok(data) = read_game(&self.root, false) {
+                let hud = &data["hud"];
+                if hud["GameID"].as_str() != self.previous.as_deref() {
+                    if hud["Event Num"] != "0a" {
+                        return Err("Missed the opening event. Keep the game separate for review. Do not substitute a later play.".into());
+                    }
+                    if serial.load(Ordering::Acquire) == ticket {
+                        return Ok(Some(data));
+                    }
+                }
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+pub(crate) fn cancel_rio_watch(watch: tauri::State<'_, StartWatch>) {
+    watch.0.fetch_add(1, Ordering::AcqRel);
+}
+
+#[tauri::command]
+pub(crate) async fn watch_rio_start(
+    app: AppHandle,
+    watch: tauri::State<'_, StartWatch>,
+    hud_sha256: Option<String>,
+    lineup_sha256: Option<String>,
+    on_ready: tauri::ipc::Channel<bool>,
+    pack_sha256: String,
+    lineup: Value,
+) -> Result<Option<Value>, String> {
+    let serial = watch.0.clone();
+    let ticket = serial.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(selected) = app
+            .dialog()
+            .file()
+            .set_title("Watch for the first pitch in the Project Rio user folder")
+            .blocking_pick_folder()
+        else {
+            return Ok(None);
+        };
+        let reference = match (lineup.get("startMethod"), &lineup_sha256, &hud_sha256) {
+            (Some(method), Some(hash), None) if method == "menu" => hash,
+            (None, None, Some(hash)) => hash,
+            _ => return Err("Match the verification file to the game start method.".into()),
+        };
+        let armed = Armed::new(
+            selected.into_path().map_err(|_| FOLDER)?,
+            hud_sha256.as_deref(),
+        )?;
+        let verified = verify_installed(&armed.root, &lineup, reference, &pack_sha256)?;
+        if serial.load(Ordering::Acquire) != ticket {
+            return Ok(None);
+        }
+        on_ready
+            .send(true)
+            .map_err(|_| "Could not confirm the watch.".to_string())?;
+        verified.capture(armed, &serial, ticket, Duration::from_secs(900))
+    })
+    .await
+    .map_err(|_| "Could not watch the local Rio start.".to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use tempfile::TempDir;
+
+    fn fixture() -> (TempDir, PathBuf, PathBuf, PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let hud = root.join("HudFiles/decoded.hud.json");
+        let report = root.join(
+            "StatFiles/MarioSuperstarBaseball/decoded.20261222T074127_A-Vs-B_e487fa36872f0.json",
+        );
+        fs::create_dir_all(hud.parent().unwrap()).unwrap();
+        fs::create_dir_all(report.parent().unwrap()).unwrap();
+        fs::write(&hud,json!({"GameID":"e487fa36872f0","Version":"2.3.0","Event Num":"184b","Away Roster 0":{"CharID":"DK"}}).to_string()).unwrap();
+        fs::write(&report,json!({"GameID":"e487fa36872f0","Version":"2.3.0","Quitter Team":"None","Events":[{"Event Num":184}]}).to_string()).unwrap();
+        (tmp, root, hud, report)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_windows_disk_paths_can_install_and_watch() {
+        for valid in [r"C:\Rio", r"\\?\C:\Rio"] {
+            assert!(local_profile_path(Path::new(valid)));
+        }
+        for invalid in [
+            r"\\server\share\Rio",
+            r"\\?\UNC\server\share\Rio",
+            r"C:Rio",
+            r"C:\Rio\..\other",
+        ] {
+            assert!(!local_profile_path(Path::new(invalid)));
+        }
+    }
+
+    #[test]
+    fn opening_rechecks_pack_after_ready_without_rereading_resume_hud() {
+        use crate::tournament::{encode_rio_matchup, stock::fingerprint};
+        let (_tmp, root, decoded, _) = fixture();
+        let serial = AtomicU64::new(0);
+        let lineup = json!({"gameId":"league"});
+        let hud = "{}";
+        let reference = format!("{:x}", Sha256::digest(hud));
+        let key = "tex1_slot.png";
+        let files = std::collections::BTreeMap::from([(key.to_owned(), vec![1, 2, 3])]);
+        let expected = fingerprint(&lineup, hud, &files).unwrap();
+        let name = format!("League {}", &expected[..16]);
+        let dir = root.join("TexturePacks").join(&name);
+        fs::create_dir_all(&dir).unwrap();
+        let meta =
+            encode_rio_matchup(json!({"name":name,"game":"baseball","category":"character"}))
+                .unwrap();
+        let start = root.join("HudFiles/hud.json");
+        for changed in [None, Some(key), Some("pack.json")] {
+            fs::write(dir.join("pack.json"), &meta).unwrap();
+            fs::write(dir.join(key), &files[key]).unwrap();
+            fs::write(&start, hud).unwrap();
+            fs::remove_file(&decoded).unwrap();
+            let armed = Armed::new(root.clone(), Some(&reference)).unwrap();
+            let verified = verify_installed(&root, &lineup, &reference, &expected).unwrap();
+            fs::remove_file(&start).unwrap();
+            if let Some(file) = changed {
+                fs::write(dir.join(file), b"swap").unwrap();
+            }
+            fs::write(&decoded,json!({"GameID":"ace","Version":"2.3.0","Event Num":"0a","Away Roster 0":{"CharID":"DK"}}).to_string()).unwrap();
+            let result = verified.capture(armed, &serial, 0, Duration::from_secs(1));
+            if changed.is_some() {
+                assert_eq!(result.unwrap_err(), MISMATCH);
+            } else {
+                assert_eq!(result.unwrap().unwrap()["hud"]["GameID"], "ace");
+            }
+        }
+    }
+
+    #[test]
+    fn verified_watch_ignores_old_game_and_transient_writes() {
+        let (_tmp, root, hud, _) = fixture();
+        let digest = format!("{:x}", Sha256::digest(b"match"));
+        let start = root.join("HudFiles/hud.json");
+        assert!(Armed::new(root.clone(), Some(&digest)).is_err());
+        fs::write(&start, b"changed").unwrap();
+        assert!(Armed::new(root.clone(), Some(&digest)).is_err());
+        fs::write(&start, b"match").unwrap();
+        let watch = Armed::new(root, Some(&digest)).unwrap();
+        let serial = AtomicU64::new(0);
+        let mut next = read_game(&watch.root, false).unwrap()["hud"].take();
+        next["GameID"] = json!("ace");
+        next["Event Num"] = json!("0a");
+        let writer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(140));
+            fs::write(&hud, b"{").unwrap();
+            std::thread::sleep(Duration::from_millis(150));
+            fs::write(&hud, next.to_string()).unwrap();
+        });
+        let data = watch
+            .capture(&serial, 0, Duration::from_secs(5))
+            .unwrap()
+            .unwrap();
+        writer.join().unwrap();
+        assert_eq!(data["hud"]["GameID"], "ace");
+        assert!(data["report"].is_null());
+    }
+
+    #[test]
+    fn watch_skips_cancel_and_rejects_late_or_stale_events() {
+        let (_tmp, root, hud, _) = fixture();
+        let digest = format!("{:x}", Sha256::digest(b"input"));
+        fs::write(root.join("HudFiles/hud.json"), b"input").unwrap();
+        let old = fs::read(&hud).unwrap();
+        fs::remove_file(&hud).unwrap();
+        let make = || Armed::new(root.clone(), Some(&digest)).unwrap();
+        let watch = make();
+        let serial = AtomicU64::new(1);
+        assert!(make()
+            .capture(&serial, 0, Duration::from_secs(1))
+            .unwrap()
+            .is_none());
+        fs::write(&hud, old).unwrap();
+        assert!(watch
+            .capture(&serial, 1, Duration::from_secs(1))
+            .unwrap_err()
+            .contains("Missed"));
+        assert!(make()
+            .capture(&serial, 1, Duration::from_millis(30))
+            .unwrap_err()
+            .contains("No new"));
+    }
+
+    #[test]
+    fn picks_exact_game_and_live_does_not_require_stats() {
+        let (_tmp, root, _, report) = fixture();
+        fs::write(
+            report.with_file_name("decoded.other_ae487fa36872f0.json"),
+            "bad",
+        )
+        .unwrap();
+        fs::write(
+            report.with_file_name("quit.decode.other_e487fa36872f0.json"),
+            "bad",
+        )
+        .unwrap();
+        let data = read_game(&root, true).unwrap();
+        assert_eq!(data["report"]["GameID"], data["hud"]["GameID"]);
+        fs::rename(root.join("StatFiles"), root.join("other")).unwrap();
+        assert!(read_game(&root, false).unwrap()["report"].is_null());
+        assert!(read_game(&root, true).is_err());
+    }
+
+    #[test]
+    fn rejects_duplicate_quit_stale_and_invalid_reports() {
+        let (_tmp, root, _, report) = fixture();
+        let second = report.with_file_name("decoded.other_e487fa36872f0.json");
+        fs::copy(&report, &second).unwrap();
+        assert!(read_game(&root, true)
+            .unwrap_err()
+            .contains("More than one"));
+        fs::remove_file(second).unwrap();
+        let original = fs::read_to_string(&report).unwrap();
+        for invalid in [
+            original.replace("None", "Away"),
+            original.replace("184", "183"),
+            original.replace("e487fa36872f0", "abcdef"),
+            "{".into(),
+        ] {
+            fs::write(&report, invalid).unwrap();
+            assert!(read_game(&root, true).is_err());
+        }
+    }
+
+    #[test]
+    fn limits_reads_and_keeps_errors_private() {
+        let (_tmp, root, hud, report) = fixture();
+        File::create(report).unwrap().set_len(LIMIT + 1).unwrap();
+        assert!(read_game(&root, true).is_err());
+        for bad in ["private-fragment", r#"{"GameID":"../private-fragment"}"#] {
+            fs::write(&hud, bad).unwrap();
+            let err = read_game(&root, false).unwrap_err();
+            assert!(!err.contains("private-fragment") && !err.contains(root.to_str().unwrap()));
+        }
+        File::create(&hud).unwrap().set_len(LIMIT + 1).unwrap();
+        assert!(read_game(&root, false).is_err());
+        assert!(read_game(&root.join("HudFiles/.."), false).is_err());
+        assert!(read_game(Path::new("."), false).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_links_and_non_files() {
+        use std::os::unix::fs::symlink;
+        let (_tmp, root, hud, report) = fixture();
+        let alias = root.join("alias");
+        symlink(&root, &alias).unwrap();
+        assert!(read_game(&alias, false).is_err());
+        fs::rename(&report, root.join("real")).unwrap();
+        symlink(root.join("real"), &report).unwrap();
+        assert!(read_game(&root, true).is_err());
+        fs::rename(root.join("HudFiles"), root.join("realhud")).unwrap();
+        symlink(root.join("realhud"), root.join("HudFiles")).unwrap();
+        assert!(read_game(&root, false).is_err());
+        assert!(!safe_path(hud.parent().unwrap(), false));
+    }
+}

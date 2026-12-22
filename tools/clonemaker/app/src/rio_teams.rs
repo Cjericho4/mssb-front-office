@@ -128,10 +128,20 @@ pub(crate) fn save_json_dialog(
     json: &[u8],
     suggested: &str,
 ) -> Result<Option<String>, String> {
+    save_document(app, json, suggested, "Roster JSON", "json")
+}
+
+pub(crate) fn save_document(
+    app: &AppHandle,
+    content: &[u8],
+    suggested: &str,
+    label: &str,
+    extension: &str,
+) -> Result<Option<String>, String> {
     let Some(file) = app
         .dialog()
         .file()
-        .add_filter("Roster JSON", &["json"])
+        .add_filter(label, &[extension])
         .set_file_name(suggested)
         .blocking_save_file()
     else {
@@ -141,13 +151,13 @@ pub(crate) fn save_json_dialog(
     if !path
         .extension()
         .and_then(|v| v.to_str())
-        .is_some_and(|v| v.eq_ignore_ascii_case("json"))
+        .is_some_and(|v| v.eq_ignore_ascii_case(extension))
     {
-        return Err("Choose a .json filename.".into());
+        return Err(format!("Choose a .{extension} filename."));
     }
     let parent = path.parent().ok_or("Choose a folder for the roster.")?;
     let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
-    tmp.write_all(json)
+    tmp.write_all(content)
         .and_then(|_| tmp.as_file().sync_all())
         .map_err(|e| e.to_string())?;
     tmp.persist(&path).map_err(|e| e.to_string())?;
@@ -155,7 +165,7 @@ pub(crate) fn save_json_dialog(
 }
 
 /// Stage the backup and replacement in the chosen directory. A failed write leaves the old HUD readable.
-fn install(folder: &Path, json: &[u8]) -> Result<String, String> {
+pub(crate) fn install(folder: &Path, json: &[u8]) -> Result<String, String> {
     if !folder
         .file_name()
         .and_then(|s| s.to_str())

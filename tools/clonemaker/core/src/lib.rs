@@ -27,6 +27,7 @@ mod release_points;
 mod roster_identity;
 pub mod sound;
 pub mod stats;
+pub mod stock_pack;
 pub mod texture;
 pub mod texture_encode;
 

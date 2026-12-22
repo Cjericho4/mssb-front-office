@@ -1,0 +1,343 @@
+import {fixture} from "../selftest/proof-fixture.mjs";
+import {makeProof} from "../ui/season-proof.mjs";
+import {chromium} from "playwright-core";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import {stockCharacters} from "../ui/stock-results.mjs";
+import {stockLogos} from "../ui/stock-results.mjs";
+import {positions} from "../ui/rio-roster.mjs";
+import {fileURLToPath} from "node:url";
+import {shareDesigns} from "../ui/season-share.mjs";
+import {execFileSync} from "node:child_process";
+import {tmpdir} from "node:os";
+process.chdir(fileURLToPath(new URL("..",import.meta.url)));
+const base=path.resolve("ui");
+const chromiumPath=process.env.CHROME_PATH || chromium.executablePath();
+const browser=await chromium.launch({executablePath:chromiumPath,headless:true});
+const pg=await browser.newPage({viewport:{width:1320,height:780}});
+pg.setDefaultTimeout(3500);
+const errors=[];
+pg.on("pageerror",e=>{errors.push(e);console.log(e.message);});
+pg.on("console",e=>{if(e.type()==="error") console.error(e.text().slice(0,180));});
+await pg.route("**/*",async r=>{
+  const url=new URL(r.request().url());
+  if(url.origin!=="https://test.local")return r.abort();
+  const p=path.resolve(base,url.pathname.slice(1) || "index.html");
+  if(!p.startsWith(base+"/")) return r.abort();
+  const body=await fs.readFile(p).catch(()=>null);
+  if(!body)return r.fulfill({status:404});
+  if(p.endsWith("index.html"))return r.fulfill({body:body.toString().replace(/<script type="module" src="(app.js|rio-teams.mjs)"><\/script>/g,""),contentType:"text/html"});
+  return r.fulfill({path:p,contentType:p.endsWith(".mjs") ? "text/javascript" : undefined});
+});
+await pg.addInitScript(({chars,logos,positions})=>{
+  window.__TAURI__={core:{Channel:class {},invoke:async (op,arg)=>{
+    if (op==="sources")return chars.map((name,id)=>({name,id}));
+    if (op==="stat_schema")return [];
+    if (op==="prepare_team_sheet")return arg.team;
+    if (op==="save_season_backup") {window.backup=arg.json;return "ok";}
+    if (op==="build_stock_matchup" || op==="install_stock_matchup") {
+      if (op==="install_stock_matchup") window.installed=arg.input;
+      window.built=arg.input;
+      return {folder:"test",packName:"Test",files:268,duplicateLooks:!!window.duplicate,packSha256:"b".repeat(64),
+        ...(arg.input.lineup.startMethod==="menu" ? {lineupSha256:"c".repeat(64)} : {hudSha256:"a".repeat(64)}),warnings:[],coverage:Array.from({length:18},()=>({near:1,far:1,fallback_near:0,fallback_far:0}))};
+    }
+    if (op==="save_stream_book") {window.exportedBook=arg.input;return "Practice.prsh-book.zip";}
+    if (op==="save_league_final") {window.finalCard=arg.card;return "Final.html";}
+    if (op==="save_league_result") {window.proof=JSON.parse(arg.json);return "private.json";}
+    if (op==="read_rio_game" && window.recorded) return window.recorded;
+    if (op==="watch_rio_start") {
+      if (window.recorded) return {hud:window.recorded.opening};
+      arg.onReady.onmessage(true);
+      if (window.hold) return new Promise(resolve=>{window.stop=resolve;});
+      const l=arg.lineup,h=structuredClone(window.built.hud ?? window.menuOpening);
+      h.GameID="cd123";
+      h["Loaded from HUD"]=Number(l.startMethod!=="menu");
+      h.StadiumID=l.stadium;
+      for (const label of ["Away","Home"]) {
+        const side=l[label.toLowerCase()];
+        h[label+" Logo"]=logos[side.logo];
+        for (const [i,p] of side.players.entries()) Object.assign(h[label+" Roster "+i],{
+          CharID:p.character,Superstar:Number(p.superstar),Captain:Number(p.captain),"Fielding Hand":p.fieldingHand,"Batting Hand":p.battingHand,
+          "Fielding Position":positions[p.fieldingPosition]});
+      }
+      return {hud:h};
+    }
+    if (op==="cancel_rio_watch") return window.stop(null);
+    if (op==="save_league_overlay") {window.obs=arg; return "Cards.html";}
+    return null;
+  }}};
+},{chars:stockCharacters,logos:stockLogos,positions});
+const desk=pg.locator(".league-manager");
+const btn=(name,container=desk)=>container.getByRole("button",{name,exact:true}).first();
+async function click(name,container) {
+  await btn(name,container).click();
+  await desk.locator("[aria-busy]").first().waitFor({state:"detached"});
+  await pg.locator('.league-manager[aria-busy]').waitFor({state:"detached"});
+  const error=await desk.locator(".lm-error").allTextContents();
+  if(error.length)throw Error(error.join(" "));
+}
+try {
+  await pg.goto("https://test.local");
+  await pg.locator("[data-open-league]").click();
+  await desk.waitFor();
+  await click("Try an exhibition");
+  await click("Stream Helper book…");
+  await desk.getByLabel("Mode name in Stream Helper").fill("League Desk Practice");
+  await desk.getByRole("checkbox",{name:/I can share the book/}).check();
+  await click("Save PRSH book…");
+  const shared=await pg.evaluate(()=>window.exportedBook);
+  assert.equal(shared.mode,"League Desk Practice");
+  assert.deepEqual(Object.keys(shared).sort(),["mode","name","owners"]);
+  assert.deepEqual(shared.owners.map(o=>[o.rio,o.code]),[["Summit","PIN"],["Harbor","HBR"]]);
+  for (const o of shared.owners) {
+    assert.deepEqual(Object.keys(o).sort(),["code","pixels","rio"]);
+    assert.equal(Buffer.from(o.pixels,"base64").length,256*256*4);
+  }
+  if (process.env.PRSH_BOOK_INPUT) await fs.writeFile(process.env.PRSH_BOOK_INPUT,JSON.stringify(shared),{flag:"wx",mode:0o600});
+  assert.equal(await desk.locator(".sd-entry tbody tr").count(),9);
+  const cedar=desk.getByRole("button",{name:"#24 · Cedar",exact:true}).first();
+  const playerId=await cedar.getAttribute("title");
+  await desk.getByLabel("Batting order for #24 · Cedar").selectOption("0");
+  await pg.waitForFunction(()=>document.querySelector(".sd-entry tbody tr")?.innerText.includes("Cedar"));
+  assert.equal(await cedar.getAttribute("title"),playerId);
+  await desk.getByLabel("Position for #24 · Cedar").selectOption("6");
+  await pg.waitForFunction(()=>document.querySelector(".sd-entry tbody tr td:nth-child(3) select").value==="6");
+  await click("Schedule");
+  await click("Set up game");
+  await click("Review both teams");
+  await click("Confirm lineup");
+  await click("Build pack…");
+  const build=await pg.evaluate(()=>window.built);
+  assert.equal(build.lineup.away.players[0].playerId,playerId);
+  assert.equal(build.hud["Away Roster 0"]["Fielding Position"],6);
+  assert.equal(build.hud["Away Roster 0"].CharID,2);
+  assert.equal(Object.keys(build.art).length,18);
+  assert.equal(await desk.locator(".sd-preview .sd-detail").count(),7);
+  await click("Close report");
+  await click("Link live game…");
+  await pg.evaluate(()=>window.hold=true);
+  await btn("Watch first pitch…").click();
+  await pg.waitForFunction(()=>!!window.stop);
+  await click("Stop watching");
+  await pg.evaluate(()=>window.hold=false);
+  await click("Link live game…");
+  await click("Watch first pitch…");
+  await click("Link game");
+  await click("OBS player labels…");
+  await click("Save local OBS source…");
+  assert.equal(await pg.evaluate(()=>window.obs.liveId),"cd123");
+  await click("Game aborted");
+  await click("Confirm abort");
+  await click("Artwork");
+  await click("Trades");
+  await click("Standings");
+  await click("Season stats");
+  await click("Back up season…");
+  const json=await pg.evaluate(()=>window.backup);
+  await desk.locator(".lm-file").filter({hasText:"Restore backup"}).locator("input").setInputFiles({name:"Season.json",mimeType:"application/json",buffer:Buffer.from(json)});
+  await click("Restore copy");
+  assert.equal(await desk.getByLabel("Active season").locator("option").count(),2);
+  await click("Schedule");
+  await click("Build pack…");
+  assert.deepEqual(await pg.evaluate(()=>window.built),{...build,expectedHudSha256:"a".repeat(64),expectedPackSha256:"b".repeat(64)});
+  await click("Close report");
+  await pg.evaluate(()=>window.duplicate=true);
+  await click("Build pack…");
+  assert.equal(await btn("Link live game…").count(),0);
+  await click("Close report");
+  await click("Clubs");
+  await click("Captain · #51 · Juniper");
+  await click("Schedule");
+  await click("Change lineup");
+  await desk.getByRole("combobox",{name:/Start game/}).selectOption("menu");
+  await click("Review both teams");
+  await click("Confirm lineup");
+  await pg.evaluate(()=>window.duplicate=false);
+  await click("Build pack…");
+  const menu=await pg.evaluate(()=>window.built);
+  assert.equal(menu.lineup.startMethod,"menu");
+  assert.equal(menu.hud,null);
+  assert(!Object.hasOwn(menu,"expectedHudSha256"));
+  await click("Close report");
+  await click("+ New season");
+  await desk.getByLabel("League and season").fill("January");
+  await click("Create season");
+  await click("Add club");
+  await desk.getByLabel("Club",{exact:true}).fill("Club Delta");
+  await desk.getByLabel("Code",{exact:true}).fill("DEL");
+  await desk.getByLabel("Rio username").fill("Summit");
+  for (let i=1;i<=10;i++) await desk.getByLabel("Character "+i,{exact:true}).selectOption(String(i-1));
+  await click("Save ten players");
+  assert.equal(await desk.locator(".sd-entry tbody tr").count(),9);
+  await pg.setViewportSize({width:720,height:590});
+  await click("+ New season");
+  const file=async(label,name,buffer)=>desk.locator(".lm-file").filter({hasText:label}).locator("input").setInputFiles({
+    name,mimeType:name.endsWith(".csv")?"text/csv":"application/json",buffer});
+  await file("Import draft CSV","Practice.csv",await fs.readFile("docs/season-draft-template.csv"));
+  await click("Import draft");
+  assert.equal(await desk.getByLabel("Active season").locator("option").count(),4);
+  const tmp=await fs.mkdtemp(path.join(tmpdir(),"league-flow-"));
+  let v;
+  try {
+    const f=path.join(tmp,"art.json");
+    execFileSync(process.execPath,["selftest/stock-roundtrip.mjs",f]);
+    v=JSON.parse(await fs.readFile(f));
+  } finally {await fs.rm(tmp,{recursive:true});}
+  const doc=shareDesigns(v.lineup,{packSha256:"b".repeat(64),hudSha256:"a".repeat(64)},v.art,true);
+  await pg.evaluate(()=>window.duplicate=false);
+  await file("Open matchup","Matchup.designs.json",Buffer.from(JSON.stringify(doc)));
+  await click("Verify and install…");
+  await desk.getByRole("checkbox",{name:/Rio is closed/}).check();
+  await click("Verify and install");
+  const installed=await pg.evaluate(()=>window.installed);
+  assert.equal(installed.expectedPackSha256,"b".repeat(64));
+  assert.deepEqual(installed.art,v.art);
+  await click("Close report");
+  await click("Capture opening…");
+  await click("Watch first pitch…");
+  await click("OBS player labels…");
+  await click("Save local OBS source…");
+  assert.deepEqual(await pg.evaluate(()=>window.obs.lineup),v.lineup);
+  const manual=structuredClone(v.lineup);
+  manual.startMethod="menu";
+  manual.away.players.forEach((p,i)=>p.captain=i===4);
+  manual.away.players[0].superstar=true;
+  await pg.evaluate(h=>window.menuOpening=h,v.hud);
+  const native=shareDesigns(manual,{packSha256:"b".repeat(64),lineupSha256:"c".repeat(64)},v.art,true);
+  await file("Open matchup","Menu.designs.json",Buffer.from(JSON.stringify(native)));
+  await click("Verify and install…");
+  await desk.getByRole("checkbox",{name:/Rio is closed/}).check();
+  await click("Verify and install");
+  const request=await pg.evaluate(()=>window.installed);
+  assert.equal(request.expectedLineupSha256,"c".repeat(64));
+  assert.equal(request.hud,null);
+  assert.equal(request.lineup.away.players[0].superstar,true);
+  await click("Close report");
+  await click("Capture opening…");
+  await click("Watch first pitch…");
+  await click("OBS player labels…");
+  await click("Save local OBS source…");
+  assert.deepEqual(await pg.evaluate(()=>window.obs.lineup),manual);
+  if (process.env.MSSB_SAMPLE) {
+    const source=process.env.MSSB_SAMPLE;
+    const read=async name=>JSON.parse(await fs.readFile(path.resolve(source,name)));
+    const [match,proof,scored]=await Promise.all(["Matchup.json","away.json","five9.season.json"].map(read));
+    const pending=structuredClone(scored);
+    for(const key of ["liveId","pitching","result"]) delete pending.games[0][key];
+    await file("Restore backup","Pilot.season.json",Buffer.from(JSON.stringify(pending)));
+    await click("Restore copy");
+    await pg.evaluate(data=>window.recorded=data,proof);
+    await file("Open matchup","Matchup.json",Buffer.from(JSON.stringify(match)));
+    await click("Capture opening…");
+    await click("Watch first pitch…");
+    await click("Back to League Desk");
+    await file("Open matchup","Matchup.json",Buffer.from(JSON.stringify(match)));
+    await click("Save result for organizer…");
+    await click("Choose Rio folder…");
+    const saved=await pg.evaluate(()=>window.proof);
+    assert.deepEqual(saved,proof);
+    await click("Save OBS final…");
+    const card=await pg.evaluate(()=>window.finalCard);
+    assert.deepEqual([card.away.runs,card.home.runs,card.practice],[29,1,true]);
+    if (process.env.FINAL_SCORE_INPUT) await fs.writeFile(process.env.FINAL_SCORE_INPUT,JSON.stringify(card),{flag:"wx",mode:0o600});
+    await click("Done");
+    await click("Forget opening");
+    await click("Forget");
+    await click("Back to League Desk");
+    await click("Schedule");
+    await file("Use practice result","Private.json",Buffer.from(JSON.stringify(saved)));
+    await click("Save rehearsal");
+    await click("Back up season…");
+    const copy=JSON.parse(await pg.evaluate(()=>window.backup));
+    assert.deepEqual(copy.games[0],scored.games[0]);
+    await click("Reset rehearsal");
+    await click("Clear rehearsal");
+    await click("Back up season…");
+    const reset=JSON.parse(await pg.evaluate(()=>window.backup));
+    assert(!reset.games[0].pitching && !reset.games[0].result && !reset.games[0].liveId);
+    console.log("Recorded 3 vs 2 fixture passed receive, reopening, export, reconciliation, all 18 records, pitching and clearing.");
+  }
+  for (const menu of [true,false]) {
+    const f=fixture({menu});
+    const bytes=value=>Buffer.from(JSON.stringify(value));
+    await file("Restore backup","Stream.season.json",bytes(f.book));
+    await click("Restore copy");
+    await click("Schedule");
+    for (const action of ["Import result…","Link live game…","Use practice result…"]) assert.equal(await btn(action).count(),0);
+    f.hud["Home Score"]=f.report.Events.at(-1)["Home Score"]=3;
+    f.report["Home Score"]=4;
+    f.report.Events.at(-1).RBI=1;
+    const pair=[];
+    for (const side of ["away","home"]) {
+      await pg.evaluate(data=>window.recorded=data,{opening:f.opening,hud:f.hud,report:f.report});
+      await file("Open matchup","Matchup.json",bytes(f.matchup));
+      await click("Capture opening…");
+      await click("Watch first pitch…");
+      await click("Save result for organizer…");
+      await desk.getByRole("combobox",{name:/Who streamed/}).selectOption(side);
+      await click("Choose Rio folder…");
+      const saved=await pg.evaluate(()=>window.proof);
+      assert.deepEqual(saved,makeProof(f.matchup,side,f.opening,f));
+      await click("Save OBS final…");
+      const card=await pg.evaluate(()=>window.finalCard);
+      assert.deepEqual([card.away.runs,card.home.runs,card.practice],[3,4,false]);
+      assert.deepEqual(Object.keys(card.away).sort(),["code","name","runs"]);
+      await click("Done");
+      pair.push({name:side+".json",mimeType:"application/json",buffer:bytes(saved)});
+      await click("Forget opening");
+      await click("Forget");
+      await click("Back to League Desk");
+    }
+    await click("Schedule");
+    const choose=desk.locator(".lm-file").filter({hasText:"Compare both results"}).locator("input");
+    await choose.setInputFiles([pair[0],{...pair[0],name:"copy.json"}]);
+    await desk.locator(".lm-error").waitFor();
+    assert.equal(await btn("Record result").count(),0);
+    await choose.setInputFiles(pair.reverse());
+    await click("Record result");
+    assert.equal(await btn("Record result").count(),0);
+    assert.equal(await btn("Compare both results…").count(),0);
+    await click("Back up season…");
+    const saved=JSON.parse(await pg.evaluate(()=>window.backup)).games[0];
+    assert.equal(saved.result.lines.length,18);
+    assert.equal(saved.liveId,f.opening.GameID);
+    assert.equal(saved.result.rehearsal,false);
+    await click("View lineup");
+    await pg.evaluate(()=>window.finalCard=null);
+    await click("Save OBS final…");
+    const card=await pg.evaluate(()=>window.finalCard);
+    assert.deepEqual([card.away.runs,card.home.runs,card.practice],[3,4,false]);
+    await click("Close");
+    console.log("Synthetic two-streamer reports passed",menu?"menu":"file","both sides, duplicate refusal, comparison and single save.");
+  }
+  if (process.env.MSSB_FULL_SEASON) {
+    const backup=await fs.readFile(process.env.MSSB_FULL_SEASON);
+    const sample=JSON.parse(backup);
+    assert.equal(sample.games.length,273);
+    const player=sample.trades[0].moves[0].playerId;
+    const lines=sample.games.flatMap(game=>game.result.lines.filter(p=>p.id===player));
+    assert(new Set(lines.map(p=>p.teamId)).size>=2);
+    await file("Restore backup","Simulation.season.json",backup);
+    await click("Restore copy");
+    await click("Standings");
+    assert.equal(await desk.locator("tbody tr").count(),14);
+    await click("Season stats");
+    assert.equal(await desk.locator(".lm-player").count(),140);
+    await desk.locator('.lm-player[title="'+player+'"]').click();
+    const rows=await desk.locator(".lm-form tbody tr").evaluateAll(rows=>rows.map(r=>r.cells[1].textContent));
+    const code=id=>sample.teams.find(t=>t.league.teamId===id).league.abbreviation;
+    assert.deepEqual(rows,lines.map(l=>code(l.teamId)));
+    await click("Close history");
+    await click("Back up season…");
+    assert.deepEqual(JSON.parse(await pg.evaluate(()=>window.backup)),{...sample,name:sample.name+" · Copy"});
+    console.log("Simulation restore passed. Checked all 140 player rows, a trade history and all 273 games after backup.");
+  }
+  assert.deepEqual(errors,[]);
+  console.log("PASS. Open, sample, batting, field, snapshot, export request, art, trades, standings, backup, restore, registration, draft CSV, live watch, cancel, duplicate hold, transfer, install and OBS requests. Fast Reset and menu pilot. Tauri mocked.");
+} catch(e) {
+  console.log("UI failure",e.message.slice(0,360),e.stack.slice(0,440));
+  console.log((await pg.locator(".lm-note, .tourney-status").allTextContents()).join(" ").slice(-320));
+  console.log((await pg.locator(".lm-form").allInnerTexts()).join(" ").slice(-320));
+  process.exitCode=1;
+} finally {await browser.close();}

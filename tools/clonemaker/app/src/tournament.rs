@@ -20,6 +20,9 @@ use std::{
 
 pub(crate) mod league;
 pub(crate) mod package;
+mod season_templates;
+pub(crate) mod stock;
+pub(crate) use season_templates::export_stock_templates;
 mod uniform;
 
 const FORMAT: &str = "mssb-tournament-team-v1";

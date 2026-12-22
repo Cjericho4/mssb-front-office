@@ -1,0 +1,466 @@
+import {finalScore} from "./season-final.mjs";
+import {readDesigns,shareDesigns} from "./season-share.mjs";
+import {receiver} from "./season-receiver.mjs";
+import {reconcileProofs} from "./season-proof.mjs";
+import {discardAttempt,linkGame} from "./season-live.mjs";
+import {positions} from "./rio-roster.mjs";
+import {club,stadiums} from "./league-book.mjs";
+import {addSeries,scheduleSeason,seriesStandings,reviewPitching} from "./season-series.mjs";
+import {stockLogos,recordStockGame} from "./stock-results.mjs";
+import {startingHud,ensureBootSupported} from "./stock-hud.mjs";
+import {loadStockArt,drawArt} from "./season-art.mjs";
+import {sides,makeLineup,saveSnapshot,currentLineup,validateSnapshots} from "./season-match.mjs";
+
+const id=t=>t.league.teamId;
+const num=items=>items.map((item,i)=>[i,item]);
+const recap=g=>g.result ? g.result.away+" – "+g.result.home : "at";
+const menu=l=>l.startMethod==="menu";
+const phase=l=>(l.rehearsal ? "Rehearsal" : "Mode "+l.tagSetId)+" · "+(menu(l) ? "Rio menus · pilot" : "Fast Reset");
+
+export function drawTable({page,book,tag,table,group,crest}) {
+  page.append(tag("h2","Regular season"),tag("p","Rank by wins, then head-to-head wins and run differential. The differential counts up to ten runs per game. Head-to-head requires the full series against every tied club."));
+  const rows=seriesStandings(book);
+  if (!rows.length) return page.append(tag("p","Add a club in Clubs."));
+  page.append(table(["Rank","Club","W","L","H2H","Diff","Runs","Allowed"],rows.map(r=>[
+    (r.tied ? "T" : "")+r.rank,group("lm-pair",crest(r.team),tag("strong",r.team.displayName)),r.wins,r.losses,
+    r.headToHead ?? "—",r.differential,r.scored,r.allowed
+  ])));
+  page.append(tag("small","Keep unresolved ties with the commissioners. Rehearsals and playoff games do not affect these standings."));
+}
+
+function summary(ctx,lineup) {
+  const {group,table,tag}=ctx;
+  const lineups=group("sd-pair");
+  for (const s of sides) {
+    const t=lineup[s];
+    lineups.append(group("sd-order",tag("strong",(s==="away" ? "Away" : "Home")+" · "+t.displayName),
+      tag("small",t.player+" · "+(t.port>3 ? "CPU" : "Port "+(t.port+1))+" · "+stockLogos[t.logo]),
+      table(["Bat","Player","Field","B/T"],t.players.map((p,i)=>[i+1,
+        group("sd-info",tag("b",(p.number ? "#"+p.number+" " : "")+p.displayName+(p.captain ? " · C" : "")+(p.superstar ? " ★" : "")),
+          tag("small",p.character+" · "+p.playerId.slice(0,8))),positions[p.fieldingPosition],p.battingHand[0]+"/"+p.fieldingHand[0]]))));
+  }
+  return group("sd-detail",tag("p",phase(lineup)+" · "+lineup.stadium+" · 9 innings · Star Skills "+
+    (lineup.starSkills ? "on" : "off")+" · Mercy "+(lineup.mercy ? "on" : "off")),lineups);
+}
+
+function hashes({group,tag},pack) {
+  return group("sd-hashes",tag("b","Pack SHA-256"),tag("code",pack.packSha256),
+    tag("b",pack.lineupSha256 ? "Menu lineup SHA-256" : "Starting HUD SHA-256"),tag("code",pack.lineupSha256 || pack.hudSha256));
+}
+
+function reviewArt({tag,group},lineup,art) {
+  const area=tag("details");
+  area.open=true;
+  area.append(tag("summary","Check duplicate players · original art layers"),
+    tag("small","Match each number and batting slot to its artwork. These are flat source PNGs. Check the appearance in Rio before play."));
+  const grid=group("sd-preview");
+  const players=sides.flatMap(s=>lineup[s].players);
+  for (const s of sides) for (const [i,p] of lineup[s].players.entries()) {
+    if (!players.some(q=>q!==p && q.sourceCharId===p.sourceCharId)) continue;
+    const name=(p.number ? "#"+p.number+" " : "")+p.displayName;
+    const card=group("sd-detail",tag("strong",name),tag("small",lineup[s].abbreviation+" · Bat "+(i+1)+" · "+p.character+" · "+p.playerId.slice(0,8)));
+    const layers=art[p.playerId];
+    for (const [scope,files] of [["Team",[layers.kit,layers.kitOverlay]],["Player",[layers.individual,layers.playerOverlay]]]) {
+      const strip=group("sd-layers");
+      for (const [file,data] of files.flatMap(layer=>Object.entries(layer || {}))) {
+        const img=tag("img");
+        img.alt=img.title=name+" · "+scope+" · "+file;
+        img.loading="lazy";
+        img.src="data:image/png;base64,"+data;
+        strip.append(img);
+      }
+      card.append(tag("small",scope+(strip.childElementCount ? "" : " · No layer")),strip);
+    }
+    grid.append(card);
+  }
+  area.append(grid);
+  area.hidden=!grid.childElementCount;
+  return area;
+}
+
+function showBuild(ctx,l,result,designs) {
+  const {panel,form,tag,group,button,table}=ctx;
+  const rows=sides.flatMap(s=>l[s].players.map((p,i)=>[l[s].abbreviation+" "+(i+1),
+    (p.number ? "#"+p.number+" " : "")+p.displayName]));
+  const cells=result.coverage.map((c,i)=>[...rows[i],c.near,c.far,c.fallback_near+c.fallback_far]);
+  form.replaceChildren(tag("h3",result.packName+" · "+result.files+" PNGs"),tag("p",result.folder),
+    tag("b",result.duplicateLooks===false ? "Check every player before sharing." : "Review only. Resolve identical looks before installing or sharing."),
+    hashes(ctx,result),tag("p","Compare both full hashes with the other streamer. Share only Matchup.json or original designs that you have permission to distribute. Keep disc textures private."),
+    tag("p",result.installation || "Close Rio and follow README.txt in the new folder. Both streamers need the same approved slot tag code, their own active pack, and their own Stream Helper. Keep previous HUD files backed up."),
+    group("sd-warn",...result.warnings.map(w=>tag("p",w))),
+    ...(designs ? [reviewArt(ctx,l,designs)] : []),
+    table(["Slot","Player","Near","Far","Originals"],cells),button("Close report",()=>form.replaceChildren()));
+  if (designs && result.duplicateLooks===false &&
+    Object.values(designs).some(d=>d.kitOverlay || d.playerOverlay)) {
+    const save=button("Save matchup with original designs…",()=>{
+      const permission=tag("input");
+      permission.type="checkbox";
+      ctx.prompt("Share only original designs",[
+        tag("p","The file contains both rosters, Rio names, game settings and original overlays. It excludes your ISO, replacement textures and the built pack. Give this file to the two streamers."),
+        ctx.field("I can distribute every overlay. None contains game art or edited copies of it.",permission)],
+      "Save designs…",async()=>{
+        const doc=shareDesigns(l,result,designs,permission.checked);
+        const path=await ctx.invoke("save_stock_art",{json:JSON.stringify(doc)});
+        if (path) {
+          form.replaceChildren();
+          ctx.message("Saved "+path+". Both streamers can use Open matchup to rebuild from this file.");
+        }
+      });
+    },"lm-primary");
+    form.querySelector(".sd-hashes").after(save);
+  }
+  panel.scrollTop=0;
+}
+
+async function build(ctx,lineup,expected,game,received,install=false) {
+  const {book,invoke,commit,message}=ctx;
+  if (!menu(lineup)) ensureBootSupported(lineup);
+  message(install ? "Choose your clean USA ISO and then your active Rio user folder." :
+    "Choose your clean USA ISO, then a destination folder. The original disc and Rio files stay unchanged.");
+  const hud=menu(lineup) ? null : startingHud(lineup);
+  const art=received ?? await loadStockArt(lineup,game ? book : null);
+  const result=await invoke(install ? "install_stock_matchup" : "build_stock_matchup",{input:{lineup,hud,art,
+    expectedPackSha256:expected?.packSha256 ?? null,...(menu(lineup) ? {expectedLineupSha256:expected?.lineupSha256 ?? null} :
+      {expectedHudSha256:expected?.hudSha256 ?? null})}});
+  if (!result) return message("Export canceled.");
+  const {packSha256,hudSha256,lineupSha256}=result;
+  if (game) {
+    const revised={...game};
+    if (result.duplicateLooks===false) revised.pack=menu(lineup) ? {packSha256,lineupSha256} : {packSha256,hudSha256};
+    else delete revised.pack;
+    const next={...book,games:book.games.map(g=>g===game ? revised : g)};
+    try {
+      await commit(next,revised.pack ? "Local export saved. Review the artwork coverage before play." :
+        "Review only. Give every copy of the same character a different look. This export cannot be linked.");
+    } catch (e) {
+      showBuild(ctx,lineup,result);
+      throw Error("Export written, but the season could not save its fingerprints. "+(e.message || e));
+    }
+  } else message("Both fingerprints match the received file.");
+  showBuild(ctx,lineup,result,game ? art : null);
+}
+
+async function watchStart(ctx,lineup,pack) {
+  const {tag,form,message,invoke}=ctx;
+  const cancel=tag("button","Stop watching");
+  cancel.type="button";
+  let stopped=false;
+  cancel.onclick=async()=>{
+    cancel.disabled=true;
+    stopped=true;
+    try {await invoke("cancel_rio_watch");}
+    catch(e) {message(e?.message || String(e),true);cancel.disabled=false;}
+  };
+  const status=tag("p","Select the Rio folder and wait for verification before throwing the first pitch.");
+  status.setAttribute("role","status");
+  const onReady=new window.__TAURI__.core.Channel();
+  onReady.onmessage=()=>{
+    if (!stopped) status.textContent="Files verified. Watching for the first pitch for 15 minutes. Play in Rio now.";
+  };
+  form.replaceChildren(tag("h3","Watch for the first pitch"),status,
+    tag("p","Check that the matching pack is active in Rio. Both streamers must compare both hashes."),
+    hashes(ctx,pack),cancel);
+  try {
+    const data=await invoke("watch_rio_start",{lineup,onReady,hudSha256:pack.hudSha256 ?? null,lineupSha256:pack.lineupSha256 ?? null,packSha256:pack.packSha256});
+    if (!data || stopped) {
+      message("Watch canceled. No game linked.");
+      return null;
+    }
+    return data.hud;
+  } finally {
+    form.replaceChildren();
+  }
+}
+
+function obsSource(ctx,lineup,liveId) {
+  const {button,tag,prompt,invoke,form,message}=ctx;
+  return button("OBS player labels…",()=>prompt("Connect to the local Stream Helper",[
+    tag("p","Optional. Use the confirmed lineup on Scoreboard 1. Each streamer runs their own Stream Helper. Both streamers must verify the same live game ID."),
+    tag("p","Save the HTML file on your computer. In OBS add it as a local Browser Source at 880 × 130. Refresh the source after replacing the file. It hides if the game or roster differs."),
+    tag("small","This local file contains both lineups and reads only the local Stream Helper. Keep it private.")],
+  "Save local OBS source…",async()=>{
+    const path=await invoke("save_league_overlay",{lineup,liveId});
+    if (path) {
+      form.replaceChildren();
+      message("Saved "+path+" for Rio game "+liveId+". Check each name against the live feed before broadcast.");
+    }
+  }));
+}
+
+export async function receiveMatchup(ctx,doc) {
+  const {page,button,tag,draw,panel,form,group}=ctx;
+  const {matchup,art}=await readDesigns(doc);
+  const {lineup}=matchup;
+  form.replaceChildren();
+  page.replaceChildren(tag("h2","Received matchup"),summary(ctx,lineup),hashes(ctx,matchup),
+    tag("p",art ? "This matchup includes original overlays. Check both lineups, then build with your clean USA ISO. Your local artwork library stays unchanged." :
+      "Verify your lobby name, port, team, batting order and positions. Select your local artwork below. A mismatch stops the build."),
+    group("lm-actions",button("Verify and install…",()=>{
+      const ready=tag("input");
+      ready.type="checkbox";
+      ctx.prompt("Install this matchup in Project Rio?",[
+        tag("p","In Rio, use File → Open User Folder to find your profile. Close Rio. Choose your clean disc, then the user folder. Both hashes must match before installation."),
+        tag("p",menu(lineup) ? "Menu pilot. Install the pack only. Keep your existing HUD. Start from the regular menus, select both approved lineups and press Y to set the indicated Stars. Check both hands, logos and captains." :
+          "League Desk adds the verified pack and replaces HudFiles/hud.json after backing up any previous file. It leaves your settings alone. Activate the new pack in Rio and disable other matchup packs."),
+        ctx.field("Rio is closed. I have saved my last result and confirmed the slot code with the organizer.",ready)],
+      "Verify and install",()=>{
+        if (!ready.checked) throw Error("Confirm that the game has ended and Rio is closed.");
+        return build(ctx,lineup,matchup,null,art,true);
+      });
+    },"lm-primary"),button("Rebuild and compare…",()=>build(ctx,lineup,matchup,null,art)),button("Back to League Desk",draw)));
+  if (art) page.insertBefore(reviewArt(ctx,lineup,art),page.lastElementChild);
+  page.append(receiver(ctx,matchup,watchStart,obsSource));
+  if (!art) drawArt({...ctx,book:null,lineup,chosen:lineup.away.teamId});
+  panel.scrollTop=0;
+}
+
+function configure(ctx,g) {
+  const {book,prompt,field,picker,group,tag,commit,input}=ctx;
+  const old=g.lineup;
+  const v=book.venues[g.venueTeam];
+  const shared=!g.playoff && g.gameNumber===3 && book.venues[g.away]?.kind!=="flex" &&
+    book.venues[g.away]?.stadium===book.venues[g.home]?.stadium;
+  const mode=picker([["test","Offline rehearsal"],["league","Approved league mode"]],old && !old.rehearsal ? "league" : "test");
+  const method=picker([["file","Fast Reset"],["menu","Rio menus · pilot"]],old?.startMethod ?? "file");
+  const methodNote=tag("p");
+  method.onchange=()=>{
+    methodNote.textContent=method.value==="menu" ?
+      "Menu pilot. The mode must support duplicate selection, model loading and slot tags. Enter the approved teams in Rio and set Stars with Y. Choose the actual team logos. No starting HUD will be written." :
+      "Fast Reset starts from the verified file. Rio 2.3.0 cannot apply Superstar bonuses this way. If Stars are required, stop or use an approved menu pilot.";
+  };
+  method.onchange();
+  const modeId=input(old && !old.rehearsal ? old.tagSetId : "",10);
+  const stadium=picker(stadiums.map(n=>[n,n]),old?.stadium ?? v?.stadium);
+  stadium.disabled=!shared && v?.kind!=="flex";
+  if (stadium.disabled && v?.stadium) stadium.value=v.stadium;
+  const toggle=val=>picker([[1,"On"],[0,"Off"]],val ? 1 : 0);
+  const skills=toggle(old?.starSkills ?? true),mercy=toggle(old?.mercy ?? false);
+  const widgets={};
+  const panels=sides.map(s=>{
+    const t=club(book,g[s]);
+    const local=old?.[s];
+    const player=input(local?.player==="CPU" ? t.player : local?.player ?? t.player,30);
+    const port=picker([[0,"P1"],[1,"P2"],[2,"P3"],[3,"P4"],[5,"CPU"]],local?.port ?? (s==="away" ? 0 : 1));
+    const logo=picker(num(stockLogos),local?.logo ?? 0);
+    port.onchange=()=>{player.disabled=port.value==="5";};
+    port.onchange();
+    widgets[s]={player,port,logo};
+    return group("sd-detail",tag("b",(s==="away" ? "Away" : "Home")+" · "+t.league.displayName),
+      group("lm-actions",field("Exact Rio name",player),field("Controller",port)),field("Rio logo",logo));
+  });
+  mode.onchange=()=>{
+    modeId.disabled=mode.value==="test";
+    for (const {port} of Object.values(widgets)) port.options[4].disabled=!modeId.disabled;
+  };
+  mode.onchange();
+  const fields=[
+    tag("b","Host "+club(book,g.host).league.displayName+" · Stadium owner "+club(book,g.venueTeam).league.displayName),
+    tag("p","Match the lobby controller order. P1 is controller 1. The host and the home team can differ. P1 must be a person. Use CPU only against P1 in rehearsal."),
+    group("sd-pair",...panels),group("lm-actions",field("Game type",mode),field("Mode ID",modeId),field("Stadium",stadium)),
+    group("lm-actions",field("Start game",method),field("Star Skills",skills),field("Mercy",mercy)),methodNote,
+    tag("small","Rio 2.3.0 · nine innings. Confirm the mode ID and game settings with the commissioner. Tagged human matches can post game data after the first event. Confirm a nonposting route before any private test. Stream Helper can send both names and the mode to Rio for a stats lookup.")];
+  if (shared) fields.push(tag("p","Shared park in Game 3. Select the agreed stadium or the result of the Rio lobby draw before you confirm."));
+  prompt("Set up "+g.round,fields,"Review both teams",()=>{
+    const rehearsal=mode.value==="test";
+    if (!rehearsal && !/^[1-9]\d*$/.test(modeId.value)) throw Error("Enter the approved Rio game mode ID.");
+    function controls({port,logo,player}) {
+      return {port:+port.value,logo:+logo.value,player:port.value==="5" ? "CPU" : player.value.trim()};
+    }
+    const {lineup,warnings}=makeLineup(book,g,{away:controls(widgets.away),home:controls(widgets.home),
+      tagSetId:rehearsal ? -1 : +modeId.value,starSkills:skills.value==="1",mercy:mercy.value==="1",
+      stadium:stadium.value,agreed:shared,rehearsal,...(method.value==="menu" ? {startMethod:"menu"} : {})});
+    const review=[summary(ctx,lineup),tag("p","Confirm both batting orders and the identity of every duplicate. Changing a field position does not change that identity.")];
+    const verified=tag("input");
+    verified.type="checkbox";
+    if (!rehearsal) review.push(field("I verified the mode, approved slot code, stadium, controller assignments and scoring policy with the organizer.", verified));
+    if (old) review.push(tag("p","This replaces the previous lineup and its fingerprints. Keep the previous lineup if you already played that game."));
+    if (!menu(lineup)) try {ensureBootSupported(lineup);} catch(e) {review.push(tag("p",e.message,"sd-warn"));}
+    if (warnings.length) review.push(tag("small",warnings.join(" ")));
+    prompt("Confirm "+g.round,review,"Confirm lineup",()=>{
+      if (!rehearsal && !verified.checked) throw Error("Confirm the official game settings and data policy before saving.");
+      return commit(saveSnapshot(book,g,lineup),"Lineup saved. Check artwork before building the local pack.");
+    });
+  });
+}
+
+function readGame(ctx,g,finished) {
+  const {book,button,files,tag,prompt,commit,invoke}=ctx;
+  const use=({hud,report})=>{
+    if (finished) return importResult(ctx,g,[hud,report]);
+    const next=linkGame(book,g,hud);
+    prompt("Link live game "+hud.GameID+"?",[
+      tag("p","Both streamers must confirm this game ID and both hashes. Rio cannot tell two identical characters apart if the wrong artwork is loaded."),
+      hashes(ctx,g.pack)],"Link game",()=>commit(next,"Live game linked. Keep the final decoded HUD and game report."));
+  };
+  const readFolder=async()=>{
+    if (!finished) {
+      const hud=await watchStart(ctx,currentLineup(book,g),g.pack);
+      if (hud) use({hud});
+      return;
+    }
+    const data=await invoke("read_rio_game",{finished});
+    if (data) use(data);
+  };
+  const manual=finished ?
+    files("Use two saved JSON files…",2,docs=>importResult(ctx,g,docs)) :
+    files("Use a saved HUD…",1,([hud])=>use({hud}));
+  return button(finished ? "Import result…" : "Link live game…",()=>prompt(finished ? "Record this game" : "Before the first play",[
+    tag("p",finished ? "Use the Rio user folder before the next game. League Desk reads the final decoded HUD and the matching decoded report. Both files must refer to the same game." :
+      "Install and activate the confirmed matchup. Start Stream Helper. Choose the Rio folder before the first pitch. League Desk will read the opening event. Then confirm the new game ID with your opponent."),
+    tag("small","In Project Rio, select File → Open User Folder. The check reads only the decoded files and changes nothing."),manual],
+  finished ? "Choose Rio folder…" : "Watch first pitch…",readFolder));
+}
+
+function stints({group,tag,table},game) {
+  const rows=[];
+  for (const side of sides) {
+    const team=game.lineup[side];
+    const order=game.pitching?.[team.teamId] || [];
+    for (const stint of order) {
+      const p=team.players.find(row=>row.playerId===stint.playerId);
+      if (p) rows.push([team.abbreviation,(p.number ? "#"+p.number+" " : "")+p.displayName,stint.firstEvent ?? "—",stint.pitches ?? "—",stint.outs ?? "—"]);
+    }
+  }
+  return rows.length ? group("sd-detail",tag("strong","Pitching order"),table(["Club","Pitcher","First event","Pitches","Outs"],rows)) : tag("small","Confirm pitcher order with the game record.");
+}
+
+function remoteResult(ctx,g) {
+  const {book,files}=ctx;
+  const count=sides.filter(side=>g.lineup[side].player!=="CPU").length;
+  return files(count===2 ? "Compare both results…" : "Use practice result…",count,docs=>{
+    const next=validateSnapshots(reconcileProofs(book,g,docs));
+    reviewResult(ctx,g,next,count===2 ? "The two submitted records agree. Confirm that each came from its stated streamer." : "One local CPU practice record.");
+  });
+}
+
+function importResult(ctx,g,docs) {
+  const {book}=ctx;
+  const report=docs.find(d=>d?.["Character Game Stats"]);
+  const hud=docs.find(d=>d!==report);
+  if (!report || !hud) throw Error("Choose the final decoded HUD and the decoded game report.");
+  const next=validateSnapshots(recordStockGame(book,g.id,{report,hud}));
+  reviewResult(ctx,g,next,"Local practice files only. This is a single report.");
+}
+
+function reviewResult(ctx,g,next,provenance) {
+  const {book,tag,prompt,commit}=ctx;
+  const recorded=next.games.find(item=>item.id===g.id);
+  const result=recorded.result;
+  const prior=book.games.filter(item=>item.seriesId===g.seriesId && item.gameNumber<g.gameNumber &&
+    item.result && !item.result.rehearsal).sort((a,b)=>a.gameNumber-b.gameNumber);
+  const findings=sides.map(s=>reviewPitching(recorded,g[s],prior));
+  const errors=findings.flatMap(f=>f.errors);
+  if (errors.length && !result.rehearsal) throw Error(errors.join(" "));
+  const label=result.rehearsal ? "Practice only. Standings and player totals will stay unchanged." :
+    "Verify the final Rio game ID against the game you played. Confirm the commissioner’s rulings before recording.";
+  prompt(g.lineup.away.abbreviation+" "+result.away+" – "+result.home+" "+g.lineup.home.abbreviation,[
+    tag("p",g.round+" · Rio "+result.gameId+" · "+g.lineup.stadium+" · 18 matched slots"),
+    tag("p",provenance),tag("p",label),stints(ctx,recorded),tag("p","Confirm any fatigue exception and fielder swaps with both players."),
+    ...findings.flatMap(f=>[...f.errors,...f.warnings]).map(text=>tag("small",text)),
+    summary(ctx,g.lineup)],result.rehearsal ? "Save rehearsal" : "Record result",()=>commit(next,label));
+}
+
+function newSeries(ctx) {
+  const {book,option,picker,prompt,group,tag,commit,field}=ctx;
+  const a=picker(book.teams.map(option)),b=picker(book.teams.map(option),id(book.teams[1]));
+  const type=picker([[0,"Regular season"],[3,"Playoff · Best of 3"],[5,"Playoff · Best of 5"],[7,"Kingdom · Best of 7"]]);
+  const week=picker([["Floating","Floating series"],...Array.from({length:6},(_,i)=>[i+1,"Week "+(i+1)])]);
+  type.onchange=()=>{week.disabled=type.value!=="0";};
+  prompt("Schedule a series",[group("lm-actions",field("Player 1",a),field("Player 2",b)),
+    group("lm-actions",field("Series",type),field("Week",week)),tag("p","In regular Game 3, Player 1 hosts and bats first.")],
+  "Continue",async()=>{
+    const p1=a.value,p2=b.value;
+    if (p1===p2) throw Error("Choose two different clubs.");
+    if (type.value==="0") {
+      if (book.games.some(g=>!g.playoff && [g.home,g.away].includes(p1) && [g.home,g.away].includes(p2)))
+        throw Error("This regular-season series is already on the schedule.");
+      return commit(addSeries(book,p1,p2,{week:week.value==="Floating" ? week.value : +week.value}),"Three games scheduled.");
+    }
+    const controls=Array.from({length:+type.value},(_,i)=>{
+      const opts=[p1,p2].map(key=>option(club(book,key)));
+      const pick=()=>picker(opts,i%2 ? p2 : p1);
+      return {home:pick(),host:pick(),venueTeam:pick()};
+    });
+    prompt("Check the playoff rotation",[
+      tag("p","Set each game to the commissioner’s schedule. Home bats second."),
+      ...controls.map((r,i)=>group("lm-actions",tag("b","G"+(i+1)),field("Home",r.home),field("Host",r.host),field("Park owner",r.venueTeam)))],
+    "Schedule playoffs",()=>commit(addSeries(book,p1,p2,{playoff:true,games:controls.map(r=>({
+      away:r.home.value===p1 ? p2 : p1,home:r.home.value,host:r.host.value,venueTeam:r.venueTeam.value
+    }))}),"Playoff series added."));
+  });
+}
+
+export function drawSchedule(ctx,filters) {
+  const {book,page,tag,button,group,commit,field,picker,prompt,option,crest,go}=ctx;
+  if (!book.locked) return page.append(tag("h2","Schedule"),tag("p","Lock the completed draft to schedule games."),button("Open clubs",()=>go("Clubs")));
+  const actions=group("lm-actions",button("Add series",()=>newSeries(ctx),"lm-primary"));
+  if (book.teams.length===14 && !book.games.some(g=>!g.playoff)) actions.append(button("Schedule season",()=>prompt("Create all 91 series?",[
+    tag("p","Each club plays two series per week for six weeks, plus one floating series.")],
+    "Create 273 games",()=>commit(scheduleSeason(book),"Regular season scheduled."))));
+  page.append(group("lm-row",tag("h2","Schedule"),actions));
+  if (!book.games.length) return page.append(tag("p","Add the first series or enter all 14 clubs before locking to schedule the full league."));
+  const round=g=>g.playoff ? "Playoffs" : g.week==="Floating" ? "Floating" : "Week "+g.week;
+  const rounds=[...new Set(book.games.map(round))];
+  const when=picker(rounds.map(r=>[r,r]),rounds.includes(filters.round) ? filters.round : rounds[0]);
+  const team=picker([["","All clubs"],...book.teams.map(option)],club(book,filters.team) ? filters.team : "");
+  const games=group("sd-detail");
+  const abbr=id=>club(book,id).league.abbreviation;
+  function render() {
+    filters.team=team.value;
+    filters.round=when.value;
+    games.replaceChildren();
+    for (const g of book.games.filter(g=>round(g)===when.value && (!team.value || [g.home,g.away].includes(team.value)))) {
+      const a=club(book,g.away),h=club(book,g.home);
+      const controls=group("lm-actions");
+      const clinched=g.playoff && [g.away,g.home].some(key=>book.games.filter(x=>x.seriesId===g.seriesId &&
+        x.gameNumber<g.gameNumber && x.result && !x.result.rehearsal &&
+        (x.away===key ? x.result.away>x.result.home : x.result.home>x.result.away)).length>g.seriesLength/2);
+      if (clinched) controls.append(tag("small","Series complete"));
+      if (!g.result && !clinched) {
+        if (!g.liveId) controls.append(button(g.lineup ? "Change lineup" : "Set up game",()=>configure(ctx,g),g.lineup ? "" : "lm-primary"));
+        if (g.lineup) {
+          if (!g.liveId) controls.append(button("Build pack…",()=>build(ctx,currentLineup(book,g),g.pack,g),"lm-primary"));
+          if (g.pack && !g.liveId && g.lineup.rehearsal) controls.append(readGame(ctx,g,false));
+          if (g.pack && !g.lineup.rehearsal) controls.append(tag("small","Both streamers must use Open matchup → Capture opening, then Save result for organizer. Compare their two files here."));
+          if (g.pack) controls.append(remoteResult(ctx,g));
+          if (g.lineup.rehearsal && (g.liveId || !menu(g.lineup))) controls.append(readGame(ctx,g,true));
+          if (g.liveId) controls.append(obsSource(ctx,g.lineup,g.liveId),button("Game aborted",()=>prompt("Unlink "+g.liveId+"?",[
+            tag("p","Only abort an unfinished game. League Desk will reject this Rio game ID in this season. Restart with the confirmed lineup.")],
+          "Confirm abort",()=>{
+            return commit(discardAttempt(book,g),"Game ID discarded. Link the new start before play.");
+          })));
+        }
+      }
+      if (g.lineup) controls.append(button("View lineup",()=>{
+        const {form,panel,table}=ctx;
+        form.replaceChildren(summary(ctx,g.lineup));
+        if (g.pack) form.append(hashes(ctx,g.pack));
+        if (g.result) form.append(table(["Club","Batter","AB","H","HR","RBI","Outs","K"],g.result.lines.map(p=>[
+          abbr(p.teamId),p.name,p.ab,p.hits,p.hr,p.rbi,p.outs,p.strikeouts])));
+        if (g.result) form.append(stints(ctx,g),finalScore(ctx,g.lineup,g.result));
+        form.append(button("Close",()=>form.replaceChildren()));
+        panel.scrollTop=0;
+      }));
+      if (g.result?.rehearsal) controls.append(button("Reset rehearsal",()=>prompt("Clear practice result?",[
+        tag("p","Back up the season to keep this practice record. The scheduled game will remain available. This season will reject the old Rio game ID.")],
+      "Clear rehearsal",()=>{
+        return commit(discardAttempt(book,g),"Practice cleared. Start a new game before importing another result.");
+      })));
+      const same=x=>x.seriesId===g.seriesId;
+      if (g.gameNumber===1 && !book.games.some(x=>same(x) && (x.result || x.lineup)))
+        controls.append(button("Cancel series",()=>prompt("Remove the unplayed series?",[
+          tag("p",a.league.displayName+" · "+h.league.displayName+" · "+g.seriesLength+" games")],
+        "Remove series",()=>commit({...book,games:book.games.filter(x=>!same(x))},"Series removed."))));
+      const v=book.venues[g.venueTeam];
+      games.append(group("lm-game",group("sd-info",tag("small",g.round),
+        group("lm-pair",crest(a.league),tag("b",recap(g)),crest(h.league)),
+        tag("small","Host "+abbr(g.host)+" · "+(g.lineup?.stadium || v?.stadium || "Flex"))),
+        g.lineup ? tag("b",phase(g.lineup)+(g.result ? " · Final" : g.liveId ? " · "+g.liveId : g.pack ? " · Built" : " · Confirmed")) : tag("small",clinched ? "Not required" : "Awaiting lineup"),controls));
+    }
+    if (!games.childElementCount) games.append(tag("p","No games match this filter."));
+  }
+  team.onchange=when.onchange=render;
+  render();
+  page.append(group("lm-actions",field("Round",when),field("Club",team)),games,
+    tag("p","For league play, link decoded.hud.json before the first play. Import the final decoded HUD and decoded game report together. Results from rehearsals stay out of the standings. Each streamer needs their own active texture pack and Stream Helper."));
+}

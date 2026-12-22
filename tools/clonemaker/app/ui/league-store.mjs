@@ -24,12 +24,12 @@ export async function openSeasons() {
     list:async () => (await read("index")).sort((a,b) => b.updated-a.updated),
     get:id => read("books",id),
     close:() => db.close(),
-    put(book,revision) {
+    put(book,revision,key=book.id) {
       validateBook(book);
       return new Promise((resolve,reject) => {
         const tx = db.transaction(["books","index"],"readwrite");
         const index = tx.objectStore("index");
-        const current = index.get(book.id);
+        const current = index.get(key);
         let conflict = false;
         current.onsuccess = () => {
           if ((current.result?.revision ?? 0) !== revision) {
@@ -37,8 +37,8 @@ export async function openSeasons() {
             tx.abort();
             return;
           }
-          index.put({id:book.id,name:book.name,updated:Date.now(),revision:revision+1}, book.id);
-          tx.objectStore("books").put({book,revision:revision+1},book.id);
+          index.put({id:key,name:book.name,updated:Date.now(),revision:revision+1}, key);
+          tx.objectStore("books").put({book,revision:revision+1},key);
         };
         tx.oncomplete = () => resolve(revision+1);
         tx.onabort = () => reject(conflict ? Error("A newer season is saved. Reopen Leagues before editing.") :

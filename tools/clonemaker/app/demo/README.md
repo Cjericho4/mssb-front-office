@@ -1,0 +1,32 @@
+# League Desk offline demo
+
+Open `League-Desk-Demo.html` in a browser. Only the HTML file is needed. Use a browser that runs JavaScript. A mail or file preview can disable the controls.
+
+1. Select Cedar. Change the batting slot and field position. Trade for Beacon. Compare the shirt, player ID and batting line.
+2. Select **Both streams**. Check both starting files. Try a stale Harbor file. Restore the copy and check Harbor again.
+3. Select **Pilot plan**. Test the Superstar rule. Select **Reset** to start again.
+
+The demo uses sample season data. The editable lineups and shirts use illustrative season totals. The Pilot plan tab contains a separate table from a recorded offline CPU game. It uses the five test aliases. The file compares two generated HUD objects. It does not run Rio, connect to PRSH, verify artwork, send data or store changes.
+
+## Build and check
+
+Run these commands in this folder with Node 22 or later. Set CHROME_PATH to your local Chromium executable. The WebKit check requires macOS.
+
+```
+npm ci
+npm run build
+npm test
+swift webkit.swift
+```
+
+The test checks four viewport widths with networking disabled. It checks trades, player IDs, reserve changes, undo, field and batting changes, file comparison, stale copy recovery, Superstar blocking and reset.
+
+Run `npm run test:cards` separately. Close Stream Helper first. This test needs local port 5260. It runs a simulated scoreboard and checks the local Browser Source with six combinations of duplicate players. It uses synthetic data. It does not run Rio, PRSH or OBS.
+
+Run `npm run test:desk` to check the desktop interface in a temporary Chromium profile. It serves local assets from a test origin and mocks the native dialogs and commands. It exercises CSV import, lineup editing, local storage, restore, duplicate warnings, link and abort, both start methods, transfer, installation requests and OBS export requests. It also produces two synthetic result files for each start method. The check rejects repeated sides and records one result. Use the Rust tests to check actual file operations.
+
+For the optional five-player receiver test, point `MSSB_SAMPLE` to a private folder with the exact practice `Matchup.json`, the scored `five9.season.json` and the generated `away.json` receipt. See `desk.test.mjs` for the fixture requirements. Do not check these files into the repository.
+
+To verify a full season in the desktop interface, set `MSSB_FULL_SEASON` to the absolute path of the [simulated backup](../docs/season-simulation.md) before running `npm run test:desk`.
+
+For the optional export checks, set `PRSH_BOOK_INPUT` and `FINAL_SCORE_INPUT` to new temporary JSON paths. The final check also needs `MSSB_SAMPLE`. Run the interface test. Then set `PRSH_BOOK_OUTPUT` and `FINAL_SCORE_OUTPUT` to new ZIP and HTML paths. From the app folder, run `cargo test --locked --release export_stream_book_fixture -- --ignored` and `cargo test --locked --release export_final_score_fixture -- --ignored`. Keep local fixtures out of version control.

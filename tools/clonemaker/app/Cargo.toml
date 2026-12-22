@@ -13,6 +13,10 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+zip = { version = "9.10", default-features = false }
+png = "0.18"
+caseless = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 base64 = "0.23.1"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"

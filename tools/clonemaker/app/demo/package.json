@@ -1,0 +1,17 @@
+{
+  "name": "league-desk-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs",
+    "test:desk": "node desk.test.mjs",
+    "test:cards": "node cards.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "socket.io": "4.7.5"
+  }
+}

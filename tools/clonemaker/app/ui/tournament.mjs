@@ -379,7 +379,7 @@ function makeToolbar() {
   const sharing = el("div", "", "tourney-share-actions");
   sharing.append(load, save);
   toolbar.replaceChildren(el("span","Edit team","tourney-side-label"), tabs, labeled("Rio lobby name",name), newSheets, matchupFiles, sharing);
-  const leagues = button("Leagues", () => run(() => openManager({
+  const leagues = button("League Desk", () => run(() => openManager({
     names, teams, side, validateTeam, invoke,
     loadTeam(which, team) {
       replaceTeam(which, team);
@@ -1260,6 +1260,11 @@ chooser.onclose = () => {
 dialog.querySelector(".tourney-switch-mode").onclick = () => {
   if (mode === "plan") openMode("tournament");
   else enterGamePlan(planButton);
+};
+document.querySelector("[data-open-league]").onclick = async event => {
+  if (busy || chooser.open) return;
+  await openMode("plan",event.currentTarget);
+  if (initialized) dialog.querySelector(".league-open")?.click();
 };
 for (const trigger of document.querySelectorAll("[data-open-tournament],[data-open-plan]")) {
   trigger.onclick = () => trigger.hasAttribute("data-open-plan") ? enterGamePlan(trigger) : openMode("tournament", trigger);

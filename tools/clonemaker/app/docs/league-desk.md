@@ -1,0 +1,78 @@
+# League Desk
+
+Use League Desk after the auction. Keep one authoritative season on the organizer’s computer. Send each streamer a matchup. Keep the season, private artwork, disc and account files off the broadcast.
+
+**Pilot status.** The desktop application manages a season and builds local packs. Official league play still requires mode approval, two-computer validation and checks on the actual costumes. Do not use a public match to test scoring.
+
+## First five minutes
+
+1. Start MSSB Clone Maker. Select **League Desk**. The Studio and Tournament tools remain available for earlier projects.
+2. Select **Try an exhibition**. This creates a practice season with two clubs. The practice names and shirt numbers are examples. The application contains no game disc or finished uniforms.
+3. In **Clubs**, move Cedar, number 24, to the first batting slot. Move him to left field. Check that his name, number, throwing hand and player ID remain together.
+4. Open **Schedule**. Choose **Set up game**. Check the home club, the visiting club, the host and the park. Confirm both nine-player orders. Open **View lineup** to see each player’s short ID.
+5. Back up the season. In **Trades**, exchange Cedar for Beacon. Check both clubs. Confirm a new lineup for an unplayed game. A linked or completed game keeps the old club and slot.
+
+## Prepare January’s draft
+
+Use **+ New season → Save CSV template…**. Replace the two example clubs. Follow the [CSV guide](season-draft.md). Leave new player IDs empty. Reuse the same player ID only for the same drafted individual. Preserve leading zeros in shirt numbers.
+
+Select **Import draft CSV…**. Check all 14 clubs, 140 players and 14 stadium rights. A complete club has nine starters and one reserve. Enter the actual Rio usernames when available. Do not guess an account name or a game mode ID.
+
+Select **Lock draft**. Identify Captain-Locked Bowser by his individual ID if the draft includes that pick. Verify each club has a captain-eligible starter before its first game. Use **Schedule season** to create all 91 regular series before adding individual regular-season series. Review host assignments with the league.
+
+Back up the season after the draft and after each accepted transaction or result. Restore creates a separate local copy. It preserves the original league and player IDs. Two restored copies do not synchronize. A new season can carry over clubs and IDs without carrying over scores. The app stores results per season.
+
+## Change a club
+
+- Select the batting slot or field position in **Clubs**. Check the other affected row. Use **C** for captain and the star control for Superstar. Check batting and throwing hands separately.
+- Select **Bench** to rotate the reserve. The reserve has an ID but no live roster slot. Use all ten drafted players during a regular series and by the end of Game 2 of a playoff series.
+- In **Trades**, add the participating clubs. List each player or stadium and the receiving club. Keep ten players and one stadium per club. Review the proposal. Record consent and the effective date outside the app. Execute only on the agreed date or veto the proposal. Until execution, ownership stays unchanged.
+- Use **Close trades** on the commissioner’s deadline. It closes this copy permanently. Keep the backup.
+- Select **Club details** to check fixed, Wild Card or Flex rights. A Wild Card locks one choice. Its new owner can switch once after a trade. A Flex owner chooses a park per game. Use the agreed choice or the Rio draw when both clubs share the Game 3 stadium.
+
+## Prepare the uniforms
+
+1. In **Artwork**, choose the club and scope. Set a common design or separate home and away designs for each native character. Choose **Individual player** for marks that travel with that person.
+2. Use **Export templates…** with a clean USA revision 0 ISO. Keep the templates private. Check the correct body texture for that character. The game uses different layouts for different models.
+3. Draw original uniform shapes on a separate transparent layer. Export only that layer as a static PNG. Preserve the template name and aspect ratio. Use the scale choices shown by the app. Put a personal number on the individual layer.
+4. Choose **Original overlay → Add PNGs…** and review the selection. Save the changes. The player layer goes on top of the club layer. A **Private replacement** can replace the whole texture. Keep replacements on the local computer.
+5. Back up each artwork selection separately. The local artwork library is separate from the season backup. Copies that share player or club IDs also use the same local artwork library.
+
+A shirt number in the roster labels the player. It does not paint a number on the body. Check the composed look in close, field and results views. A pixel difference alone cannot prove viewers can tell players apart.
+
+## Prepare one game
+
+| Start method | The app exports | Check before play |
+| --- | --- | --- |
+| Fast Reset | Local pack, matchup, numeric starting HUD | No required Superstars. Confirm the mode accepts the HUD and supports duplicate models. |
+| Rio menus · pilot | Local pack and matchup. No starting HUD. | Confirm native duplicates, model fixes and slot tags in the approved mode. Enter all 18 rows after the game sorts the draft. Set Stars with Y. Check hands, captain and logos. |
+
+1. Select the exact Rio display names and lobby controller numbers. P1 means controller 1. Treat hosting, batting first and park ownership as separate decisions. Use **Offline rehearsal** for a private local practice. An official match needs the approved numeric mode. A tagged human game can post data after the first event. Get an approved private test route before play.
+2. Check the park, settings and start method. Review both teams. Confirm each duplicate by name, number, player ID and batting row. A later change requires a new confirmation and pack.
+3. Select **Build pack…**. Choose your own clean USA ISO and an output folder. Check the coverage report. A review export with identical duplicate looks cannot be linked or installed. Correct the art first.
+4. If all artwork layers are original and you can share them, select **Save matchup with original designs…**. Send the resulting file privately to both streamers. Otherwise use **Matchup.json**. Each participant must have matching local artwork. Do not send the compiled pack, replacements or ISO.
+5. Both participants use **Open matchup… → Verify and install…**. The receiving app checks the two fingerprints. Compare both hashes independently with the organizer. Follow [Rio setup](stock-setup.md) on each computer. Enable the correct pack and disable older matchup packs.
+
+## Start both broadcasts and record one result
+
+Share the [Stream Helper book](stock-book.md) once for the league. Confirm the mode name and badges. Follow the [PRSH and OBS guide](stock-overlay.md) for **each** player. Start the local watcher before the first pitch. Check both live IDs. The name labels use the official Stream Helper feed. They do not change PRSH or its public statistics.
+
+1. On each receiving computer, open the matchup. Select **Capture opening… → Watch first pitch…** before the first pitch or pickoff. Wait for **Files verified** on both computers. Play the first event. Compare the new Rio game IDs.
+2. Select **OBS player labels… → Save local OBS source…** on each computer. Refresh both local OBS sources. Check that both show the right batter and pitcher before going live.
+3. After play, each streamer selects **Save result for organizer…**. Select the correct side. Choose the Rio user folder. Give the small result file to the organizer privately. Keep the original Rio files until the organizer confirms the score. Hide the live board at the finish. Check the final report. Use **Save OBS final…** for a separate final scene.
+4. In **Schedule**, the organizer selects **Compare both results…** and opens both files together. Use **Use practice result…** for a single human against a CPU. Check both senders and the game ID. Review the score and pitcher changes. Record one result. Make a backup.
+5. Reopen the same matchup if you close the app during play. The device remembers one opening. Select **Forget opening** after you save the result. Confirm a restart with the organizer before capturing a different opening.
+
+For local practice only, the organizer can also use **Link live game…** and **Import result…** with original Rio files. Keep one season record. Do not overwrite a season with a participant’s backup.
+
+Use [result checks](stock-report-contract.md). Review the final score, the 18 credited players and the pitching warnings. Confirm fatigue and legal field changes with both players. Preserve the uncapped score. The standings cap the run differential at ten per game. Rehearsals cannot add wins or player totals.
+
+## Rules that still require a person
+
+- Confirm the auction pool, budgets, bid timing, owner consent, final trade date and veto decisions. The app starts at the completed draft.
+- Confirm the official mode, wall jumps, Klaptrap behavior, nine innings and allowed codes. A local pack cannot change the official rules.
+- Review pitching fatigue and field changes. Each club gets one free fielder swap. Further swaps require a pitcher change and are limited to one per inning. Check the tired-pitcher exception separately.
+- Resolve tied seeds. Set the 14-team bracket with four double byes. Record the opponent choices before the final eight. Use the commissioner’s playoff rotation and series length. The Kingdom Series is best of seven.
+- Handle conduct, disputed plays, emergency rulings and the league website outside the app.
+
+For engineering evidence and stop conditions, see the [integration review](league-review.md), [Fast Reset issue](stock-star-review.md) and [season simulation](season-simulation.md).

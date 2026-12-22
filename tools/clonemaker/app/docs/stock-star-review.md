@@ -1,0 +1,42 @@
+# Superstar selection in Rio 2.3.0 Fast Reset
+
+**Stop the export if any active player requires Superstar.** Keep the confirmed lineup. Do not clear a selection or change a result to make it pass. Use Fast Reset for an all-off lineup only when the rules permit it. See [result checks](stock-report-contract.md).
+
+## Evidence from the full9 rehearsal
+
+The local run used Rio 2.3.0, no game mode (`TagSetID = -1`) and no NetPlay. The recorder enabled computer control. The input HUD requested three Superstars. Slots start at zero.
+
+| Side | Roster slot | Character | Field position | Input | Roster byte +5 | Final HUD | Final report |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| Away | 2 | DK | 2 | 1 | 1 | 0 | 0 |
+| Away | 6 | Goomba | 1 | 1 | 1 | 0 | 0 |
+| Home | 6 | DK | 2 | 1 | 1 | 0 | 0 |
+
+All 18 character IDs, hands and captain flags matched the input in the final HUD. Both output files reported zero Superstars across all 18 rows. The game report recorded nine innings and `Loaded from HUD = 1`. The final HUD and report shared GameID `e487fa36872f0`. Rio assigns a new ID at game start. Star Skills stayed on.
+
+Compare the private files in `mssb-league-evidence/runs/full9`. Use `hud.json`, `result.json`, `HudFiles/hud.json` and the raw report under `StatFiles/MarioSuperstarBaseball`. The recorder in `tools/run.py` checks byte +5 for `rosterMatches18`. That check cannot verify bonuses. The HUD proves what Rio recorded. It does not measure contact size or power. The separate live comparison in `tools/inject/ASTRA_STATUS.md` section 1a reported equal stats for the selected and plain DK. This review did not repeat that measurement.
+
+## Where the selection stops
+
+1. [ProjectRio/client 2.3.0](https://github.com/ProjectRio/client/tree/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core) reads the numeric HUD. In `MSB_HUDStateLoader.cpp`, `LoadStateFromHudJson` maps each flag to P1 or P2 by fielding position. P1 can play either side.
+2. `GeckoCodeConfig.cpp` calls `MSB_GenerateQuickMatchSetupGeckoCode`. In [BuildPayload](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_GenerateQuickMatchSetupGeckoCode.cpp#L541-L609), a complete batting order enables `CFG_APPLY_ORDER`. The builder maps positions to natural batting slots. It fills `CFG_ORDER_SUPERSTAR` at payload offset 179. The earlier position array at offset 60 does not drive the game.
+3. The client embeds the compiled [Boot To Match.c](https://github.com/ProjectRio/gecko/blob/8200260b0993bcbc111c6eebda2fcf2a3b083a98/Gecko%20Codes/Global/Boot%20To%20Match.c#L280-L358) from ProjectRio/gecko `8200260` with CGecko `70ae670`. During loading, `TestBoot_ApplyGameState` repeatedly sets both hands and copies `orderSuperstar_P1P2` into `stats.UnusedBytes[0]` at roster offset +5. It never runs the menu step that applies the selection.
+4. In the USA decompilation `c12146e51`, see `src/main/team_management/orderchange.c` lines 71–133. The menu calls `transferStatsToInMemRoster` for the current cursor. It checks eligibility, toggles `Static_Stats_Tables.charIsStarred[team][slot]`, updates a menu copy and applies 12 attribute bonuses. It adds two points to each of the four stat bars, up to ten points per bar. Turning a Star off reloads the stock row.
+5. [StatTracker::logDefensiveStats](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L682-L695) reads the 18 flags at `0x8035323B` by controller team and roster slot. Rio maps these to Away and Home for both outputs. Changing only the tracker would misreport play.
+
+## Existing options
+
+No setting in the reviewed release applies an arbitrary subset during Fast Reset. Star Skills controls a match rule. Team Stars and Star Chance control game state. [Auto Superstar](https://github.com/ProjectRio/gecko/blob/8200260b0993bcbc111c6eebda2fcf2a3b083a98/docs/auto_superstar.md) requests all 18 players through team management. Instant Randoms selects all or none. Hybrid Star Mode limits the bonuses for active Superstars. No live mode catalog or private mode configuration was tested.
+
+For a menu start, check eligibility, duplicate captains and batting slots separately. Do not assume that a menu start reproduces the locked HUD lineup.
+
+## Upstream change and acceptance
+
+Keep the HUD schema and payload layout. Correct the application step in ProjectRio/gecko after the final roster reorder and before play reads the stats. Apply each eligible selection once to its controller team and natural slot. Preserve hands and captain identity. Respect mode restrictions. Reject unsupported selections. A per-frame toggle can undo a selection. Repeated addition can stack bonuses. Setting the flag alone cannot apply the bonuses.
+
+Regenerate the embedded `BOOT_TO_MATCH_TEMPLATE` in ProjectRio/client under the [template maintenance instructions](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_GenerateQuickMatchSetupGeckoCode.cpp#L18-L41). A Gecko source change alone cannot update a released client. Keep the desktop guard until a supported release passes these checks.
+
+- Reproduce the three rows above. Compare all 18 flags, attributes and capped bars with equivalent menu selections before the first pitch. Check the other DK copies separately.
+- Swap P1 to Home. Change field positions and batting order independently. Check hands, captain slots and the selected duplicates. Repeat with a nonzero current batter.
+- Repeat loading frames. Reset to an all-off game. Verify no doubled bonuses or stale flags. Test locked characters and incomplete orders. Require an explicit failure if the request cannot be applied.
+- Complete a game. Compare the final HUD and report by side and roster slot. Repeat with Star Skills off. Check a permitted two-client mode for identical results and synchronization before league use.

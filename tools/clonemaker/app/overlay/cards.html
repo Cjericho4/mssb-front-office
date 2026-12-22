@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src ws://127.0.0.1:5260; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>League Desk | At bat and on the mound</title>
+<style>
+* {box-sizing:border-box}
+html,body {margin:0;background:transparent;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#fff}
+#players {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:.7vw;padding:.6vw}
+#players[hidden] {display:none}
+section {display:flex;align-items:center;gap:1.8vw;min-width:0;padding:1.35vw;background:linear-gradient(105deg,#123f38 10%,#0a2227 93%);border-radius:1.4vw;border:1px solid #b8efcd44;box-shadow:0 .35vw .5vw #03101670}
+section:last-child {background:linear-gradient(105deg,#1c436f,#0b2032)}
+.mark {width:9.4vw;height:9.8vw;background:#c5f49b;color:#13382c;font-size:4vw;font-weight:900;display:grid;place-content:center;flex:none;clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%);padding-bottom:.8vw}
+section:last-child .mark {background:#ffcf72;color:#132e4b}
+.info {min-width:0;flex-grow:1}
+.title {display:flex;align-items:center;gap:1vw;font-weight:700;font-size:1.6vw;letter-spacing:.12em;color:#c5f49b}
+section:last-child .title {color:#ffcf72}
+.title i {background:currentColor;height:1px;opacity:.4;flex-grow:1}
+.name,.detail {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name {font-weight:800;font-size:3.6vw;line-height:1.14;margin:.45vw 0}
+.detail {color:#e3ebeb;font-size:1.75vw}
+</style>
+<main id="players" hidden>
+<section><div class="mark"></div><div class="info"><div class="title">AT BAT<i></i><span></span></div><div class="name"></div><div class="detail"></div></div></section>
+<section><div class="mark"></div><div class="info"><div class="title">PITCHING<i></i><span></span></div><div class="name"></div><div class="detail"></div></div></section>
+</main>
+<script>
+/* @license
+__SOCKET_LICENSE__
+*/
+__SOCKET_CLIENT__
+</script>
+<script type="module">
+__STATE_MODULE__
+const config=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("__CONFIG__"),c=>c.charCodeAt(0))));
+const holder=document.getElementById("players");
+function render(state) {
+  if (!state) {holder.hidden=true;return;}
+  [state.batter,state.pitcher].forEach((p,i)=>{
+    const node=holder.children[i],side=p.teamId===state.away.teamId ? state.away : state.home;
+    const put=(selector,value)=>{node.querySelector(selector).textContent=value;};
+    const mark=node.querySelector(".mark");
+    mark.style.fontSize=p.number.length===3?"3.4vw":"4vw";
+    put(".mark",p.number || "B"+(p.slot+1));
+    put(".title span",side.abbreviation);
+    put(".name",p.displayName);
+    put(".detail",[p.character,"Order "+(p.slot+1),p.position,p.captain?"Captain":"",p.superstar?"Superstar":""].filter(Boolean).join("   ·   "));
+  });
+  holder.hidden=false;
+}
+const stop=watchOverlay(window.io,config.lineup,config.liveId,render);
+window.addEventListener("pagehide",stop,{once:true});
+</script>
+</html>

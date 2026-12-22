@@ -1,5 +1,7 @@
 # Clone Maker window (Tauri, #33)
 
+Open [League Desk](docs/league-desk.md) for post-draft seasons, individual players, trades and Project Rio 2.3.0 matchups. Read the [integration review](docs/league-review.md) before a live pilot.
+
 The desktop window for the Rust core in `../core`. It started as a port of `tools/modding/clone_gui.py`
 (same texts, defaults and error messages); since 0.4.0 it has its own layout: a slim dock of clones
 on the left, a stage with the selected clone's 3D model in the middle, and the clone and character
@@ -30,9 +32,7 @@ tabs on the right. It talks to the core only through the commands and events in
 cargo build --release --manifest-path tools/clonemaker/app/Cargo.toml
 ```
 
-The release build embeds `ui/` (`custom-protocol` feature) and gives one portable
-`MSSB-Clone-Maker.exe` on Windows (about 8 MB, no installer, no DLLs; uses the WebView2 that ships
-with Windows 10/11).
+The release build embeds `ui/` with the `custom-protocol` feature. The Windows app requires the WebView2 runtime. Check the target before packaging. Keep `WebView2Loader.dll` and its license with a Windows GNU build that loads it dynamically.
 
 ## Self-test
 

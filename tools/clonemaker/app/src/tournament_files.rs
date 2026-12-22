@@ -16,7 +16,10 @@ pub(crate) async fn save_season_backup(
             return Err("The season exceeds the 128 MiB backup limit.".into());
         }
         let value: serde_json::Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
-        if value["format"] != "mssb-league-season-v1" {
+        if !matches!(
+            value["format"].as_str(),
+            Some("mssb-league-season-v1" | "mssb-league-season-v2")
+        ) {
             return Err("Invalid season format.".into());
         }
         save_json_dialog(&app, json.as_bytes(), "League.season.json")

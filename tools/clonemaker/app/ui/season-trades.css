@@ -1,0 +1,38 @@
+.st-trades,.st-draft,.st-card,.st-agreement {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  gap:12px;
+}
+.st-trades { gap:16px; }
+.st-trades :is(.st-card,.st-agreement,.st-history) {
+  background:var(--card);
+  border:1px solid var(--rule);
+  border-radius:10px;
+  padding:14px;
+}
+.st-trades .st-cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(355px,100%),1fr));
+  gap:12px;
+  align-items:start;
+}
+.st-trades .st-team { border-bottom:1px solid var(--rule); padding-bottom:12px; }
+.st-trades .st-team label { flex:1 1 125px; }
+.st-trades .st-offer { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+.st-trades .st-offer label:first-child { flex:1 1 160px; }
+.st-trades .st-offer strong { align-self:end; line-height:36px; }
+.st-trades select { width:100%; text-overflow:ellipsis; }
+.st-trades .st-card button { justify-self:start; padding:8px; }
+.st-trades .st-agreement > .lm-actions { justify-content:end; }
+.st-trades .st-pill,.league-manager .st-alert {
+  background:#d6f3ea;
+  color:#135944;
+  border-radius:6px;
+  padding:6px 10px;
+  font-size:13px;
+  font-weight:600;
+}
+.league-manager .st-alert { background:#fff1cb; color:#694309; padding:10px; }
+.st-trades .st-history summary { cursor:pointer; font-weight:600; }
+.st-trades .st-history[open] summary { margin-bottom:12px; }
