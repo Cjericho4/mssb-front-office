@@ -173,3 +173,6 @@ code{font-size:14px;overflow-wrap:anywhere}
 .duo span{font-size:13px;color:#edece7}
 .locked{display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px}
 @media(max-width:440px){.duo>div{padding:8px 6px}.duo span{font-size:11px}.duo small{font-size:9px}.duo strong{font-size:14px}.atbat button{font-size:13px}}
+
+.practiceLine{display:grid;gap:6px;border-left:4px solid #b57427;background:#fff3d8;padding:13px 15px;margin:12px 0;border-radius:0 8px 8px 0;font-size:15px;line-height:1.4;color:#372e23}
+.practiceLine small{font-size:13px;color:#635640}

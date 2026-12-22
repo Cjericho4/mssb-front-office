@@ -145,27 +145,49 @@ const examples=[
  ["Swingers","SWG",361,49,90,224,12,49],
  ["Swingers","SWG",363,49,73,218,23,55]
 ];
+const practice=new Map([
+ [381,["pitcher",3,5,1,4,87]],[382,["catcher and captain",3,5,1,2,0]],
+ [361,["pitcher",2,5,0,4,42]],[363,["first baseman and captain",3,5,1,3,0]]
+]);
 function seasonExample(index=0) {
  const [club,abbr,leagueId,games,hits,ab,hr,rbi]=examples[index];
+ const [role,localHits,localAb,localHr,localRbi,throws]=practice.get(leagueId);
  return `<div class="eyebrow">Season 2 &nbsp; / &nbsp; Published league records</div>
  <h2>The league already tracks each DK.</h2>
  <p>Choose a number to see the batting line for that league ID. Each club lists two DKs. All four play as the same native character.</p>
  <div class="s2choices">${examples.map(([club,abbr,id],i)=>`<button type="button" aria-label="${club} DK ${id}" data-s2="${i}" aria-pressed="${index===i}" class="${abbr}"><span>${abbr}</span><strong>${id%100}</strong><small>DK ${id}</small></button>`).join("")}</div>
  <div class="s2record" aria-live="polite"><div><b>${club}</b><small>League ID ${leagueId} &nbsp; · &nbsp; ${games} games</small></div>
  <div class="s2numbers">${[["Hits",hits],["At bats",ab],["HR",hr],["RBI",rbi]].map(([title,n])=>`<div><b>${n}</b><small>${title}</small></div>`).join("")}</div></div>
- <p class="s2note">The colors and shirt numbers are examples. The 14-club practice season links all 140 published IDs to individual players. It starts with empty standings. We still need to confirm how the league assigns each stat line.</p>
+ <div class="practiceLine"><b>Separate CPU practice &nbsp; · &nbsp; WBT 13–10 SWG</b>
+ <span>DK ${leagueId} started as ${role}. In this one game, he went ${localHits}-for-${localAb} with ${localHr} HR, ${localRbi} RBI and ${throws} pitches.</span>
+ <small>This test used the published roster. It added no league stats.</small></div>
+ <p class="s2note">The colors and shirt numbers are examples. The practice season links all 140 published IDs to individual players across 14 clubs. We still need to confirm how the league assigns each stat line.</p>
  <small>Source &nbsp;·&nbsp; <a href="https://mariobaseball.tv/api/data/teams-stats" target="_blank" rel="noopener noreferrer">League team data</a> &nbsp;·&nbsp; Dec 22, 2026</small>`;
 }
 
-function rehearsal(){
- const lines=[["away",1,"24","Cedar",4,7,2,4,0],["away",2,"7","Aspen",7,7,2,7,83],["away",5,"51","Juniper",6,7,2,5,0],["home",2,"19","Beacon",2,4,0,0,23],["home",5,"63","Jetty",0,4,0,0,0]];
- return `<section class="trial">
- <div class="eyebrow">Completed offline test &nbsp; / &nbsp; Linux</div>
- <h2>Five DKs, five stat lines.</h2>
- <p>One nine-inning CPU game finished 29–1. League Desk matched all 18 roster rows to the same game from the first pitch to the final report. Four pitching changes moved players in the field.</p>
- <table><caption>Actual rehearsal stats · Sample clubs and player names</caption>
+function tradeTable(after=false){
+ const lines=after?[
+   ["Harbor",4,"63","Jetty",2,5,1,3,0],["Harbor",7,"24","Cedar",3,4,1,2,34],
+   ["Summit",1,"7","Aspen",1,6,0,1,0],["Summit",4,"19","Beacon",5,5,0,2,0],["Summit",5,"51","Juniper",2,4,0,3,0]
+ ]:[
+   ["Summit",1,"24","Cedar",4,7,2,4,0],["Summit",2,"7","Aspen",7,7,2,7,83],
+   ["Summit",5,"51","Juniper",6,7,2,5,0],["Harbor",2,"19","Beacon",2,4,0,0,23],["Harbor",5,"63","Jetty",0,4,0,0,0]
+ ];
+ return `<div class="atbat"><div>${["Before the trade","After the trade"].map((text,i)=>
+  `<button type="button" data-game="${i}" aria-pressed="${Number(after)===i}">${text}</button>`).join("")}</div>
+ <strong>${after?"Harbor 8–13 Summit":"Summit 29–1 Harbor"}</strong></div>
+ <p>${after?"Cedar batted seventh for Harbor and threw 34 pitches in relief. Beacon went 5-for-5 for Summit. Both kept their numbers and personal artwork.":"Cedar led off for Summit. Beacon batted second for Harbor. Their clubs exchanged the two players before the rematch."}</p>
+ <table><caption>Actual practice stats · Sample clubs and player names</caption>
  <thead><tr><th>Player</th><th>Batting slot</th><th>H / AB</th><th>HR</th><th>RBI</th><th>Pitches</th></tr></thead>
- <tbody>${lines.map(([side,slot,n,name,h,ab,hr,rbi,pitches])=>`<tr><th><b class="chip ${side}">#${n}</b> ${name}</th><td>${side==="away"?"Summit":"Harbor"} · ${slot}</td><td>${h} / ${ab}</td><td>${hr}</td><td>${rbi}</td><td>${pitches}</td></tr>`).join("")}</tbody></table>
+ <tbody>${lines.map(([club,slot,n,name,h,ab,hr,rbi,pitches])=>`<tr><th><b class="chip ${club==="Harbor"?"home":"away"}">#${n}</b> ${name}</th><td>${club} · ${slot}</td><td>${h} / ${ab}</td><td>${hr}</td><td>${rbi}</td><td>${pitches}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function rehearsal(){
+ return `<section class="trial">
+ <div class="eyebrow">Two nine-inning practices &nbsp; / &nbsp; Linux</div>
+ <h2>Five DKs, five stat lines.</h2>
+ <p>These two CPU games used a fixed trade. Try both tabs to follow the players. League Desk kept all 18 identities across the games and left official standings untouched.</p>
+ <div class="rematch" aria-live="polite">${tradeTable()}</div>
  <div class="trialnotes"><p><b>Broadcast check</b> Two local test clients read the official Stream Helper feed. Both identified all five players across 38 sampled events. A stale game ID showed no labels.</p>
  <p><b>All 54 characters</b> Seven more games covered all six parks. Every character played next to a copy on the same club. League Desk matched all 126 stat lines to the original players.</p>
  <p><b>When to stop</b> The live board can call a game over early when mercy is off. Check the final report before posting a score.</p>
@@ -185,7 +207,7 @@ function pilotPage(){
  `<section class="decision"><div><div class="eyebrow">Proposed trial</div><h2>Two players. Nine innings.</h2><p>Use the approved All-Star Superstar Baseball League And Streamer Tournament settings. Test five distinct looks, two local broadcasts and one result after a sample trade.</p></div>
  <div class="stamp">PRIVATE<br><strong>PILOT</strong><br>APPROVAL NEEDED</div></section>
  <div class="guard"><div><div class="eyebrow">Try the export rule</div><h3 role="status">${supported?"No Superstars requested":"Export blocked · Superstar required"}</h3>
- <p>${supported?"This lineup passes the Superstar check only. Try a later game where a club must use one.":"Rio 2.3.0 Fast Reset skips the bonus. Keep the required Star. Test a normal menu start with the mode owner before using it in the league."}</p></div>
+ <p>${supported?"This lineup passes the Superstar check only. Try a later game where a club must use one.":"Rio 2.3.0 Fast Reset skips the bonus. The normal menu applied one Star in an offline test. Keep the required Star and verify duplicate selection in the approved mode."}</p></div>
  <button class="neutral" data-do="star">${star?"Return to Game 1":"Test a required Superstar"}</button></div>
  <section class="examples">${seasonExample()}</section>
  ${rehearsal()}
@@ -250,6 +272,13 @@ function handle(button){
  draw(action==="select"?`[data-id="${id}"]`:`[data-do="${action}"]${id!==undefined?'[data-id="'+id+'"]':''}`);
 }
 desk.addEventListener("click",e=>{
+ const game=e.target.closest("button[data-game]");
+ if(game){
+  const table=game.closest(".rematch");
+  table.innerHTML=tradeTable(game.dataset.game==="1");
+  table.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  return;
+ }
  const choice=e.target.closest("button[data-s2]");
  if(choice){
   const i=Number(choice.dataset.s2);

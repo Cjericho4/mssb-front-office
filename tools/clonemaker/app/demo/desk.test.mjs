@@ -344,6 +344,32 @@ try {
     assert.deepEqual(JSON.parse(await pg.evaluate(()=>window.backup)),{...original,name:original.name+" · Copy"});
     console.log("Historical import and restore passed. Checked 140 unique local IDs, 14 rights, 4 DKs and 273 empty practice games.");
   }
+  if (process.env.MSSB_REHEARSALS) {
+    for (const [name,count] of [["Five-DK-Rehearsal",1],["Trade-Rehearsal",2],["All-Characters",7],["Season-2-Rehearsal",1]]) {
+      const filename=name+".season.json";
+      const bytes=await fs.readFile(path.join(process.env.MSSB_REHEARSALS,filename));
+      const book=JSON.parse(bytes);
+      const played=book.games.filter(g=>g.result);
+      assert.equal(played.length,count);
+      assert.equal(new Set(played.map(g=>g.result.gameId)).size,count);
+      for(const game of played){
+        assert.equal(game.result.rehearsal,true);
+        const expected=["away","home"].flatMap(s=>game.lineup[s].players.map(p=>[p.playerId,game[s]]));
+        assert.equal(new Set(expected.map(([id])=>id)).size,18);
+        assert.equal(game.result.lines.length,18);
+        assert.deepEqual(game.result.lines.map(p=>[p.id,p.teamId]).sort(),expected.sort());
+      }
+      await file("Restore backup",filename,bytes);
+      await click("Restore copy");
+      await click("Standings");
+      assert.equal(await desk.locator("tbody tr").count(),book.teams.length);
+      await click("Season stats");
+      assert.equal(await desk.locator(".lm-player").count(),0);
+      await click("Back up season…");
+      assert.deepEqual(JSON.parse(await pg.evaluate(()=>window.backup)),{...book,name:book.name+" · Copy"});
+      console.log(filename,"restored with",count,"practices. All active IDs retained. No season totals.");
+    }
+  }
   if (process.env.MSSB_FULL_SEASON) {
     const backup=await fs.readFile(process.env.MSSB_FULL_SEASON);
     const sample=JSON.parse(backup);

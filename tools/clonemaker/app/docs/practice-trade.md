@@ -14,6 +14,17 @@ The short hexadecimal key selects the active texture. It is valid only for one c
 3. Repeat with `After-Trade.designs.json`. Compare the same two players and the new clubs. The second exercise starts a separate practice series. It does not use the first rehearsal as a league result.
 4. To practice scoring a transfer, use `Simulation.season.json`. In **Season stats**, select T6P2. Check the six games before the trade and 33 games after it. These are synthetic results. Offline practices must leave official totals empty.
 
+## Check the rematch
+
+Restore `Trade-Rehearsal.season.json` as a copy. Open each played game. Confirm that neither practice adds to the official standings.
+
+| Pick | First game | Rematch |
+| --- | --- | --- |
+| Cedar 24 | Summit, 4 hits in 7 at bats | Harbor, 3 hits in 4 at bats, 34 relief pitches |
+| Beacon 19 | Harbor, 2 hits in 4 at bats | Summit, 5 hits in 5 at bats |
+
+The recorded games used fixed lineups. Edits to the opening demo screen do not change these results. See [the delayed fielding update](pitcher-sync.md).
+
 ## Repeat the export with a private disc
 
 From `tools/clonemaker/app`, use Node 22 or later. Set `SAMPLES` to the folder with the original five-DK backup and designs. Create an empty private working directory. The last path in `PRACTICE_OUTPUT` must not exist.

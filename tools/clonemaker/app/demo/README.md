@@ -4,9 +4,9 @@ Open `League-Desk-Demo.html` in a browser. Only the HTML file is needed. Use a b
 
 1. Select Cedar. Change the batting slot and field position. Trade for Beacon. Compare the shirt, player ID and batting line.
 2. Select **Both streams**. Check both starting files. Select each active DK. Compare the batter and pitcher on both screens. Try a stale Harbor file. Confirm that the names disappear. Restore the copy and check Harbor again.
-3. Select **Pilot plan**. Test the Superstar rule. Switch between the four published DK records. Select **Reset** to start again.
+3. Select **Pilot plan**. Test the Superstar rule. Switch between the four published DK records. Compare the two local practice games before and after a trade. Select **Reset** to start again.
 
-The demo uses sample season data. The editable lineups and shirts use illustrative season totals. The Pilot plan tab shows four published Season 2 records. See the [roster source and assumptions](../docs/season-two.md). It also contains a separate table from a recorded offline CPU game. It uses the five test aliases. The file compares two generated HUD objects. The mock feeds use the same label functions as the live page. They use a simulated current batter and pitcher. It does not run Rio, connect to PRSH, verify artwork, send data or store changes.
+The demo uses sample season data. The editable lineups and shirts use illustrative season totals. The Pilot plan tab shows four published Season 2 records. The separate practice panel gives the local CPU result for that player. See the [roster source and assumptions](../docs/season-two.md). It also contains two separate tables from recorded offline CPU games. It uses the five test aliases. The file compares two generated HUD objects. The mock feeds use the same label functions as the live page. They use a simulated current batter and pitcher. It does not run Rio, connect to PRSH, verify artwork, send data or store changes.
 
 ## Build and check
 
@@ -28,6 +28,8 @@ Run `npm run test:desk` to check the desktop interface in a temporary Chromium p
 For the optional five-player receiver test, point `MSSB_SAMPLE` to a private folder with the exact practice `Matchup.json`, the scored `five9.season.json` and the generated `away.json` receipt. See `desk.test.mjs` for the fixture requirements. Do not check these files into the repository.
 
 To verify a full season in the desktop interface, set `MSSB_FULL_SEASON` to the absolute path of the [simulated backup](../docs/season-simulation.md) before running `npm run test:desk`.
+
+To verify the four practice backups, set `MSSB_REHEARSALS` to the private Guide folder. Run the interface test. Check that each result keeps all 18 players and that the official stats stay empty.
 
 For the optional export checks, set `PRSH_BOOK_INPUT` and `FINAL_SCORE_INPUT` to new temporary JSON paths. The final check also needs `MSSB_SAMPLE`. Run the interface test. Then set `PRSH_BOOK_OUTPUT` and `FINAL_SCORE_OUTPUT` to new ZIP and HTML paths. From the app folder, run `cargo test --locked --release export_stream_book_fixture -- --ignored` and `cargo test --locked --release export_final_score_fixture -- --ignored`. Keep local fixtures out of version control.
 

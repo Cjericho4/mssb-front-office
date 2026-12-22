@@ -58,12 +58,24 @@ for(const [width,height] of [[1366,900],[390,844],[320,700],[768,980]]){
  for(const [i,key,h,ab] of [[0,381,164,265],[1,382,133,257],[2,361,90,224],[3,363,73,218]]){
    await p.locator('[data-s2="'+i+'"]').click();
    assert((await txt(".s2record")).includes("League ID "+key));
+   const practice=await txt(".practiceLine");
+   assert(practice.includes("DK "+key+" started"));
+   assert(practice.includes(({381:87,382:0,361:42,363:0})[key]+" pitches."));
+   assert(practice.includes("13–10"));
    assert.deepEqual((await p.locator(".s2numbers b").allTextContents()).slice(0,2),[String(h),String(ab)]);
    await fit();
  }
  assert.equal(await p.locator(".trial tbody tr").count(),5);
  assert.match(await txt(".trial"),/29–1/);
  assert.match(await txt(".trial"),/126 stat lines/);
+ await p.locator('[data-game="1"]').click();
+ assert.match(await txt(".rematch"),/Harbor 8–13 Summit/);
+ assert.equal(await p.locator(".rematch tbody tr").count(),5);
+ assert.deepEqual(await p.locator(".rematch tbody tr").filter({hasText:"Cedar"}).locator("td").allTextContents(),["Harbor · 7","3 / 4","1","2","34"]);
+ assert.deepEqual(await p.locator(".rematch tbody tr").filter({hasText:"Beacon"}).locator("td").allTextContents(),["Summit · 4","5 / 5","0","2","0"]);
+ await fit();
+ await p.locator('[data-game="0"]').click();
+ assert.match(await txt(".rematch"),/Summit 29–1 Harbor/);
  await p.locator(".walkoff summary").click();
  assert.match(await txt(".walkoff"),/14–14/);
  assert.match(await txt(".finish"),/15/);

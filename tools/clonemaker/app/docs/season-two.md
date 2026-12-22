@@ -10,6 +10,19 @@ Start with a copy of the practice season. Do not use this copy to record a new s
 
 Keep the original files together. The season backup stores the schedule and the roster. The separate design file carries four personal test patterns and two club patterns. It does not install the required code or add those patterns to the organizer’s artwork library.
 
+## Read the local practice result
+
+Restore `Season-2-Rehearsal.season.json` as a copy. Check Game 1. The final was Wishlist Bobo’s Big Tower 13, Swingers 10. The player numbers and roles are for the local game. The public team data and standings do not change.
+
+| League ID | Start | Hits / AB | HR | RBI | Pitches |
+| --- | --- | ---: | ---: | ---: | ---: |
+| DK 381 | Home pitcher | 3 / 5 | 1 | 4 | 87 |
+| DK 382 | Home catcher and captain | 3 / 5 | 1 | 2 | 0 |
+| DK 361 | Away pitcher | 2 / 5 | 0 | 4 | 42 |
+| DK 363 | Away first base and captain | 3 / 5 | 1 | 3 | 0 |
+
+Use the same four numbers in the offline commissioner demo. Compare the total on the published roster with the single practice line below it. Use the saved ID map for this backup.
+
 ## What comes from the league
 
 The [league roster page](https://mariobaseball.tv/teams/Roster) and its [public team data](https://mariobaseball.tv/api/data/teams-stats) supplied this snapshot on 22 December 2026. The [Season 2 draft video](https://www.youtube.com/watch?v=AujDrTGJlxQ) identifies the league site. The records have February 2026 creation dates. The list can include later roster changes. It does not prove the auction results on draft day.

@@ -6,6 +6,21 @@ In the fourth offline lineup test, the reader accepted 94 HUD writes through eve
 
 The two sources describe different times in the same play. A one-pitch delay can put the wrong name on the stream even if the clubs have no duplicates. Two copies of the same character can hide the error.
 
+## A change before a pickoff
+
+The post-trade rehearsal changed the Away pitcher from row 2 to Cedar at row 6. The roster still showed Cedar in right field. Both local clients showed Cedar on the League Desk labels. A board that uses only field positions could still show the previous pitcher.
+
+| Event | Direct row | Field diagram | Report |
+| --- | ---: | ---: | --- |
+| 110 | 2 | 2 | Pitch present |
+| 111a and 111b | 6 | 2 | No pitch object for 111 |
+| 112a | 6 | 2 | Pitch present for 112 |
+| 112b | 6 | 6 | Same play |
+
+The lag lasted about 18 seconds. The next change at 193a showed Jetty in the direct slot about 4.8 seconds before the diagram agreed. Use the [Rio event branches](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L332-L355) to review this case. A thrown pitch calls `evaluateFielders`. A pickoff goes to runner monitoring without that call. The report for 111 is consistent with that path. It has no dedicated pickoff flag. Do not repair this with a fixed delay.
+
+Check the first event on which a pitcher appears. Count only events with a pitch object as pitches. Compare the total with the individual line. In this case Cedar entered on 111. The game credited him with 34 pitches.
+
 ## Source review
 
 1. Project Rio 2.3.0 records the [event state](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L237-L240). It writes the [first HUD for the pitch](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L312-L338) before it evaluates the fielders. The [HUD writer](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L1482-L1515) reads the direct pitcher slot from the event. It reads field positions from a different table.
