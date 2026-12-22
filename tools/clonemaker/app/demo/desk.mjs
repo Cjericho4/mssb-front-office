@@ -1,3 +1,4 @@
+import {previewAtBat} from "./preview.mjs";
 import {sampleSeason,changePlayer,makeLineup,saveSnapshot,currentLineup} from "../ui/season-match.mjs";
 import {proposeTrade,executeTrade,rotateReserve,club} from "../ui/league-book.mjs";
 import {roster,stadiumFor} from "../ui/league-transactions.mjs";
@@ -32,10 +33,11 @@ function jersey(r,t){
  <text x="80" y="113" font-size="63" font-weight="900" font-family="Arial,sans-serif" text-anchor="middle" fill="#fff7de" stroke="${accent}" stroke-width="2" paint-order="stroke">${r.number}</text>
  </svg>`;
 }
-let book,stories,focus,step,notice,checks,stale,star,history;
+let preview,book,stories,focus,step,notice,checks,stale,star,history;
 function reset(){
  book=sampleSeason();
  stories=new Map(book.teams.flatMap(t=>t.rows.filter(r=>r.source===2)).map((r,i)=>[r.playerId,records[i]]));
+ preview=null;
  focus=[...stories.keys()][1];
  step=0; notice="Try trading Cedar. Watch the shirt change while the batting line stays put.";
  history=[]; stale=false; star=false; checks=[null,null];
@@ -112,16 +114,24 @@ function streamPage(){
  const count=checks.filter(Boolean).length;
  const result=checkSeriesGame(book,game.id,l);
  const match=`<div class="fixture"><div><span>Game 1</span><b>${l.away.abbreviation} at ${l.home.abbreviation}</b></div><div><span>Venue</span><b>${l.stadium}</b></div><div><span>Players</span><b>${l.away.players.length+l.home.players.length} active</b></div><div><span>Host</span><b>${club(book,game.host).player} · Home</b></div></div>`;
+ const active=[...l.away.players,...l.home.players].filter(p=>p.sourceCharId===2);
+ const selected=active.find(p=>p.playerId===(preview||focus))||active[0];
+ const scene=ok?previewAtBat(l,selected.playerId):null;
+ const choose=scene?`<div class="atbat"><b>Preview a DK at bat</b><div>${active.map(p=>
+  `<button data-do="preview" data-id="${p.playerId}" aria-pressed="${p.playerId===selected.playerId}">${p.displayName} #${p.number}</button>`).join("")}</div></div>`:"";
+ const label=(title,p)=>`<div><small>${title} · ${p.teamId===l.away.teamId?"PIN":"HBR"}</small><strong>#${p.number} ${p.displayName}</strong><span>${p.character} · Batting ${p.slot+1}</span></div>`;
+ const card=scene?`<div class="duo">${label("At bat",scene.batter)}${label("Pitching",scene.pitcher)}</div>`:
+  `<div class="locked">${!ok&&count===2?"Lineups differ. Stop before play.":ok?"Check the live game.":"Check both files to preview the names."}</div>`;
  const panel=(t,i)=>`<article class="monitor" style="${colors(t)}">
  <div class="screen"><div class="station">${clubLogo(i)}<strong>${t.league.displayName}</strong><small>Mock feed</small></div>
- <div class="score"><div><span>PIN</span><b>3</b></div><div><span>HBR</span><b>2</b></div><small>▲ 6th<br>1 out</small></div></div>
+ <div class="score"><div><span>PIN</span><b>3</b></div><div><span>HBR</span><b>2</b></div><small>${scene?.top===false?"▼":"▲"} 6th<br>1 out</small></div>${card}</div>
  <div class="check"><div class="eyebrow">Computer 0${i+1}</div>
  <h3>${t.player} · ${i?"Home":"Away"}</h3><p>${i?"Harbor builds from its own copy of the matchup.":"Summit builds from the confirmed batting order."}</p>
  <button class="${checks[i]?"neutral":"solid"}" data-do="check" data-id="${i}">${checks[i]?"✓ Recheck":"Check"} ${t.player}’s file</button></div></article>`;
  return title("Match day   /   Rehearsal","Two streams, one lineup.","Run the lineup check for each club. This demo builds and compares two starting HUD files in memory. No game or stream is connected.")+
- match+`<div class="pair">${book.teams.map(panel).join("")}</div>
+ match+choose+`<div class="pair" aria-live="polite">${book.teams.map(panel).join("")}</div>
  <div class="verdict ${ok?"ok":count===2?"warn":""}"><div role="status"><h3>${ok?"Starting files match":count===2?"Stop · Lineups differ":count+" of 2 files checked"}</h3>
- <p>${ok?"Both copies agree on every starting field. Real players must also compare the complete artwork pack and HUD hashes.":count===2?"Harbor’s sample has two fielders switched. Restore the confirmed copy and recheck Harbor.":"The mock score is fictional. The file checks use your actual demo lineup."}</p></div>
+ <p>${ok?"Pick another DK to update both mock feeds. In a real game, compare both the starting file and the artwork pack before play.":count===2?"Harbor’s sample has two fielders switched. Restore the confirmed copy and recheck Harbor.":"Both feeds use your demo lineup. The scores and at-bats are examples."}</p></div>
  <button data-do="stale" class="neutral">${stale?"Restore Harbor’s copy":"Try a stale Harbor file"}</button></div>
  <div class="explainer"><h3>What each streamer does</h3>
  <ol><li><b>Build locally.</b> Use the confirmed matchup, a clean disc and matching private artwork. Check both full hashes before starting.</li>
@@ -157,8 +167,10 @@ function rehearsal(){
  <thead><tr><th>Player</th><th>Batting slot</th><th>H / AB</th><th>HR</th><th>RBI</th><th>Pitches</th></tr></thead>
  <tbody>${lines.map(([side,slot,n,name,h,ab,hr,rbi,pitches])=>`<tr><th><b class="chip ${side}">#${n}</b> ${name}</th><td>${side==="away"?"Summit":"Harbor"} · ${slot}</td><td>${h} / ${ab}</td><td>${hr}</td><td>${rbi}</td><td>${pitches}</td></tr>`).join("")}</tbody></table>
  <div class="trialnotes"><p><b>Broadcast check</b> Two local test clients read the official Stream Helper feed. Both identified all five players across 38 sampled events. A stale game ID showed no labels.</p>
+ <p><b>All 54 characters</b> Seven more games covered all six parks. Every character played next to a copy on the same club. League Desk matched all 126 stat lines to the original players.</p>
+ <p><b>When to stop</b> The live board can call a game over early when mercy is off. Check the final report before posting a score.</p>
  <p><b>Club badges</b> Two independent Stream Helper profiles imported the same league book. Both showed the right club badges when the players changed sides.</p>
- <p><b>Still to prove</b> The test used color patterns and an experimental texture code. We need a visual check during swaps, finished uniforms, Windows play and two real streams in sync.</p>
+ <p><b>Still to prove</b> The test used color patterns and experimental texture code. We need a visual check during swaps, finished uniforms, Windows play and two real streams in sync.</p>
  <details class="walkoff"><summary>What if the last run wins it?</summary><p>A separate test ended on a walk-off. The live board still read 14–14. The completed Rio report credited the winning run. League Desk checked the last play and recorded the home win.</p>
  <div class="finish" aria-label="Away 14, home 15, final"><b>Away &nbsp; 14</b><span>Final</span><b>15 &nbsp; Home</b></div>
  <p>Each streamer can save a final graphic from the report and switch scenes. The organizer checks both reports before scoring the game.</p></details></div></section>`;
@@ -178,7 +190,7 @@ function pilotPage(){
  <section class="examples">${seasonExample()}</section>
  ${rehearsal()}
  <div class="explainer"><h3>What needs a yes</h3><ol>
- <li><b>Mode and privacy.</b> Will the owner approve the fixed slot hook that links an outfit to each player’s place in the lineup? A tagged human game may post to Rio. Stop without a confirmed nonposting route.</li>
+ <li><b>Mode and privacy.</b> Will the owner approve shared code that lets the game load a different outfit for each batting slot? A tagged human game may post to Rio. Stop without a confirmed nonposting route.</li>
  <li><b>Artwork and equipment.</b> Both players need matching locally built packs. Verify the Windows setup and a real NetPlay match. Neither is proven here.</li>
  <li><b>Result checks.</b> Save both final HUDs and reports. Confirm every player and count the game once. Stop if duplicate players cannot be distinguished.</li></ol></div>
  <div class="forward"><button class="solid" data-do="reset">↺ &nbsp;Restart walkthrough</button></div>`;
@@ -204,6 +216,7 @@ function handle(button){
  if(action==="step"||action==="reset"){
   if(action==="reset")reset();
   else{
+   if(step===0)preview=null;
    if(+id>0&&!checks.some(Boolean)&&step===0)lock();
    step=+id;
   }
@@ -230,6 +243,7 @@ function handle(button){
    return executeTrade(draft,draft.proposals.at(-1).id);
   },`${name(r)} joins ${target.t.league.displayName}. ${name(target.r)} goes to ${t.league.displayName}. The shirt changes color. #${r.number} keeps the same ID and stats.`);
  }
+ if(action==="preview")preview=id;
  if(action==="check")checkSide(+id);
  if(action==="stale"){stale=!stale;checks[1]=null;if(stale)checkSide(1);}
  if(action==="star")star=!star;

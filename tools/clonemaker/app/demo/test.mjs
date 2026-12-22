@@ -38,7 +38,21 @@ for(const [width,height] of [[1366,900],[390,844],[320,700],[768,980]]){
  await click("step",1);await fit();
  await click("check",0);await click("check",1);
  assert.match(await txt(".verdict"),/Starting files match/);
+ await fit();
+ const preview=p.locator('[data-do="preview"]');
+ assert.equal(await preview.count(),5);
+ for(const button of await preview.all()){
+   const [name,number]=(await button.innerText()).split(" ");
+   await button.click();
+   const pairs=await p.locator(".duo").allTextContents();
+   assert.equal(pairs.length,2);
+   assert.equal(pairs[0],pairs[1]);
+   assert(pairs[0].includes(number+" "+name));
+   assert((await p.locator(".duo>div:first-child span").first().innerText()).includes("DK"));
+   await fit();
+ }
  await click("stale");assert.match(await txt(".verdict"),/Lineups differ/);
+ assert.equal(await p.locator(".duo").count(),0);
  await click("stale");await click("check",1);assert.match(await txt(".verdict"),/Starting files match/);
  await click("step",2);await fit();
  for(const [i,key,h,ab] of [[0,381,164,265],[1,382,133,257],[2,361,90,224],[3,363,73,218]]){
@@ -49,6 +63,7 @@ for(const [width,height] of [[1366,900],[390,844],[320,700],[768,980]]){
  }
  assert.equal(await p.locator(".trial tbody tr").count(),5);
  assert.match(await txt(".trial"),/29–1/);
+ assert.match(await txt(".trial"),/126 stat lines/);
  await p.locator(".walkoff summary").click();
  assert.match(await txt(".walkoff"),/14–14/);
  assert.match(await txt(".finish"),/15/);

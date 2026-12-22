@@ -19,6 +19,8 @@ class Test:NSObject,WKNavigationDelegate{
    test($('.bio').textContent.includes('Harbor Lights')&&$('.identity').textContent===name,'trade identity');
    fire('step',1);fire('check',0);fire('check',1);
    test($('.verdict.ok'),'checks');
+   test(document.querySelectorAll('.duo').length===2 && $('.duo').textContent.includes('#24 Cedar'),'after-trade labels');
+   $('[data-do=preview]').click();test($('.duo').textContent.includes('At bat'),'next batter');
    fire('stale');test($('.verdict.warn'),'drift');
    fire('step',2);fire('star');test($('.guard').textContent.includes('Export blocked'),'Star');
    fire('reset');test($('.bio').textContent.includes('Summit Pines'),'reset');

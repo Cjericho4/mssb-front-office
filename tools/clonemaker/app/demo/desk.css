@@ -159,3 +159,17 @@ code{font-size:14px;overflow-wrap:anywhere}
 .examples .s2note{font-size:15px;margin-bottom:8px}
 @media(max-width:720px){.examples{padding:14px}.s2record{display:block;padding:12px}.s2record b{font-size:17px}.s2numbers{margin-top:15px;gap:7px}.s2numbers small{font-size:12px}.s2choices{gap:10px}.s2choices button small{font-size:11px}}
 @media(max-width:410px){.s2choices{grid-template-columns:repeat(2,1fr)}}
+
+.atbat,.atbat>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.atbat{margin:16px 0;font-size:14px;justify-content:space-between}
+.atbat button{font-size:14px;min-height:38px;padding:7px 11px;font-weight:700;background:#fffefa;border-radius:10px;color:#143d35;border:1px solid #b4c9bc}
+.atbat button[aria-pressed=true]{background:#164c40;color:#fffefa;border-color:#164c40}
+.duo,.locked{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:82px;align-items:stretch}
+.duo>div,.locked{background:#0f2426ae;padding:12px;border:1px solid #ffffff32;border-radius:10px}
+.duo>div{display:grid;gap:4px}
+.duo small{color:#c9efb9;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.duo>div+div small{color:#ffe098}
+.duo strong{font-size:clamp(16px,1.8vw,21px);line-height:1.15}
+.duo span{font-size:13px;color:#edece7}
+.locked{display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px}
+@media(max-width:440px){.duo>div{padding:8px 6px}.duo span{font-size:11px}.duo small{font-size:9px}.duo strong{font-size:14px}.atbat button{font-size:13px}}

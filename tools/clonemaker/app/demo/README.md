@@ -3,10 +3,10 @@
 Open `League-Desk-Demo.html` in a browser. Only the HTML file is needed. Use a browser that runs JavaScript. A mail or file preview can disable the controls.
 
 1. Select Cedar. Change the batting slot and field position. Trade for Beacon. Compare the shirt, player ID and batting line.
-2. Select **Both streams**. Check both starting files. Try a stale Harbor file. Restore the copy and check Harbor again.
+2. Select **Both streams**. Check both starting files. Select each active DK. Compare the batter and pitcher on both screens. Try a stale Harbor file. Confirm that the names disappear. Restore the copy and check Harbor again.
 3. Select **Pilot plan**. Test the Superstar rule. Switch between the four published DK records. Select **Reset** to start again.
 
-The demo uses sample season data. The editable lineups and shirts use illustrative season totals. The Pilot plan tab shows four published Season 2 records. See the [roster source and assumptions](../docs/season-two.md). It also contains a separate table from a recorded offline CPU game. It uses the five test aliases. The file compares two generated HUD objects. It does not run Rio, connect to PRSH, verify artwork, send data or store changes.
+The demo uses sample season data. The editable lineups and shirts use illustrative season totals. The Pilot plan tab shows four published Season 2 records. See the [roster source and assumptions](../docs/season-two.md). It also contains a separate table from a recorded offline CPU game. It uses the five test aliases. The file compares two generated HUD objects. The mock feeds use the same label functions as the live page. They use a simulated current batter and pitcher. It does not run Rio, connect to PRSH, verify artwork, send data or store changes.
 
 ## Build and check
 
