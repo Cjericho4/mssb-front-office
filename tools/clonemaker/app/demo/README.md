@@ -4,9 +4,9 @@ Open `League-Desk-Demo.html` in a browser. Only the HTML file is needed. Use a b
 
 1. Select Cedar. Change the batting slot and field position. Trade for Beacon. Compare the shirt, player ID and batting line.
 2. Select **Both streams**. Check both starting files. Try a stale Harbor file. Restore the copy and check Harbor again.
-3. Select **Pilot plan**. Test the Superstar rule. Select **Reset** to start again.
+3. Select **Pilot plan**. Test the Superstar rule. Switch between the four published DK records. Select **Reset** to start again.
 
-The demo uses sample season data. The editable lineups and shirts use illustrative season totals. The Pilot plan tab contains a separate table from a recorded offline CPU game. It uses the five test aliases. The file compares two generated HUD objects. It does not run Rio, connect to PRSH, verify artwork, send data or store changes.
+The demo uses sample season data. The editable lineups and shirts use illustrative season totals. The Pilot plan tab shows four published Season 2 records. See the [roster source and assumptions](../docs/season-two.md). It also contains a separate table from a recorded offline CPU game. It uses the five test aliases. The file compares two generated HUD objects. It does not run Rio, connect to PRSH, verify artwork, send data or store changes.
 
 ## Build and check
 
@@ -32,3 +32,5 @@ To verify a full season in the desktop interface, set `MSSB_FULL_SEASON` to the 
 For the optional export checks, set `PRSH_BOOK_INPUT` and `FINAL_SCORE_INPUT` to new temporary JSON paths. The final check also needs `MSSB_SAMPLE`. Run the interface test. Then set `PRSH_BOOK_OUTPUT` and `FINAL_SCORE_OUTPUT` to new ZIP and HTML paths. From the app folder, run `cargo test --locked --release export_stream_book_fixture -- --ignored` and `cargo test --locked --release export_final_score_fixture -- --ignored`. Keep local fixtures out of version control.
 
 Use the same `MSSB_SAMPLE` for the native label check. Close Stream Helper first. Install the demo dependencies. From the app directory run `cargo test --locked --release browser_on_replayed_opening -- --ignored --nocapture`. The test uses a temporary Rio folder. It runs the real Rust server on loopback with a simulated Scoreboard 1 on 5260. Chromium checks the recorded opening. Then it checks two simulated pitcher changes, a lagging position map, a partial write and a final file. The test does not run OBS or write to the input folder.
+
+Set `MSSB_HISTORY` to the [historical practice folder](../docs/season-two.md) to check the 140 player IDs, saved hands, stadium rights and generated schedule. The test imports the historical CSV and restores the practice backup. It expects no season statistics in the empty copy.

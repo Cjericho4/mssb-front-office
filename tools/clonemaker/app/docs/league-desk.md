@@ -12,6 +12,8 @@ Use League Desk after the auction. Keep one authoritative season on the organize
 4. Open **Schedule**. Choose **Set up game**. Check the home club, the visiting club, the host and the park. Confirm both nine-player orders. Open **View lineup** to see each player’s short ID.
 5. Back up the season. In **Trades**, exchange Cedar for Beacon. Check both clubs. Confirm a new lineup for an unplayed game. A linked or completed game keeps the old club and slot.
 
+Use the [published Season 2 practice rosters](season-two.md) for a larger rehearsal. Keep the private ID list with the practice backup.
+
 ## Prepare January’s draft
 
 Use **+ New season → Save CSV template…**. Replace the two example clubs. Follow the [CSV guide](season-draft.md). Leave new player IDs empty. Reuse the same player ID only for the same drafted individual. Preserve leading zeros in shirt numbers.

@@ -146,3 +146,58 @@ fn matrix_exports() {
     println!("TOTAL {:?} counts {:?}", total, counts);
     assert!(counts.iter().all(|&n| n >= 2));
 }
+
+#[test]
+#[ignore = "uses a private USA disc and writes a new local practice pack"]
+fn duplicate_practice_export() {
+    let iso = PathBuf::from(std::env::var_os("STOCK_ISO").unwrap());
+    let path = PathBuf::from(std::env::var_os("PRACTICE_INPUT").unwrap());
+    let folder = PathBuf::from(std::env::var_os("PRACTICE_OUTPUT").unwrap());
+    let mut raw: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let input: Input = serde_json::from_value(raw.clone()).unwrap();
+    let l = &input.lineup;
+    assert!(l.rehearsal && l.tag_set_id == -1 && !l.menu());
+    let mut ids = BTreeSet::new();
+    for side in [&l.home, &l.away] {
+        let group: Vec<_> = side
+            .players
+            .iter()
+            .filter(|p| p.source_char_id == 2)
+            .collect();
+        assert!(group.len() >= 2);
+        let mut kit = None;
+        for p in group {
+            let layers = &input.art[&p.player_id];
+            assert!(layers.kit.is_empty() && layers.individual.is_empty());
+            assert!(!layers.kit_overlay.is_empty() && !layers.player_overlay.is_empty());
+            assert_eq!(*kit.get_or_insert(&layers.kit_overlay), &layers.kit_overlay);
+            assert!(ids.insert(layers.player_overlay.clone()));
+        }
+    }
+    let players = ids.len();
+    let summary = write(input, &iso, &folder).unwrap();
+    assert_eq!(summary.coverage.len(), 18);
+    assert_eq!(
+        summary.coverage.iter().filter(|p| p.character == 2).count(),
+        players
+    );
+    assert!(!summary.duplicate_looks);
+    raw["expectedPackSha256"] = json!(summary.pack_sha256);
+    raw["expectedHudSha256"] = json!(summary.hud_sha256);
+    let tmp = tempfile::tempdir().unwrap();
+    let profile = tmp.path().canonicalize().unwrap();
+    for name in ["Config", "TexturePacks", "HudFiles"] {
+        fs::create_dir(profile.join(name)).unwrap();
+    }
+    let installed = install(serde_json::from_value(raw).unwrap(), &iso, &profile).unwrap();
+    assert_eq!(installed.pack_sha256, summary.pack_sha256);
+    assert_eq!(installed.hud_sha256, summary.hud_sha256);
+    assert_eq!(
+        fs::read(folder.join("HudFiles/hud.json")).unwrap(),
+        fs::read(profile.join("HudFiles/hud.json")).unwrap()
+    );
+    println!(
+        "{players} picks, {} PNGs, pack {}, HUD {}",
+        summary.files, summary.pack_sha256, summary.hud_sha256
+    );
+}

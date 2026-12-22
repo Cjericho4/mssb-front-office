@@ -129,6 +129,24 @@ function streamPage(){
  <li><b>Compare the first pitch.</b> Start watching in League Desk before play. Check both scores and sides. Each streamer can add a private League Desk URL to OBS for individual names and numbers. Each streamer saves a private result for the organizer.</li></ol>
  <p>${result.errors.length?"Check your lineup.":"Game 1 passes the sample lineup rules."} The commissioner still checks pitcher use and fatigue. In Game 3, Player 1 hosts as the away club.</p></div>`+forward(2,"Review the pilot");
 }
+const examples=[
+ ["Wishlist Bobo’s Big Tower","WBT",381,53,164,265,2,34],
+ ["Wishlist Bobo’s Big Tower","WBT",382,53,133,257,2,32],
+ ["Swingers","SWG",361,49,90,224,12,49],
+ ["Swingers","SWG",363,49,73,218,23,55]
+];
+function seasonExample(index=0) {
+ const [club,abbr,leagueId,games,hits,ab,hr,rbi]=examples[index];
+ return `<div class="eyebrow">Season 2 &nbsp; / &nbsp; Published league records</div>
+ <h2>The league already tracks each DK.</h2>
+ <p>Choose a number to see the batting line for that league ID. Each club lists two DKs. All four play as the same native character.</p>
+ <div class="s2choices">${examples.map(([club,abbr,id],i)=>`<button type="button" aria-label="${club} DK ${id}" data-s2="${i}" aria-pressed="${index===i}" class="${abbr}"><span>${abbr}</span><strong>${id%100}</strong><small>DK ${id}</small></button>`).join("")}</div>
+ <div class="s2record" aria-live="polite"><div><b>${club}</b><small>League ID ${leagueId} &nbsp; · &nbsp; ${games} games</small></div>
+ <div class="s2numbers">${[["Hits",hits],["At bats",ab],["HR",hr],["RBI",rbi]].map(([title,n])=>`<div><b>${n}</b><small>${title}</small></div>`).join("")}</div></div>
+ <p class="s2note">The colors and shirt numbers are examples. The 14-club practice season links all 140 published IDs to individual players. It starts with empty standings. We still need to confirm how the league assigns each stat line.</p>
+ <small>Source &nbsp;·&nbsp; <a href="https://mariobaseball.tv/api/data/teams-stats" target="_blank" rel="noopener noreferrer">League team data</a> &nbsp;·&nbsp; Dec 22, 2026</small>`;
+}
+
 function rehearsal(){
  const lines=[["away",1,"24","Cedar",4,7,2,4,0],["away",2,"7","Aspen",7,7,2,7,83],["away",5,"51","Juniper",6,7,2,5,0],["home",2,"19","Beacon",2,4,0,0,23],["home",5,"63","Jetty",0,4,0,0,0]];
  return `<section class="trial">
@@ -157,6 +175,7 @@ function pilotPage(){
  <div class="guard"><div><div class="eyebrow">Try the export rule</div><h3 role="status">${supported?"No Superstars requested":"Export blocked · Superstar required"}</h3>
  <p>${supported?"This lineup passes the Superstar check only. Try a later game where a club must use one.":"Rio 2.3.0 Fast Reset skips the bonus. Keep the required Star. Test a normal menu start with the mode owner before using it in the league."}</p></div>
  <button class="neutral" data-do="star">${star?"Return to Game 1":"Test a required Superstar"}</button></div>
+ <section class="examples">${seasonExample()}</section>
  ${rehearsal()}
  <div class="explainer"><h3>What needs a yes</h3><ol>
  <li><b>Mode and privacy.</b> Will the owner approve the fixed slot hook that links an outfit to each player’s place in the lineup? A tagged human game may post to Rio. Stop without a confirmed nonposting route.</li>
@@ -175,7 +194,7 @@ function edit(fn,text){
 }
 function draw(keep){
  const opened=desk.querySelector("details")?.open;
- desk.innerHTML=banner()+`<main class="wrap">${[lineupPage,streamPage,pilotPage][step]()}</main><footer class="wrap"><b>League Desk</b> Sample clubs · Nothing is sent or saved</footer>`;
+ desk.innerHTML=banner()+`<main class="wrap">${[lineupPage,streamPage,pilotPage][step]()}</main><footer class="wrap"><b>League Desk</b> Offline walkthrough · Changes stay on this page</footer>`;
  if(opened&&desk.querySelector("details")) desk.querySelector("details").open=true;
  if(keep)desk.querySelector(keep)?.focus({preventScroll:true});
 }
@@ -216,7 +235,16 @@ function handle(button){
  if(action==="star")star=!star;
  draw(action==="select"?`[data-id="${id}"]`:`[data-do="${action}"]${id!==undefined?'[data-id="'+id+'"]':''}`);
 }
-desk.addEventListener("click",e=>{const b=e.target.closest("button[data-do]");if(b)handle(b);});
+desk.addEventListener("click",e=>{
+ const choice=e.target.closest("button[data-s2]");
+ if(choice){
+  const i=Number(choice.dataset.s2);
+  const box=choice.closest(".examples");
+  box.innerHTML=seasonExample(i);
+  box.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  return;
+ }
+ const b=e.target.closest("button[data-do]");if(b)handle(b);});
 desk.addEventListener("change",e=>{
  const k=e.target.dataset.action;
  if(!k)return;

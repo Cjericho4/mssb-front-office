@@ -319,6 +319,31 @@ try {
     await click("Close");
     console.log("Synthetic two-streamer reports passed",menu?"menu":"file","both sides, duplicate refusal, comparison and single save.");
   }
+  if (process.env.MSSB_HISTORY) {
+    const read=name=>fs.readFile(path.join(process.env.MSSB_HISTORY,name));
+    const schedule=await read("Season-2-Practice.season.json");
+    const original=JSON.parse(schedule);
+    const uuidByLabel=b=>Object.fromEntries(b.teams.flatMap(t=>[...t.rows,b.reserves[t.league.teamId]].map(r=>[r.label,r.playerId])));
+    const keys=uuidByLabel(original);
+    assert.equal(new Set(Object.values(keys)).size,140);
+    assert(keys["DK 381"] && keys["DK 382"] && keys["DK 361"] && keys["DK 363"]);
+    await click("+ New season");
+    await file("Import draft CSV","Season-2-rosters.csv",await read("Season-2-rosters.csv"));
+    await click("Import draft");
+    await click("Back up season…");
+    const imported=JSON.parse(await pg.evaluate(()=>window.backup));
+    assert.deepEqual(uuidByLabel(imported),keys);
+    assert.deepEqual(imported.hands,original.hands);
+    const owners=b=>b.teams.map(t=>[t.league.abbreviation,b.venues[t.league.teamId]]);
+    assert.deepEqual(owners(imported),owners(original));
+    await file("Restore backup","Season-2-Practice.season.json",schedule);
+    await click("Restore copy");
+    await click("Season stats");
+    assert.equal(await desk.locator(".lm-player").count(),0);
+    await click("Back up season…");
+    assert.deepEqual(JSON.parse(await pg.evaluate(()=>window.backup)),{...original,name:original.name+" · Copy"});
+    console.log("Historical import and restore passed. Checked 140 unique local IDs, 14 rights, 4 DKs and 273 empty practice games.");
+  }
   if (process.env.MSSB_FULL_SEASON) {
     const backup=await fs.readFile(process.env.MSSB_FULL_SEASON);
     const sample=JSON.parse(backup);

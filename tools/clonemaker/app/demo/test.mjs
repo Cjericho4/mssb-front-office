@@ -41,6 +41,12 @@ for(const [width,height] of [[1366,900],[390,844],[320,700],[768,980]]){
  await click("stale");assert.match(await txt(".verdict"),/Lineups differ/);
  await click("stale");await click("check",1);assert.match(await txt(".verdict"),/Starting files match/);
  await click("step",2);await fit();
+ for(const [i,key,h,ab] of [[0,381,164,265],[1,382,133,257],[2,361,90,224],[3,363,73,218]]){
+   await p.locator('[data-s2="'+i+'"]').click();
+   assert((await txt(".s2record")).includes("League ID "+key));
+   assert.deepEqual((await p.locator(".s2numbers b").allTextContents()).slice(0,2),[String(h),String(ab)]);
+   await fit();
+ }
  assert.equal(await p.locator(".trial tbody tr").count(),5);
  assert.match(await txt(".trial"),/29–1/);
  await p.locator(".walkoff summary").click();
