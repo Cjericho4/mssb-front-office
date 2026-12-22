@@ -3,15 +3,16 @@
 Use one copy of Project Rio Stream Helper (PRSH) on each streaming computer.
 A League Desk label reads only the local feed. PRSH can make separate requests to Rio for player statistics. With a selected mode, these lookups can include both usernames and the mode. Confirm this with both streamers. See PRSH `server/rio/provider.py` and `server/rio/stats_api.py` at revision `535b3e2`.
 
-Keep the HTML file private. It contains both confirmed lineups and the Rio player names.
+Keep the local URL private. Anyone with access to it on the same computer can read the confirmed lineups and Rio player names. The two streamers use different URLs.
 
 1. In PRSH, open **Connections → Project Rio**. Select the local `decoded.hud.json` file. See the [PRSH setup instructions](https://github.com/matt-gree/ProjectRioStreamHelper/blob/535b3e2669c539cf453319915944834ef3392e0d/README.md#project-rio).
 2. Use the live HUD feed on Scoreboard 1. Turn off sample data. Remove Rio name overrides.
 3. Keep the game at the start. For a local practice only, the organizer can select **Schedule → Link live game… → Watch first pitch…**. On a receiving device select **Open matchup… → Capture opening… → Watch first pitch…**. Select the local Rio user folder.
 4. Wait for **Files verified** on both devices. Check that each player has activated the correct pack in Rio. Start play. Rio writes event `0a` when the first pitch or pickoff begins. The next write can replace it. Do not copy an old report into this folder.
-5. Compare both live IDs. If the organizer plays from the schedule, confirm **Link game** there. On each streaming computer select **OBS player labels… → Save local OBS source…**. Save the HTML file locally. After a restart, repeat the check. If the watch fails, keep the labels hidden and retain the evidence.
-6. In OBS, add a Browser Source. Select **Local file**. Select the HTML file. Set the width to 880 and the height to 130. Refresh the source each time you replace the file.
-7. Check both labels against the live feed before broadcast. Hide the source when you pause or abort a game.
+5. Compare both live IDs. If the organizer plays from the schedule, confirm **Link game** there. On each streaming computer select **OBS player labels… → Start OBS labels…**. Select the same Rio user folder. Keep League Desk and PRSH open. If the watch fails, keep the labels hidden.
+6. Copy the private URL. Add an OBS Browser Source. Leave **Local file** off. Paste the URL. Set the width to 880 and the height to 130. The link works on this computer for this game only. Repeat the setup after a restart or for the next game.
+7. Check both names against the first pitch. Change the pitcher in rehearsal. Check the first pitch after the change. Confirm the new number even when both players use the same character. The [pitcher check](pitcher-sync.md) covers a timing difference in Rio and PRSH.
+8. Hide the source during a pause. Use **OBS controls** to see the URL again. Select **Stop OBS labels** at the end of play or after an abort. A new link replaces the previous one. Closing the application stops the local service.
 
 A commissioner who does not run Rio cannot read the opening event from a remote game. Have both streamers [save a result](stock-report-contract.md) from the received matchup. Compare both files on the organizer’s computer. Use **Use a saved HUD…** on the organizer’s device only with a retained opening event and verified provenance. Never combine concurrent backup copies by overwriting the season.
 
@@ -24,18 +25,13 @@ It requests [v1.state.get](https://github.com/matt-gree/ProjectRioStreamHelper/b
 State events trigger a new read. The page also checks every three seconds.
 It sends no roster edits or scoreboard updates.
 
-`overlayState(lineup, score, liveId)` returns the live ID, inning, half, away and home teams, batter and pitcher.
-Each team has nine players in original roster order.
-League Desk supplies permanent IDs, names, numbers and character IDs.
-PRSH supplies the game ID, live positions and active roster indices.
-The controller uses the home side and half inning to select the batting team.
-A pitching change can move a player to a new position without changing the roster index.
-Identical native players cannot establish their own identity. Verify the original order before play.
+The app listens only on IPv4 loopback. It chooses a free port and a new random path. It serves the label page and a minimal JSON frame. It rejects other paths, foreign origins and writes. The URL does not give access to the folder. The page replaces permanent player IDs with local side and slot labels.
 
-`watchOverlay(io, lineup, liveId, publish)` returns a function that stops the connection and clears the display.
-Clear the labels when the callback receives `null`.
-The display clears on disconnect, a four-second request timeout, a restored board, an ended game or a mismatch.
-Check the game ID, stadium, innings, tag set, Rio names, ports, captain, characters, hands and superstar flags.
+The browser requests a frame about every 200 milliseconds while a board is available. League Desk checks the official HUD against the confirmed lineup. The frame includes the game and event IDs, inning, half, scores and three roster indices. These are the batter, direct pitcher and pitcher from the position map.
+
+`watchVerified` compares these fields with Stream Helper. Use the direct pitcher for the label. Keep the names hidden if the inputs conflict. A field change can move a player without changing the roster index. Identical native players cannot establish their own identity. Both participants must verify the original batting order before play.
+
+The display clears on a disconnect, request timeout, restored board, ended game, matching result file, invalid frame or mismatch. A transient write can briefly clear the names. The local request timeout is 1.5 seconds. The Stream Helper request timeout is four seconds.
 A board can retain its last state when the HUD stops updating.
 Start PRSH before play. If PRSH starts during play, wait for a new pitch.
 Do not copy an old HUD file into the watched folder. PRSH can treat an identical rewrite as a live event.
@@ -45,7 +41,7 @@ A long pause can trigger this safeguard. Wait for a new play.
 ## Verification
 
 Run `node --test selftest/season-overlay.test.mjs` in the app directory.
-The tests use synthetic identities and a mock socket.
+The tests use synthetic identities and a mock socket. The [browser tests](../demo/README.md) also exercise the local page and native feed. The separate Stream Helper checks below test the board connection by itself.
 
 A separate offline check used PRSH revision `535b3e2` and its pinned [pyrio parser](https://github.com/matt-gree/pyrio/blob/16284ca2d8c6794af7ffedc074357a3fe523289c/stat_file_parser.py#L2101-L2162).
 A disposable container had no network access.

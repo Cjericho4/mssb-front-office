@@ -55,10 +55,10 @@ A shirt number in the roster labels the player. It does not paint a number on th
 
 ## Start both broadcasts and record one result
 
-Share the [Stream Helper book](stock-book.md) once for the league. Confirm the mode name and badges. Follow the [PRSH and OBS guide](stock-overlay.md) for **each** player. Start the local watcher before the first pitch. Check both live IDs. The name labels use the official Stream Helper feed. They do not change PRSH or its public statistics.
+Share the [Stream Helper book](stock-book.md) once for the league. Confirm the mode name and badges. Follow the [PRSH and OBS guide](stock-overlay.md) for **each** player. Start the local watcher before the first pitch. Check both live IDs. The name labels use the official Stream Helper feed and the local Rio HUD. They do not change PRSH or its public statistics.
 
 1. On each receiving computer, open the matchup. Select **Capture opening… → Watch first pitch…** before the first pitch or pickoff. Wait for **Files verified** on both computers. Play the first event. Compare the new Rio game IDs.
-2. Select **OBS player labels… → Save local OBS source…** on each computer. Refresh both local OBS sources. Check that both show the right batter and pitcher before going live.
+2. Select **OBS player labels… → Start OBS labels…** on each computer. Select the same Rio folder. Paste each private URL in a local Browser Source. Keep both applications open. Check that both show the right batter and pitcher before going live.
 3. After play, each streamer selects **Save result for organizer…**. Select the correct side. Choose the Rio user folder. Give the small result file to the organizer privately. Keep the original Rio files until the organizer confirms the score. Hide the live board at the finish. Check the final report. Use **Save OBS final…** for a separate final scene.
 4. In **Schedule**, the organizer selects **Compare both results…** and opens both files together. Use **Use practice result…** for a single human against a CPU. Check both senders and the game ID. Review the score and pitcher changes. Record one result. Make a backup.
 5. Reopen the same matchup if you close the app during play. The device remembers one opening. Select **Forget opening** after you save the result. Confirm a restart with the organizer before capturing a different opening.

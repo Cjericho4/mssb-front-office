@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src ws://127.0.0.1:5260; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' ws://127.0.0.1:5260; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>League Desk | At bat and on the mound</title>
 <style>
 * {box-sizing:border-box}
@@ -45,11 +45,11 @@ function render(state) {
     put(".mark",p.number || "B"+(p.slot+1));
     put(".title span",side.abbreviation);
     put(".name",p.displayName);
-    put(".detail",[p.character,"Order "+(p.slot+1),p.position,p.captain?"Captain":"",p.superstar?"Superstar":""].filter(Boolean).join("   ·   "));
+    put(".detail",[p.character,"Order "+(p.slot+1),p.captain?"Captain":"",p.superstar?"Superstar":""].filter(Boolean).join("   ·   "));
   });
   holder.hidden=false;
 }
-const stop=watchOverlay(window.io,config.lineup,config.liveId,render);
+const stop=watchVerified(window.io,config.lineup,config.liveId,render);
 window.addEventListener("pagehide",stop,{once:true});
 </script>
 </html>

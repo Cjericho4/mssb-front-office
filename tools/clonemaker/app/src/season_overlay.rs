@@ -2,7 +2,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use tauri::AppHandle;
 
-fn render(lineup: Value, live_id: &str) -> Result<String, String> {
+pub(crate) fn render(mut lineup: Value, live_id: &str) -> Result<String, String> {
     if live_id.is_empty()
         || live_id.len() > 13
         || live_id.starts_with('0')
@@ -17,6 +17,20 @@ fn render(lineup: Value, live_id: &str) -> Result<String, String> {
             .any(|s| lineup[s]["players"].as_array().is_none_or(|r| r.len() != 9))
     {
         return Err("Use the confirmed matchup and the live Rio game ID.".into());
+    }
+    for key in ["bookId", "gameId", "agreed"] {
+        if let Some(doc) = lineup.as_object_mut() {
+            doc.remove(key);
+        }
+    }
+    for side in ["away", "home"] {
+        lineup[side]["teamId"] = json!(side);
+        for i in 0..9 {
+            if !lineup[side]["players"][i].is_object() {
+                return Err("Invalid roster.".into());
+            }
+            lineup[side]["players"][i]["playerId"] = json!(format!("{side}-{i}"));
+        }
     }
     let bytes = serde_json::to_vec(&json!({"lineup":lineup,"liveId":live_id}))
         .map_err(|e| e.to_string())?;
@@ -35,26 +49,6 @@ fn render(lineup: Value, live_id: &str) -> Result<String, String> {
         .replace("__SOCKET_CLIENT__", socket)
         .replace("__STATE_MODULE__", include_str!("../ui/season-overlay.mjs"))
         .replace("__CONFIG__", &STANDARD.encode(bytes)))
-}
-
-#[tauri::command]
-pub(crate) async fn save_league_overlay(
-    app: AppHandle,
-    lineup: Value,
-    live_id: String,
-) -> Result<Option<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let page = render(lineup, &live_id)?;
-        crate::rio_teams::save_document(
-            &app,
-            page.as_bytes(),
-            "League-Desk-Live.html",
-            "Local OBS source",
-            "html",
-        )
-    })
-    .await
-    .map_err(|e| e.to_string())?
 }
 
 #[derive(serde::Deserialize)]
@@ -183,7 +177,7 @@ mod tests {
         let page = render(l.clone(), "b2").unwrap();
         assert!(!page.contains(bad));
         assert_eq!(page.matches("</script>").count(), 2);
-        assert!(page.contains("connect-src ws://127.0.0.1:5260"));
+        assert!(page.contains("connect-src 'self' ws://127.0.0.1:5260"));
         assert!(page.contains("v1.state.get") && page.contains("The MIT License"));
         assert!(!page.contains("sourceMappingURL="));
         l["home"]["players"] = json!([]);

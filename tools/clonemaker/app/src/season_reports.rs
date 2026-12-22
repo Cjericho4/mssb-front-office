@@ -178,6 +178,107 @@ fn read_game(root: &Path, finished: bool) -> Result<Value, String> {
     ))
 }
 
+fn report_present(root: &Path, live_id: &str) -> Result<bool, String> {
+    let dir = root.join("StatFiles").join("MarioSuperstarBaseball");
+    if !dir.try_exists().map_err(|_| REPORT)? {
+        return Ok(false);
+    }
+    if !safe_path(&dir, true) {
+        return Err(REPORT.into());
+    }
+    let suffix = format!("_{live_id}.json");
+    for file in fs::read_dir(&dir).map_err(|_| REPORT)? {
+        let entry = file.map_err(|_| REPORT)?;
+        if entry.file_name().to_string_lossy().ends_with(&suffix) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
+    let half = hud["Half Inning"].as_u64()?;
+    let inning = hud["Inning"].as_u64()?;
+    let batter = hud["Batter Roster Loc"].as_u64()?;
+    let pitcher = hud["Pitcher Roster Loc"].as_u64()?;
+    let event = hud["Event Num"].as_str()?;
+    let number = event.strip_suffix(['a', 'b'])?;
+    if hud["GameID"] != live_id
+        || hud["Version"] != "2.3.0"
+        || hud["Innings Selected"] != 9
+        || hud["StadiumID"].as_str()? != lineup["stadium"].as_str()?
+        || hud["TagSetID"].as_i64()? != lineup["tagSetId"].as_i64()?
+        || hud["Loaded from HUD"] != u8::from(lineup["startMethod"] != "menu")
+        || hud["Star Skills On"] != u8::from(lineup["starSkills"].as_bool()?)
+        || hud["Mercy On"] != u8::from(lineup["mercy"].as_bool()?)
+        || half > 1
+        || !(1..=255).contains(&inning)
+        || batter > 8
+        || pitcher > 8
+        || number.is_empty()
+        || number.len() > 5
+        || !number.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let mut diamond = None;
+    for (team, (key, label)) in [("away", "Away"), ("home", "Home")].iter().enumerate() {
+        let side = &lineup[*key];
+        let port = if side["player"] == "CPU" {
+            5
+        } else {
+            side["port"].as_u64()?
+        };
+        if hud[format!("{label} Player")].as_str()? != side["player"].as_str()?
+            || hud[format!("{label} Port")] != port
+            || side["players"].as_array()?.len() != 9
+        {
+            return None;
+        }
+        let mut occupied = 0u16;
+        for i in 0..9 {
+            let row = &hud[format!("{label} Roster {i}")];
+            let player = &side["players"][i];
+            if row["Team"] != ["0", "1"][team]
+                || row["RosterID"] != i
+                || row["CharID"].as_str()? != player["character"].as_str()?
+                || row["Batting Hand"].as_str()? != player["battingHand"].as_str()?
+                || row["Fielding Hand"].as_str()? != player["fieldingHand"].as_str()?
+                || row["Captain"] != u8::from(player["captain"].as_bool()?)
+                || row["Superstar"] != u8::from(player["superstar"].as_bool()?)
+            {
+                return None;
+            }
+            let position = row["Fielding Position"].as_str()?;
+            let index = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"]
+                .iter()
+                .position(|v| *v == position)?;
+            occupied |= 1 << index;
+            if index == 0 && team != half as usize {
+                diamond = Some(i);
+            }
+        }
+        if occupied != 511 {
+            return None;
+        }
+    }
+    Some(
+        serde_json::json!({"game":live_id,"event":event,"inning":inning,"half":half,
+        "batter":batter,"pitcher":pitcher,"diamond":diamond?,
+        "away":hud["Away Score"].as_u64()?,"home":hud["Home Score"].as_u64()?}),
+    )
+}
+
+pub(crate) fn label_frame(root: &Path, lineup: &Value, live_id: &str) -> Result<Value, String> {
+    let data = read_game(root, false)?;
+    let frame = project_frame(&data["hud"], lineup, live_id)
+        .ok_or("The active Rio game differs from the verified lineup.")?;
+    if report_present(root, live_id)? {
+        return Err("A final or quit file exists. Stop the live labels.".into());
+    }
+    Ok(frame)
+}
+
 #[tauri::command]
 pub(crate) async fn read_rio_game(app: AppHandle, finished: bool) -> Result<Option<Value>, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -426,6 +527,64 @@ mod tests {
     use super::*;
     use serde_json::json;
     use tempfile::TempDir;
+
+    fn pair() -> (Value, Value) {
+        use serde_json::json;
+        let mut hud = json!({"GameID":"abc","Event Num":"47a","Half Inning":1,"Inning":3,
+            "Innings Selected":9,"Loaded from HUD":1,"Star Skills On":1,"Mercy On":0,"TagSetID":-1,"StadiumID":"DK Jungle",
+            "Version":"2.3.0","Away Port":0,"Home Port":5,"Away Player":"Summit","Home Player":"CPU",
+            "Pitcher Roster Loc":5,"Batter Roster Loc":2,"Away Score":0,"Home Score":6});
+        let p = json!({"character":"DK","battingHand":"Right","fieldingHand":"Left","captain":false,"superstar":false});
+        let lineup = json!({"away":{"player":"Summit","port":0,"players":vec![p.clone();9]},"home":{"player":"CPU","port":5,"players":vec![p;9]},
+            "starSkills":true,"mercy":false,"tagSetId":-1,"stadium":"DK Jungle"});
+        for (team, label) in ["Away", "Home"].iter().enumerate() {
+            for (slot, pos) in ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"]
+                .iter()
+                .enumerate()
+            {
+                hud[format!("{label} Roster {slot}")] = json!({"Team":team.to_string(),"RosterID":slot,"CharID":"DK",
+                    "Fielding Position":pos,"Fielding Hand":"Left","Batting Hand":"Right","Captain":0,"Superstar":0,
+                    "Account":"not-for-the-browser"});
+            }
+        }
+        (hud, lineup)
+    }
+
+    #[test]
+    fn live_projection_uses_the_direct_slot_during_pitcher_change() {
+        use serde_json::json;
+        let (mut hud, lineup) = pair();
+        let frame = project_frame(&hud, &lineup, "abc").unwrap();
+        assert_eq!(
+            frame,
+            json!({"game":"abc","event":"47a","inning":3,"half":1,"batter":2,"pitcher":5,"diamond":0,"away":0,"home":6})
+        );
+        assert!(project_frame(&hud, &lineup, "cde").is_none());
+        hud["Away Roster 0"]["Fielding Position"] = json!("SS");
+        assert!(project_frame(&hud, &lineup, "abc").is_none());
+        hud["Away Roster 5"]["Fielding Position"] = json!("P");
+        hud["Event Num"] = json!("47b");
+        assert_eq!(project_frame(&hud, &lineup, "abc").unwrap()["diamond"], 5);
+        hud["Away Roster 5"]["CharID"] = json!("Boo");
+        assert!(project_frame(&hud, &lineup, "abc").is_none());
+    }
+
+    #[test]
+    fn stop_labels_on_matching_report_even_for_a_walkoff() {
+        let (hud, lineup) = pair();
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let path = root.join("HudFiles");
+        fs::create_dir_all(&path).unwrap();
+        fs::write(path.join("decoded.hud.json"), hud.to_string()).unwrap();
+        assert!(label_frame(&root, &lineup, "abc").is_ok());
+        let dir = root.join("StatFiles/MarioSuperstarBaseball");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("decoded.Old_dab.json"), "{}").unwrap();
+        assert!(label_frame(&root, &lineup, "abc").is_ok());
+        fs::write(dir.join("decoded.Sample_abc.json"), "").unwrap();
+        assert!(label_frame(&root, &lineup, "abc").is_err());
+    }
 
     fn fixture() -> (TempDir, PathBuf, PathBuf, PathBuf) {
         let tmp = tempfile::tempdir().unwrap();

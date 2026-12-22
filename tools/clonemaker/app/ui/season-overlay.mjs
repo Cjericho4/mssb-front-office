@@ -122,3 +122,53 @@ export function watchOverlay(io,lineup,liveId,publish) {
     clear();
   };
 }
+
+
+// Rio writes the direct pitcher slot before updating the position map for the first pitch after a swap.
+export function verifiedLabels(board,frame) {
+  if (!board || !frame || frame.game!==board.liveId || typeof frame.event!=="string" || !/^\d{1,5}[ab]$/.test(frame.event) ||
+      frame.inning!==board.inning || frame.half!==(board.half==="Top" ? 0 : 1) ||
+      frame.batter!==board.batter.slot || !integer(frame.pitcher,0,8) ||
+      frame.diamond!==board.pitcher.slot || frame.away!==board.away.score || frame.home!==board.home.score) return null;
+  const fielding=frame.half===0 ? board.home : board.away;
+  const player=fielding.players[frame.pitcher];
+  if (!player) return null;
+  return {away:board.away,home:board.home,batter:board.batter,pitcher:{...player,position:"P"}};
+}
+
+export function watchVerified(io,lineup,liveId,publish,read=signal=>fetch("frame",{signal,cache:"no-store",redirect:"error"})) {
+  let stopped=false,board=null,serial=0,next,active;
+  const update=async()=>{
+    if (stopped) return;
+    const ticket=++serial;
+    clearTimeout(next);
+    active?.abort();
+    if (!board) {publish(null);return;}
+    const request=active=new AbortController();
+    const timeout=setTimeout(()=>request.abort(),1500);
+    try {
+      const reply=await read(request.signal);
+      const frame=reply.ok ? await reply.json() : null;
+      if (ticket===serial && !stopped) publish(verifiedLabels(board,frame));
+    } catch {
+      if (ticket===serial && !stopped) publish(null);
+    } finally {
+      clearTimeout(timeout);
+      if (ticket===serial && !stopped) next=setTimeout(update,200);
+    }
+  };
+  const off=watchOverlay(io,lineup,liveId,state=>{
+    if (board && state && (state.half!==board.half || state.inning!==board.inning ||
+        state.batter.slot!==board.batter.slot || state.pitcher.slot!==board.pitcher.slot)) publish(null);
+    board=state;
+    update();
+  });
+  return ()=>{
+    stopped=true;
+    serial++;
+    clearTimeout(next);
+    active?.abort();
+    off();
+    publish(null);
+  };
+}

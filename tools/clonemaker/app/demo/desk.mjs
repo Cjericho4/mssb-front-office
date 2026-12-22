@@ -126,7 +126,7 @@ function streamPage(){
  <div class="explainer"><h3>What each streamer does</h3>
  <ol><li><b>Build locally.</b> Use the confirmed matchup, a clean disc and matching private artwork. Check both full hashes before starting.</li>
  <li><b>Open Project Rio Stream Helper (PRSH).</b> On each computer select Connections → Project Rio, choose the local <code>decoded.hud.json</code> and enable Follow on Scoreboard 1.</li>
- <li><b>Compare the first pitch.</b> Start watching in League Desk before play. Check both scores and sides. Optional OBS labels add individual names and numbers to the normal scoreboard. Each streamer saves a private result for the organizer.</li></ol>
+ <li><b>Compare the first pitch.</b> Start watching in League Desk before play. Check both scores and sides. Each streamer can add a private League Desk URL to OBS for individual names and numbers. Each streamer saves a private result for the organizer.</li></ol>
  <p>${result.errors.length?"Check your lineup.":"Game 1 passes the sample lineup rules."} The commissioner still checks pitcher use and fatigue. In Game 3, Player 1 hosts as the away club.</p></div>`+forward(2,"Review the pilot");
 }
 function rehearsal(){

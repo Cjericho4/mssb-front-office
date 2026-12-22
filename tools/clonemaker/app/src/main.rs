@@ -8,6 +8,7 @@ mod portrait_assets;
 mod portraits;
 mod rio_teams;
 mod season_book;
+mod season_feed;
 mod season_files;
 mod season_overlay;
 mod season_reports;
@@ -205,6 +206,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Core::default())
+        .manage(season_feed::LiveFeed::default())
         .manage(season_reports::StartWatch::default())
         .manage(native_launch::Launcher::default())
         .manage(options)
@@ -232,7 +234,9 @@ fn main() {
             season_reports::watch_rio_start,
             season_reports::cancel_rio_watch,
             season_book::save_stream_book,
-            season_overlay::save_league_overlay,
+            season_feed::start_league_feed,
+            season_feed::stop_league_feed,
+            season_feed::active_league_feed,
             season_overlay::save_league_final,
             season_files::save_stock_art,
             season_files::save_draft_template,

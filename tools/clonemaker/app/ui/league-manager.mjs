@@ -71,6 +71,30 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
   dialog.append(header,group("lm-main",rail,panel));
   let list, book, revision, storeKey, chosen, view="Clubs", busy=false;
   let filters={};
+  const feedControls=group("lm-actions");
+  function showFeed(url) {
+    const info=input(url,256);
+    info.readOnly=true;
+    info.onclick=()=>info.select();
+    form.replaceChildren(tag("h3","Live OBS source"),
+      tag("p","Keep League Desk and Stream Helper open. Add a Browser Source at 880 × 130. Leave Local file off. Paste the private URL into OBS. Restart the source for each game."),
+      field("Private URL on this computer",info),
+      tag("small","Keep this link off stream. Use OBS controls to reopen or stop it. Closing the app stops the feed."),
+      button("Done",()=>form.replaceChildren()));
+    panel.scrollTop=0;
+    info.focus();
+    info.select();
+  }
+  function feedStatus(url) {
+    feedControls.replaceChildren();
+    if (!url) return;
+    feedControls.append(button("OBS controls",()=>showFeed(url)),button("Stop OBS labels",async()=>{
+      await invoke("stop_league_feed");
+      feedStatus(null);
+      form.replaceChildren();
+      message("OBS player labels stopped.");
+    }));
+  }
   const idOf = t => t.league.teamId;
   const option = t => [idOf(t), t.league.displayName];
   const nameOf = r => r.label || names.get(r.source) || "Open spot";
@@ -397,10 +421,10 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
     page.replaceChildren();
     panel.scrollTop = 0;
     const ctx={book,chosen,tag,group,table,field,picker,input,button,crest,form,panel,dialog,page,option,player,act,message,
-      files,prompt,commit,draw,invoke,add,validateTeam,selectClub,go};
+      files,prompt,commit,draw,invoke,add,validateTeam,selectClub,go,feedStatus,showFeed};
     header.replaceChildren(tag("strong","League Desk"),tag("span","Saved on this device"),button("Back to editor",()=>dialog.close()));
     rail.replaceChildren(button("+ New season",newSeason,"lm-new"),files("Restore backup…",1,restore),
-      files("Open matchup…",1,([doc])=>receiveMatchup(ctx,doc)));
+      files("Open matchup…",1,([doc])=>receiveMatchup(ctx,doc)),feedControls);
     if (!book) {
       page.append(group("sd-welcome",tag("small","ALL-STAR  /  SEASON SETUP"),tag("h2","From draft night to game day"),
         tag("p","Save the draft once. Change the batting order, make trades and keep each player’s record with them."),
@@ -439,6 +463,7 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
   try {
     list = await store.list();
     if (list.length) await open(list[0].id); else draw();
+    feedStatus(await invoke("active_league_feed"));
     document.body.append(dialog);
     dialog.showModal();
   } catch (e) { store.close(); dialog.remove(); throw e; }

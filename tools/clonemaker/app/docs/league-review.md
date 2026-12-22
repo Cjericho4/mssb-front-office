@@ -25,7 +25,7 @@ Keep the existing desktop editor. Open League Desk as a separate workflow. Run o
 3. Resolve club and player layers per native model. The player overlay goes on top. Rebuild the pack after changing either team, a role that changes a row, or a controller assignment. Keep the original file pair for a game already under way.
 4. Confirm the full pack and start hashes. The pack digest includes the canonical lineup, starting HUD bytes where applicable, filenames and PNG bytes. The UI compares installed content. It cannot inspect the pack order in Rio. A digest establishes equality. It cannot identify the sender.
 5. Read the new decoded event `0a`. Validate all 18 rows, both sides, opening batter and pitcher, mode, stadium and settings. Bind the observed ID. An unidentified substitution or stale start must stop the link.
-6. Show an optional read-only OBS source on each stream. Keep PRSH’s normal scoreboard and overlays. Use the raw roster indices from `score.1`. Never use a captain-first display order to match a stat.
+6. Show an optional read-only OBS source on each stream. Keep PRSH’s normal scoreboard and overlays. Compare `score.1` with the live HUD. Use the [direct pitcher slot](pitcher-sync.md). Never use a captain-first display order to match a stat.
 7. Compare both private records. Check the result, pitch sequence and credited lines. Count the game once. Keep the original score. Cap only the standings differential.
 
 A season pack with permanent render tags needs a synchronized map from each actual row to the draft pick. The stock game has no such map. Equal native characters can have the same hands and settings. A character lookup or selection counter cannot recover their identities after a sort. Shared textures also cross character boundaries. A larger tag alone cannot solve either problem.
@@ -66,7 +66,7 @@ The reviewed experimental hook is the fixed exhibition hook at `0x80017814`. Its
 | File start without Stars | Numeric HUD and Fast Reset | Confirm the mode permits the start and that game reporting is appropriate. |
 | File start with Stars | The payload carries the requested flags | Correct the application step in the official Boot To Match source. Regenerate the client template and verify actual bonuses. Changing the reported flag alone would misrepresent the game. |
 | Native menus | Use Y for individual Stars | Confirm duplicate selection, model allocation, exact order, logos and captain restrictions. A separate pilot contract checks the live rows. |
-| PRSH | [Official mode-linked club books](stock-book.md) and local Socket.IO state reads | No change for the optional label source. A built-in icon per draft pick or a public season leaderboard would need a shared league identity contract. Correct automatic final scores from the completed report. Check the hexadecimal suffix and HUD start policy separately. |
+| PRSH | [Official mode-linked club books](stock-book.md) and local Socket.IO state reads with direct HUD checks | No change for the optional label source. A built-in icon per draft pick or a public season leaderboard would need a shared league identity contract. Correct automatic final scores from the completed report. Check the hexadecimal suffix and HUD start policy separately. |
 | Public results | Rio account and game tracking | Ask how the service treats loaded games, duplicate rows and transfers. Keep local league totals independent until the service contract is known. |
 
 ## Ordered work and stop conditions

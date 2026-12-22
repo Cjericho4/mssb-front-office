@@ -52,7 +52,7 @@ Follow the [opening checks](stock-report-contract.md) before the first pitch. Th
 
 On each computer, open the local Project Rio Stream Helper (PRSH). Select **Connections → Project Rio → Browse**. Choose the local `HudFiles/decoded.hud.json`. Enable **Follow on Scoreboard 1**. Use **Connections → MSB image pack → Import** for PRSH icons. This image pack is separate from the Rio texture pack.
 
-Follow the [player label guide](stock-overlay.md) to start both watchers before the first pitch or pickoff. After the opening, save the label files and check that both boards update. Compare the players, sides and score. Check two copies of the same character in the game. PRSH uses character icons, so identical icons cannot confirm individual outfits. Stop if the HUD is stale or a desync occurs.
+Follow the [player label guide](stock-overlay.md) to start both watchers before the first pitch or pickoff. After the opening, start the two private label URLs and check that both boards update. Compare the players, sides and score. Check two copies of the same character in the game. PRSH uses character icons, so identical icons cannot confirm individual outfits. Stop if the HUD is stale or a desync occurs.
 
 Before another game, save the last `HudFiles/decoded.hud.json` and its matching `StatFiles/MarioSuperstarBaseball/decoded.*.json`. Follow the [result checks](stock-report-contract.md).
 

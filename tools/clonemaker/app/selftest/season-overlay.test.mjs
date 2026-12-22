@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {stockCharacters} from "../ui/stock-results.mjs";
-import {overlayState,watchOverlay} from "../ui/season-overlay.mjs";
+import {overlayState,watchOverlay,verifiedLabels} from "../ui/season-overlay.mjs";
 
 // PRSH 535b3e2 tests/data/hud/game1_start.json, projected through provider.py and apply.py.
 // The account names, permanent IDs, uniform numbers and club labels here are synthetic.
@@ -184,4 +184,32 @@ test("malformed state broadcasts clear the board and invalidate outstanding ackn
       assert.equal(current,null);
     }
   } finally {stop();}
+});
+
+test("the first event after a swap uses Rio's direct pitcher even when both copies have the same name",()=>{
+  const {lineup,score,liveId}=fixture();
+  const {character,sourceCharId}=lineup.home.players[6];
+  Object.assign(lineup.home.players[1],{character,sourceCharId});
+  score.player[2].character[1].name=character;
+  const board=overlayState(lineup,score,liveId);
+  const frame={game:liveId,event:"47a",inning:1,half:0,batter:5,pitcher:1,diamond:6,away:0,home:0};
+  const labels=verifiedLabels(board,frame);
+  assert.equal(board.pitcher.playerId,"HBR6");
+  assert.equal(labels.pitcher.playerId,"HBR1");
+  assert.equal(labels.pitcher.number,"01");
+  assert.equal(labels.pitcher.position,"P");
+  assert.equal(labels.batter.playerId,"PIN5");
+  assert.equal(board.home.players[1].position,"2B");
+  for (const wrong of [{game:"af"},{event:"0"},{inning:2},{half:1},{batter:0},{pitcher:9},
+    {pitcher:-1},{pitcher:"1"},{diamond:1},{away:1},{home:3}]) {
+    assert.equal(verifiedLabels(board,{...frame,...wrong}),null,JSON.stringify(wrong));
+  }
+  assert.equal(verifiedLabels(null,frame),null);
+  assert.equal(verifiedLabels(board,null),null);
+  Object.assign(score,{half_inning:"Bottom",batter:character,pitcher:"King Boo",
+    batter_roster_index:1,pitcher_roster_index:5,score_left:3,score_right:2});
+  const bottom=verifiedLabels(overlayState(lineup,score,liveId),
+    {game:liveId,event:"72a",inning:1,half:1,batter:1,pitcher:8,diamond:5,away:3,home:2});
+  assert.equal(bottom.pitcher.playerId,"PIN8");
+  assert.equal(bottom.batter.playerId,"HBR1");
 });

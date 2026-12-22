@@ -64,7 +64,8 @@ await pg.addInitScript(({chars,logos,positions})=>{
       return {hud:h};
     }
     if (op==="cancel_rio_watch") return window.stop(null);
-    if (op==="save_league_overlay") {window.obs=arg; return "Cards.html";}
+    if (op==="start_league_feed") {window.obs=arg;return "http://127.0.0.1:18200/example/";}
+    if (op==="stop_league_feed") {window.obs=null;return;}
     return null;
   }}};
 },{chars:stockCharacters,logos:stockLogos,positions});
@@ -125,8 +126,13 @@ try {
   await click("Watch first pitch…");
   await click("Link game");
   await click("OBS player labels…");
-  await click("Save local OBS source…");
+  await click("Start OBS labels…");
+  await click("Done");
   assert.equal(await pg.evaluate(()=>window.obs.liveId),"cd123");
+  await click("OBS controls");
+  assert.equal(await desk.getByLabel("Private URL on this computer").inputValue(),"http://127.0.0.1:18200/example/");
+  await click("Stop OBS labels");
+  assert.equal(await pg.evaluate(()=>window.obs),null);
   await click("Game aborted");
   await click("Confirm abort");
   await click("Artwork");
@@ -197,7 +203,8 @@ try {
   await click("Capture opening…");
   await click("Watch first pitch…");
   await click("OBS player labels…");
-  await click("Save local OBS source…");
+  await click("Start OBS labels…");
+  await click("Done");
   assert.deepEqual(await pg.evaluate(()=>window.obs.lineup),v.lineup);
   const manual=structuredClone(v.lineup);
   manual.startMethod="menu";
@@ -217,7 +224,8 @@ try {
   await click("Capture opening…");
   await click("Watch first pitch…");
   await click("OBS player labels…");
-  await click("Save local OBS source…");
+  await click("Start OBS labels…");
+  await click("Done");
   assert.deepEqual(await pg.evaluate(()=>window.obs.lineup),manual);
   if (process.env.MSSB_SAMPLE) {
     const source=process.env.MSSB_SAMPLE;

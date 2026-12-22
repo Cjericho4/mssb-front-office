@@ -3,10 +3,7 @@ import {createServer} from 'node:http';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
-import {pathToFileURL} from 'node:url';
 const read=p=>fs.readFileSync(p,'utf8');
-import {tmpdir} from "node:os";
-import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {changePlayer,makeLineup,sampleSeason} from "../ui/season-match.mjs";
 process.chdir(fileURLToPath(new URL("../",import.meta.url)));
@@ -32,22 +29,33 @@ const html=read("overlay/cards.html").replace("__SOCKET_LICENSE__",read("overlay
   .replace("__SOCKET_CLIENT__",()=>read("overlay/socket.io-4.7.5.min.js").split("//# sourceMappingURL=")[0])
   .replace("__STATE_MODULE__",()=>read("ui/season-overlay.mjs"))
   .replace("__CONFIG__",Buffer.from(JSON.stringify({lineup,liveId})).toString("base64"));
-const temp=fs.mkdtempSync(join(tmpdir(),"league-obs-"));
-const path=join(temp,"cards.html");
-fs.writeFileSync(path,html);
+let direct=null,unavailable=false;
+const frame=()=>({game:liveId,event:"47a",inning:1,half:0,batter:score.batter_roster_index,
+  pitcher:score.pitcher_roster_index,diamond:score.pitcher_roster_index,
+  away:score.score_left,home:score.score_right,...direct});
+const local=createServer((req,res)=>{
+  if(req.url==='/test/'){
+    res.writeHead(200,{'Content-Type':'text/html'}).end(html);
+  }else if(req.url==='/test/frame'){
+    res.writeHead(unavailable?503:200,{'Content-Type':'application/json','Cache-Control':'no-store'})
+      .end(unavailable?'':JSON.stringify(frame()));
+  }else res.writeHead(404).end();
+});
+await new Promise((resolve,reject)=>{local.once('error',reject);local.listen(0,'127.0.0.1',resolve);});
+const base="http://127.0.0.1:"+local.address().port+"/test/";
 let browser;
 try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH || chromium.executablePath()});
   const page=await browser.newPage({viewport:{width:980,height:155}});
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,130));});
+  page.on('console',e=>{if(e.type()==='error' && !e.text().includes('503 (Service Unavailable)'))errors.push(e.text().slice(0,130));});
   page.setDefaultTimeout(4500);
-  await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
-  await page.goto(pathToFileURL(path).href);
+  await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+  await page.goto(base);
   const active=()=>page.waitForSelector('#players',{state:'visible'});
   const clear=()=>page.waitForSelector('#players',{state:'hidden'});
   const change=()=>io.emit("v1.state.set",{key:'score.1',value:score});
-  const check=async()=>{await active();for (const [i,p] of [[0,lineup.away.players[score.batter_roster_index]],[1,lineup.home.players[score.pitcher_roster_index]]]){
+  const check=async()=>{await active();for (const [i,p] of [[0,lineup.away.players[score.batter_roster_index]],[1,lineup.home.players[frame().pitcher]]]){
     await page.waitForFunction(([i,name])=>document.querySelectorAll('.name')[i].textContent===name,[i,p.displayName]);
     assert.equal(await page.locator('.mark').nth(i).textContent(),p.number);
   }};
@@ -59,11 +67,18 @@ try{
        score.batter_roster_index=j;change();await check();
     }
   }
+  const next=lineup.home.players.findIndex((p,i)=>p.character==='DK' && i!==score.pitcher_roster_index);
+  assert(next>=0);
+  direct={pitcher:next};await check();
+  direct={pitcher:next,diamond:next};await clear();
+  pick(lineup.home,next);await check();
+  direct={game:"a"};await clear();direct=null;await check();
+  unavailable=true;await clear();unavailable=false;await check();
   for(const [key,value] of [["game_id","aaa"],["game_completed",true],["restored",true],["stadium","mario_stadium"]]){
     const before=score[key];score[key]=value;change();await clear();score[key]=before;change();await active();
   }
   score.player[1].rioName="Fake";change();await clear();score.player[1].rioName=lineup.away.player;change();await check();
   io.disconnectSockets(true);await clear();
   assert.deepEqual(errors,[]);assert(events.length>=18);for(const event of events)assert.deepEqual(event,['v1.state.get',{key:'score.1'}]);
-  console.log('PASS 3 vs 2 DK all pairings, changed pitcher, stale, restored, game completed, park, account and disconnect cleared.',events.length,'local read-only events');
-}finally{await browser?.close();await io.close();fs.rmSync(temp,{recursive:true});}
+  console.log('PASS 3 vs 2 DK all pairings, direct pitcher during stale positions, 503, stale, restored, game completed, park, account and disconnect cleared.',events.length,'local read-only events');
+}finally{await browser?.close();await io.close();local.close();}

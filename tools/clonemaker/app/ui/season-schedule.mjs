@@ -173,17 +173,16 @@ async function watchStart(ctx,lineup,pack) {
 }
 
 function obsSource(ctx,lineup,liveId) {
-  const {button,tag,prompt,invoke,form,message}=ctx;
+  const {button,tag,prompt,invoke,feedStatus,showFeed}=ctx;
   return button("OBS player labels…",()=>prompt("Connect to the local Stream Helper",[
-    tag("p","Optional. Use the confirmed lineup on Scoreboard 1. Each streamer runs their own Stream Helper. Both streamers must verify the same live game ID."),
-    tag("p","Save the HTML file on your computer. In OBS add it as a local Browser Source at 880 × 130. Refresh the source after replacing the file. It hides if the game or roster differs."),
-    tag("small","This local file contains both lineups and reads only the local Stream Helper. Keep it private.")],
-  "Save local OBS source…",async()=>{
-    const path=await invoke("save_league_overlay",{lineup,liveId});
-    if (path) {
-      form.replaceChildren();
-      message("Saved "+path+" for Rio game "+liveId+". Check each name against the live feed before broadcast.");
-    }
+    tag("p","Use Scoreboard 1 on this computer. Select the same Rio user folder again. League Desk checks the pitcher and batter directly against the local game."),
+    tag("p","Start a private read-only URL for OBS on this computer. The page includes the roster and Rio display names. Anyone with this link on your computer can view it."),
+    tag("small","Starting replaces this app’s other active OBS link. Keep both apps open. Stop labels from the sidebar after play.")],
+  "Start OBS labels…",async()=>{
+    const url=await invoke("start_league_feed",{lineup,liveId});
+    if (!url) return;
+    feedStatus(url);
+    showFeed(url);
   }));
 }
 
