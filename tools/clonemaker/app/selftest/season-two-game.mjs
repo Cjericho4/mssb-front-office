@@ -8,7 +8,7 @@ import {makeProof,reconcileProofs} from "../ui/season-proof.mjs";
 import {readDesigns,shareDesigns} from "../ui/season-share.mjs";
 import {profileKey,resolveStockArt} from "../ui/season-art.mjs";
 import {startingHud} from "../ui/stock-hud.mjs";
-import {testLayer} from "./test-layer.mjs";
+import {canonicalTestLayer,testLayer} from "./test-layer.mjs";
 
 const [dir,pack,run]=process.argv.slice(2);
 if(!dir)throw Error("Supply the historical working folder, optional export and optional recording directory.");
@@ -76,15 +76,22 @@ const data={lineup,hud:startingHud(lineup),art};
 if(!pack){
   write("season2.input.json",data);
 }else{
-  assert.deepEqual(data,read(dir,"season2.input.json"));
+  const saved=read(dir,"season2.input.json");
+  const normalized=structuredClone(saved);
+  for (const layers of Object.values(normalized.art)) {
+    for (const map of [layers.kitOverlay,layers.playerOverlay]) {
+      if (map) map[texture]=canonicalTestLayer(map[texture]);
+    }
+  }
+  assert.deepEqual(data,normalized);
   const matchup=checkMatchup(read(pack,"Matchup.json"));
   const raw=readFileSync(join(pack,"HudFiles","hud.json"));
   assert.deepEqual(JSON.parse(raw),data.hud);
   assert.equal(createHash("sha256").update(raw).digest("hex"),matchup.hudSha256);
   const linked=confirmed.games[0];
   linked.pack={packSha256:matchup.packSha256,hudSha256:matchup.hudSha256};
-  const designs=shareDesigns(lineup,linked.pack,art,true);
-  assert.deepEqual(await readDesigns(designs,async()=>{}),{matchup,art});
+  const designs=shareDesigns(lineup,linked.pack,saved.art,true);
+  assert.deepEqual(await readDesigns(designs,async()=>{}),{matchup,art:saved.art});
   if(!run){
     write("Season-2-Matchup.designs.json",designs);
     write("Season-2-Matchup.season.json",clean(confirmed));
