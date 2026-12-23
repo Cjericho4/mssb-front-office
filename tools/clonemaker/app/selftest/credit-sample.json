@@ -1,0 +1,1243 @@
+{
+ "lineup": {
+  "format": "mssb-stock-lineup-v1",
+  "bookId": "2da0d165-ca12-49d3-95d0-7b70367a46f0",
+  "gameId": "bdb7bd66-4106-4a0d-95d8-eea1c8fac85a",
+  "version": "2.3.0",
+  "confirmed": true,
+  "tagSetId": 71,
+  "stadium": "DK Jungle",
+  "rehearsal": false,
+  "starSkills": true,
+  "mercy": false,
+  "startGameId": "e8966c8d38686",
+  "agreed": false,
+  "away": {
+   "teamId": "a4757d7a-300c-450a-b9d2-5c3f63380a5a",
+   "abbreviation": "PIN",
+   "displayName": "Summit Pines",
+   "player": "Summit",
+   "port": 0,
+   "logo": 32,
+   "players": [
+    {
+     "playerId": "70ff7d46-dde7-4c6c-b07c-487488da11a6",
+     "displayName": "Aspen",
+     "number": "7",
+     "sourceCharId": 2,
+     "character": "DK",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 0,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "469b51d7-07b6-49bd-a8d5-8e2d374d410b",
+     "displayName": "Diddy",
+     "number": "3",
+     "sourceCharId": 3,
+     "character": "Diddy",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 1,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "09c7bcbf-569b-4b31-813c-59fccc60f934",
+     "displayName": "Cedar",
+     "number": "24",
+     "sourceCharId": 2,
+     "character": "DK",
+     "battingHand": "Right",
+     "fieldingHand": "Left",
+     "fieldingPosition": 2,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "021190e1-efe7-4999-a73a-fbf1e555fd17",
+     "displayName": "Dixie",
+     "number": "18",
+     "sourceCharId": 39,
+     "character": "Dixie",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 3,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "14f26bce-6d7f-4a03-bdc9-bec522d7fbfe",
+     "displayName": "Juniper",
+     "number": "51",
+     "sourceCharId": 2,
+     "character": "DK",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 4,
+     "captain": true,
+     "superstar": false
+    },
+    {
+     "playerId": "2adcebcb-da19-4286-9275-10f6e0e90e78",
+     "displayName": "Luigi",
+     "number": "10",
+     "sourceCharId": 1,
+     "character": "Luigi",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 5,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "c49e3bdd-3cb2-47b0-b1b6-1077cce9fa47",
+     "displayName": "Goomba",
+     "number": "4",
+     "sourceCharId": 40,
+     "character": "Goomba",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 6,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "2f637bcd-ea99-41f4-9686-aa0068632892",
+     "displayName": "Daisy",
+     "number": "16",
+     "sourceCharId": 5,
+     "character": "Daisy",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 7,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "77c13ce9-6eb9-4aaf-97da-fa773824c136",
+     "displayName": "Yoshi",
+     "number": "9",
+     "sourceCharId": 6,
+     "character": "Yoshi",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 8,
+     "captain": false,
+     "superstar": false
+    }
+   ]
+  },
+  "home": {
+   "teamId": "65d20624-70a7-44bb-9776-f7d818b17d61",
+   "abbreviation": "HBR",
+   "displayName": "Harbor Lights",
+   "player": "Harbor",
+   "port": 1,
+   "logo": 0,
+   "players": [
+    {
+     "playerId": "a91af6e8-0949-4951-a8f2-23e617a989fd",
+     "displayName": "Mario",
+     "number": "34",
+     "sourceCharId": 0,
+     "character": "Mario",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 0,
+     "captain": true,
+     "superstar": false
+    },
+    {
+     "playerId": "675ce523-4d78-4e89-8eba-062bbab47b63",
+     "displayName": "Beacon",
+     "number": "19",
+     "sourceCharId": 2,
+     "character": "DK",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 1,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "92e2ba99-ed61-4aea-9044-f0738d26ec46",
+     "displayName": "Peach",
+     "number": "26",
+     "sourceCharId": 4,
+     "character": "Peach",
+     "battingHand": "Right",
+     "fieldingHand": "Left",
+     "fieldingPosition": 2,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "31edbd7e-e716-41f8-bd02-2c07795882fd",
+     "displayName": "Daisy",
+     "number": "29",
+     "sourceCharId": 5,
+     "character": "Daisy",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 3,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "e671544b-a7d3-4171-901a-54fd392709d3",
+     "displayName": "Jetty",
+     "number": "63",
+     "sourceCharId": 2,
+     "character": "DK",
+     "battingHand": "Right",
+     "fieldingHand": "Left",
+     "fieldingPosition": 4,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "9eb2086d-8584-4ba9-b8f7-00bbc7924e95",
+     "displayName": "Baby Mario",
+     "number": "14",
+     "sourceCharId": 7,
+     "character": "Baby Mario",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 5,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "e6812b72-05ec-4e29-8ac2-08081491c8b2",
+     "displayName": "Baby Luigi",
+     "number": "30",
+     "sourceCharId": 8,
+     "character": "Baby Luigi",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 6,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "84dce6a4-bec5-4a85-9aa8-f22d43530fa7",
+     "displayName": "Bowser",
+     "number": "1",
+     "sourceCharId": 9,
+     "character": "Bowser",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 7,
+     "captain": false,
+     "superstar": false
+    },
+    {
+     "playerId": "cfabd9c8-d724-4b38-92cb-d4a67b6c009e",
+     "displayName": "Wario",
+     "number": "8",
+     "sourceCharId": 10,
+     "character": "Wario",
+     "battingHand": "Right",
+     "fieldingHand": "Right",
+     "fieldingPosition": 8,
+     "captain": false,
+     "superstar": false
+    }
+   ]
+  }
+ },
+ "statement": {
+  "format": "mssb-desk-credit-v1",
+  "creditId": "64b720c2-5a8a-44d1-8b06-caeafdbc286b",
+  "bookId": "2da0d165-ca12-49d3-95d0-7b70367a46f0",
+  "scheduledGameId": "bdb7bd66-4106-4a0d-95d8-eea1c8fac85a",
+  "gameId": "46bdc3ebb41bf",
+  "hudSha256": "e156964c490a7af3306c3197b4b26f28ce0ff6af1be91c6e314bb2699a8440e0",
+  "packSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "rehearsal": false,
+  "finish": "regulation",
+  "report": {
+   "Version": "2.3.0",
+   "GameID": "46bdc3ebb41bf",
+   "StadiumID": "DK Jungle",
+   "Away Logo": "DK Kongs",
+   "Home Logo": "Mario Sunshines",
+   "Away Player": "Summit",
+   "Home Player": "Harbor",
+   "Innings Selected": 9,
+   "Loaded from HUD": 1,
+   "Away Score": 3,
+   "Home Score": 1,
+   "TagSetID": 71,
+   "Quitter Team": "None",
+   "Netplay": 1,
+   "Innings Played": 9,
+   "Character Game Stats": {
+    "Away Roster 0": {
+     "Team": "0",
+     "CharID": "DK",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 0,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 4,
+      "Hits": 1,
+      "Homeruns": 1,
+      "RBI": 1,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 28,
+      "Outs Pitched": 27,
+      "Strikeouts": 27
+     }
+    },
+    "Away Roster 1": {
+     "Team": "0",
+     "CharID": "Diddy",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 1,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 4,
+      "Hits": 1,
+      "Homeruns": 1,
+      "RBI": 1,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Away Roster 2": {
+     "Team": "0",
+     "CharID": "DK",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Left",
+     "RosterID": 2,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 4,
+      "Hits": 1,
+      "Homeruns": 1,
+      "RBI": 1,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Away Roster 3": {
+     "Team": "0",
+     "CharID": "Dixie",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 3,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Away Roster 4": {
+     "Team": "0",
+     "CharID": "DK",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 4,
+     "Captain": 1,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Away Roster 5": {
+     "Team": "0",
+     "CharID": "Luigi",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 5,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Away Roster 6": {
+     "Team": "0",
+     "CharID": "Goomba",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 6,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Away Roster 7": {
+     "Team": "0",
+     "CharID": "Daisy",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 7,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Away Roster 8": {
+     "Team": "0",
+     "CharID": "Yoshi",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 8,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Home Roster 0": {
+     "Team": "1",
+     "CharID": "Mario",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 0,
+     "Captain": 1,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 4,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 30,
+      "Outs Pitched": 27,
+      "Strikeouts": 27
+     }
+    },
+    "Home Roster 1": {
+     "Team": "1",
+     "CharID": "DK",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 1,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Home Roster 2": {
+     "Team": "1",
+     "CharID": "Peach",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Left",
+     "RosterID": 2,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Home Roster 3": {
+     "Team": "1",
+     "CharID": "Daisy",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 3,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 1,
+      "Homeruns": 1,
+      "RBI": 1,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Home Roster 4": {
+     "Team": "1",
+     "CharID": "DK",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Left",
+     "RosterID": 4,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Home Roster 5": {
+     "Team": "1",
+     "CharID": "Baby Mario",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 5,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Home Roster 6": {
+     "Team": "1",
+     "CharID": "Baby Luigi",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 6,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Home Roster 7": {
+     "Team": "1",
+     "CharID": "Bowser",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 7,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    },
+    "Home Roster 8": {
+     "Team": "1",
+     "CharID": "Wario",
+     "Batting Hand": "Right",
+     "Fielding Hand": "Right",
+     "RosterID": 8,
+     "Captain": 0,
+     "Superstar": 0,
+     "Offensive Stats": {
+      "At Bats": 3,
+      "Hits": 0,
+      "Homeruns": 0,
+      "RBI": 0,
+      "Walks (4 Balls)": 0
+     },
+     "Defensive Stats": {
+      "Pitches Thrown": 0,
+      "Outs Pitched": 0,
+      "Strikeouts": 0
+     }
+    }
+   },
+   "Events": [
+    {
+     "Event Num": 0,
+     "Inning": 1,
+     "Half Inning": 0,
+     "Batter Roster Loc": 0,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 0,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 1,
+     "Inning": 1,
+     "Half Inning": 0,
+     "Batter Roster Loc": 1,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 2,
+     "Inning": 1,
+     "Half Inning": 0,
+     "Batter Roster Loc": 2,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 3,
+     "Inning": 1,
+     "Half Inning": 0,
+     "Batter Roster Loc": 3,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 4,
+     "Inning": 1,
+     "Half Inning": 1,
+     "Batter Roster Loc": 0,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 5,
+     "Inning": 1,
+     "Half Inning": 1,
+     "Batter Roster Loc": 1,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 6,
+     "Inning": 1,
+     "Half Inning": 1,
+     "Batter Roster Loc": 2,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 7,
+     "Inning": 2,
+     "Half Inning": 0,
+     "Batter Roster Loc": 4,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 8,
+     "Inning": 2,
+     "Half Inning": 0,
+     "Batter Roster Loc": 5,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 9,
+     "Inning": 2,
+     "Half Inning": 0,
+     "Batter Roster Loc": 6,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 10,
+     "Inning": 2,
+     "Half Inning": 1,
+     "Batter Roster Loc": 3,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 11,
+     "Inning": 2,
+     "Half Inning": 1,
+     "Batter Roster Loc": 4,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 12,
+     "Inning": 2,
+     "Half Inning": 1,
+     "Batter Roster Loc": 5,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 13,
+     "Inning": 3,
+     "Half Inning": 0,
+     "Batter Roster Loc": 7,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 14,
+     "Inning": 3,
+     "Half Inning": 0,
+     "Batter Roster Loc": 8,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 15,
+     "Inning": 3,
+     "Half Inning": 0,
+     "Batter Roster Loc": 0,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 16,
+     "Inning": 3,
+     "Half Inning": 1,
+     "Batter Roster Loc": 6,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 17,
+     "Inning": 3,
+     "Half Inning": 1,
+     "Batter Roster Loc": 7,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 18,
+     "Inning": 3,
+     "Half Inning": 1,
+     "Batter Roster Loc": 8,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 19,
+     "Inning": 4,
+     "Half Inning": 0,
+     "Batter Roster Loc": 1,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 1,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 20,
+     "Inning": 4,
+     "Half Inning": 0,
+     "Batter Roster Loc": 2,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 21,
+     "Inning": 4,
+     "Half Inning": 0,
+     "Batter Roster Loc": 3,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 22,
+     "Inning": 4,
+     "Half Inning": 0,
+     "Batter Roster Loc": 4,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 23,
+     "Inning": 4,
+     "Half Inning": 1,
+     "Batter Roster Loc": 0,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 24,
+     "Inning": 4,
+     "Half Inning": 1,
+     "Batter Roster Loc": 1,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 25,
+     "Inning": 4,
+     "Half Inning": 1,
+     "Batter Roster Loc": 2,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 26,
+     "Inning": 5,
+     "Half Inning": 0,
+     "Batter Roster Loc": 5,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 27,
+     "Inning": 5,
+     "Half Inning": 0,
+     "Batter Roster Loc": 6,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 28,
+     "Inning": 5,
+     "Half Inning": 0,
+     "Batter Roster Loc": 7,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 29,
+     "Inning": 5,
+     "Half Inning": 1,
+     "Batter Roster Loc": 3,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 0,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 30,
+     "Inning": 5,
+     "Half Inning": 1,
+     "Batter Roster Loc": 4,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 31,
+     "Inning": 5,
+     "Half Inning": 1,
+     "Batter Roster Loc": 5,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 32,
+     "Inning": 5,
+     "Half Inning": 1,
+     "Batter Roster Loc": 6,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 33,
+     "Inning": 6,
+     "Half Inning": 0,
+     "Batter Roster Loc": 8,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 34,
+     "Inning": 6,
+     "Half Inning": 0,
+     "Batter Roster Loc": 0,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 35,
+     "Inning": 6,
+     "Half Inning": 0,
+     "Batter Roster Loc": 1,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 36,
+     "Inning": 6,
+     "Half Inning": 1,
+     "Batter Roster Loc": 7,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 37,
+     "Inning": 6,
+     "Half Inning": 1,
+     "Batter Roster Loc": 8,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 38,
+     "Inning": 6,
+     "Half Inning": 1,
+     "Batter Roster Loc": 0,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 39,
+     "Inning": 7,
+     "Half Inning": 0,
+     "Batter Roster Loc": 2,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 2,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 40,
+     "Inning": 7,
+     "Half Inning": 0,
+     "Batter Roster Loc": 3,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 41,
+     "Inning": 7,
+     "Half Inning": 0,
+     "Batter Roster Loc": 4,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 42,
+     "Inning": 7,
+     "Half Inning": 0,
+     "Batter Roster Loc": 5,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 43,
+     "Inning": 7,
+     "Half Inning": 1,
+     "Batter Roster Loc": 1,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 44,
+     "Inning": 7,
+     "Half Inning": 1,
+     "Batter Roster Loc": 2,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 45,
+     "Inning": 7,
+     "Half Inning": 1,
+     "Batter Roster Loc": 3,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 46,
+     "Inning": 8,
+     "Half Inning": 0,
+     "Batter Roster Loc": 6,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 47,
+     "Inning": 8,
+     "Half Inning": 0,
+     "Batter Roster Loc": 7,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 48,
+     "Inning": 8,
+     "Half Inning": 0,
+     "Batter Roster Loc": 8,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 49,
+     "Inning": 8,
+     "Half Inning": 1,
+     "Batter Roster Loc": 4,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 50,
+     "Inning": 8,
+     "Half Inning": 1,
+     "Batter Roster Loc": 5,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 51,
+     "Inning": 8,
+     "Half Inning": 1,
+     "Batter Roster Loc": 6,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 52,
+     "Inning": 9,
+     "Half Inning": 0,
+     "Batter Roster Loc": 0,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 53,
+     "Inning": 9,
+     "Half Inning": 0,
+     "Batter Roster Loc": 1,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 54,
+     "Inning": 9,
+     "Half Inning": 0,
+     "Batter Roster Loc": 2,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 55,
+     "Inning": 9,
+     "Half Inning": 1,
+     "Batter Roster Loc": 7,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 56,
+     "Inning": 9,
+     "Half Inning": 1,
+     "Batter Roster Loc": 8,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "Pitch": {}
+    },
+    {
+     "Event Num": 57,
+     "Inning": 9,
+     "Half Inning": 1,
+     "Batter Roster Loc": 0,
+     "Pitcher Roster Loc": 0,
+     "Away Score": 3,
+     "Home Score": 1,
+     "RBI": 0,
+     "Pitch": {}
+    }
+   ]
+  }
+ }
+}

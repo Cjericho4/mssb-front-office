@@ -135,6 +135,16 @@ fn start_method<'de, D: serde::Deserializer<'de>>(
     Ok(Some(value))
 }
 
+/// The digest of the starting HUD for an official Fast Reset lineup.
+pub(crate) fn official_start_digest(lineup: &Value) -> Result<String, String> {
+    let l: Lineup = serde_json::from_value(lineup.clone()).map_err(message)?;
+    if l.rehearsal || l.menu() {
+        return Err("Only an official Fast Reset game has this digest.".into());
+    }
+    let hud = encode_rio_matchup(l.starting_hud()?)?;
+    Ok(format!("{:x}", Sha256::digest(hud.as_bytes())))
+}
+
 const MENU_GUIDE:&str="Menu pilot only. Use a local rehearsal or an approved mode that supports the slot tags and lineup rules. Never add personal Gecko codes to an official mode. Use Rio’s native menus. Do not load a HUD. Enter the confirmed controller ports, sides, batting order, field positions, hands, captains and Superstars. Stop if any choice is unavailable. Verify both lineups and the active pack before play.";
 
 impl Lineup {

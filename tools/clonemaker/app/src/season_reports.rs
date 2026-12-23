@@ -25,7 +25,7 @@ pub(crate) fn local_profile_path(path: &Path) -> bool {
     disk && path.is_absolute() && path.components().all(|p| p != Component::ParentDir)
 }
 
-fn safe_path(path: &Path, directory: bool) -> bool {
+pub(crate) fn safe_path(path: &Path, directory: bool) -> bool {
     if !local_profile_path(path) {
         return false;
     }

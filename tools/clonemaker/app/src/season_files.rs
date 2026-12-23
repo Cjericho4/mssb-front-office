@@ -143,8 +143,10 @@ pub(crate) async fn save_league_result(
         let value: serde_json::Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
         let game = value["opening"]["GameID"].as_str().unwrap_or_default();
         let side = value["side"].as_str().unwrap_or_default();
-        if value["format"] != "mssb-private-result-v1"
-            || !matches!(side, "away" | "home")
+        if !matches!(
+            value["format"].as_str(),
+            Some("mssb-private-result-v1" | "mssb-private-result-v2")
+        ) || !matches!(side, "away" | "home")
             || game.is_empty()
             || game.len() > 13
             || !game.bytes().all(|b| b.is_ascii_hexdigit())

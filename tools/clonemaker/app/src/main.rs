@@ -8,6 +8,7 @@ mod portrait_assets;
 mod portraits;
 mod rio_teams;
 mod season_book;
+mod season_credit;
 mod season_feed;
 mod season_files;
 mod season_overlay;
@@ -241,6 +242,7 @@ fn main() {
             season_files::save_stock_art,
             season_files::save_draft_template,
             season_files::save_league_result,
+            season_credit::write_league_credit,
             season_files::stock_templates,
             tournament_library::list_tournament_teams,
             tournament_library::load_tournament_team,
