@@ -393,6 +393,15 @@ impl VerifiedPack {
         Ok(())
     }
 
+    /// Check the saved code and active pack. A change can follow the first check.
+    fn check_settings(&self, root: &Path) -> Result<(), String> {
+        crate::tournament::stock::hook::preflight(
+            root,
+            &format!("League {}", &self.expected_pack[..16]),
+            self.lineup["rehearsal"] == true,
+        )
+    }
+
     fn capture(
         &self,
         armed: Armed,
@@ -403,7 +412,9 @@ impl VerifiedPack {
         let Some(opening) = armed.capture(serial, ticket, timeout)? else {
             return Ok(None);
         };
-        let checked = self.check(&armed.root);
+        let checked = self
+            .check(&armed.root)
+            .and_then(|()| self.check_settings(&armed.root));
         if serial.load(Ordering::Acquire) != ticket {
             return Ok(None);
         }
@@ -510,11 +521,7 @@ pub(crate) async fn watch_rio_start(
             hud_sha256.as_deref(),
         )?;
         let verified = verify_installed(&armed.root, &lineup, reference, &pack_sha256)?;
-        crate::tournament::stock::hook::preflight(
-            &armed.root,
-            &format!("League {}", &pack_sha256[..16]),
-            lineup["rehearsal"] == true,
-        )?;
+        verified.check_settings(&armed.root)?;
         if serial.load(Ordering::Acquire) != ticket {
             return Ok(None);
         }
@@ -639,6 +646,12 @@ mod tests {
             encode_rio_matchup(json!({"name":name,"game":"baseball","category":"character"}))
                 .unwrap();
         let start = root.join("HudFiles/hud.json");
+        fs::create_dir(root.join("Config")).unwrap();
+        fs::write(
+            root.join("Config/GFX.ini"),
+            format!("[Settings]\nHiresTextures = True\nTexturePacksActiveBaseball = {name}\n"),
+        )
+        .unwrap();
         for changed in [None, Some(key), Some("pack.json")] {
             fs::write(dir.join("pack.json"), &meta).unwrap();
             fs::write(dir.join(key), &files[key]).unwrap();
@@ -658,6 +671,143 @@ mod tests {
                 assert_eq!(result.unwrap().unwrap()["hud"]["GameID"], "ace");
             }
         }
+    }
+
+    #[test]
+    fn opening_rechecks_the_saved_code_and_active_pack() {
+        use crate::tournament::{encode_rio_matchup, stock::fingerprint, stock::hook};
+        let (_tmp, root, decoded, _) = fixture();
+        let hud = "{}";
+        let reference = format!("{:x}", Sha256::digest(hud));
+        let files = std::collections::BTreeMap::from([("tex1_slot.png".to_owned(), vec![1])]);
+        let code = root.join("GameSettings/GYQE01.ini");
+        let gfx = root.join("Config/GFX.ini");
+        for path in [&code, &gfx] {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+        }
+        for rehearsal in [true, false] {
+            let lineup = json!({"gameId":"league","rehearsal":rehearsal});
+            let expected = fingerprint(&lineup, hud, &files).unwrap();
+            let name = format!("League {}", &expected[..16]);
+            let dir = root.join("TexturePacks").join(&name);
+            fs::create_dir_all(&dir).unwrap();
+            let meta =
+                encode_rio_matchup(json!({"name":name,"game":"baseball","category":"character"}))
+                    .unwrap();
+            fs::write(dir.join("pack.json"), meta).unwrap();
+            fs::write(dir.join("tex1_slot.png"), [1]).unwrap();
+            let good = format!("[Gecko]\n+$Desk\n{}", hook::CODE);
+            let active =
+                format!("[Settings]\nHiresTextures = True\nTexturePacksActiveBaseball = {name}\n");
+            for (path, text, accepted) in [
+                (&code, good.as_str(), true),
+                (&code, "[Gecko]\n+$Old\nC2017814 0000001F\n", !rehearsal),
+                (&gfx, "[Settings]\nHiresTextures = True\n", false),
+            ] {
+                fs::write(&code, &good).unwrap();
+                fs::write(&gfx, &active).unwrap();
+                fs::write(root.join("HudFiles/hud.json"), hud).unwrap();
+                let _ = fs::remove_file(&decoded);
+                let armed = Armed::new(root.clone(), Some(&reference)).unwrap();
+                let verified = verify_installed(&root, &lineup, &reference, &expected).unwrap();
+                fs::write(path, text).unwrap();
+                fs::write(&decoded,json!({"GameID":"ace","Version":"2.3.0","Event Num":"0a","Away Roster 0":{"CharID":"DK"}}).to_string()).unwrap();
+                let result = verified.capture(armed, &AtomicU64::new(0), 0, Duration::from_secs(1));
+                assert_eq!(result.is_ok(), accepted, "{text} {:?}", result.err());
+            }
+        }
+    }
+
+    /// FAMILY_FIXTURES contains codes/ID.txt and packs/ID/NAME for the ids in tools/player-tag/codes.json.
+    #[test]
+    #[ignore = "needs the three published player codes and private packs"]
+    fn only_the_matching_code_and_pack_reach_the_opening() {
+        use crate::tournament::{encode_rio_matchup, stock::fingerprint};
+        use std::collections::BTreeMap;
+        fn pngs(dir: &Path, files: &mut BTreeMap<String, Vec<u8>>) {
+            for entry in fs::read_dir(dir).unwrap().map(Result::unwrap) {
+                let name = entry.file_name().into_string().unwrap();
+                if entry.path().is_dir() {
+                    pngs(&entry.path(), files);
+                } else if name.starts_with("tex1_") {
+                    assert!(files
+                        .insert(name, fs::read(entry.path()).unwrap())
+                        .is_none());
+                }
+            }
+        }
+        let source = PathBuf::from(std::env::var_os("FAMILY_FIXTURES").unwrap());
+        let ids = ["a0-byte7", "10-byte7", "10-lowbits"];
+        let codes =
+            ids.map(|id| fs::read_to_string(source.join(format!("codes/{id}.txt"))).unwrap());
+        let mut packs = Vec::new();
+        for id in ids {
+            for entry in fs::read_dir(source.join("packs").join(id)).unwrap() {
+                let mut files = BTreeMap::new();
+                pngs(&entry.unwrap().path(), &mut files);
+                assert!(!files.is_empty());
+                packs.push((id, files));
+            }
+        }
+        let (_tmp, root, _, _) = fixture();
+        fs::create_dir(root.join("GameSettings")).unwrap();
+        fs::create_dir(root.join("Config")).unwrap();
+        let hud = "{}";
+        fs::write(root.join("HudFiles/hud.json"), hud).unwrap();
+        let reference = format!("{:x}", Sha256::digest(hud));
+        let lineup = json!({"gameId":"league","rehearsal":true});
+        let (mut accepted, mut refused) = (0, 0);
+        for (_, own) in packs.iter().filter(|(id, _)| *id == "10-lowbits") {
+            let expected = fingerprint(&lineup, hud, own).unwrap();
+            let name = format!("League {}", &expected[..16]);
+            fs::write(
+                root.join("Config/GFX.ini"),
+                format!("[Settings]\nHiresTextures = True\nTexturePacksActiveBaseball = {name}\n"),
+            )
+            .unwrap();
+            let dir = root.join("TexturePacks").join(&name);
+            let meta =
+                encode_rio_matchup(json!({"name":name,"game":"baseball","category":"character"}))
+                    .unwrap();
+            for (_, files) in &packs {
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(dir.join("pack.json"), &meta).unwrap();
+                for (key, data) in files {
+                    fs::write(dir.join(key), data).unwrap();
+                }
+                // Every single code, every pair and no code.
+                for mask in 0..8 {
+                    let mut text = String::from("[Gecko]\n");
+                    for (i, code) in codes.iter().enumerate() {
+                        text += &format!("${i}\n{code}\n");
+                    }
+                    text += "[Gecko_Enabled]\n";
+                    for i in (0..3).filter(|i| mask & (1 << i) != 0) {
+                        text += &format!("${i}\n");
+                    }
+                    for file in ["GYQE01.ini", "GYQE01r0.ini"] {
+                        let path = root.join("GameSettings").join(file);
+                        fs::write(&path, &text).unwrap();
+                        let result = verify_installed(&root, &lineup, &reference, &expected)
+                            .and_then(|v| v.check_settings(&root));
+                        fs::remove_file(path).unwrap();
+                        let good = files == own && mask == 0b100;
+                        assert_eq!(result.is_ok(), good, "{mask:03b} {:?}", result.err());
+                        if good {
+                            accepted += 1;
+                        } else {
+                            refused += 1;
+                        }
+                    }
+                }
+                fs::remove_dir_all(&dir).unwrap();
+            }
+        }
+        println!(
+            "{} packs, {accepted} accepted, {refused} refused",
+            packs.len()
+        );
+        assert!(accepted > 0);
     }
 
     #[test]

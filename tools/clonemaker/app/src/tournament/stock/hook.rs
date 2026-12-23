@@ -3,7 +3,7 @@ use super::install::{directory, metadata};
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
 
-pub(super) const CODE: &str = include_str!("league-player-textures.txt");
+pub(crate) const CODE: &str = include_str!("league-player-textures.txt");
 pub(super) const FILE: &str = "League-Player-Textures.txt";
 
 pub(super) fn digest() -> String {
