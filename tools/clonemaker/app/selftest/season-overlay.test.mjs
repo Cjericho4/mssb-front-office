@@ -213,3 +213,33 @@ test("the first event after a swap uses Rio's direct pitcher even when both copi
   assert.equal(bottom.pitcher.playerId,"PIN8");
   assert.equal(bottom.batter.playerId,"HBR1");
 });
+
+// Our Stream Helper fork reports Rio's direct slot and blanks the fielding side until the map agrees.
+test("a hidden field map keeps the direct pitcher on both halves and with two identical players",()=>{
+  for (const half of [0,1]) for (const same of [false,true]) {
+    const {lineup,score,liveId}=fixture();
+    const [key,n,slot,old,batter]=half===0 ? ["home",2,1,6,5] : ["away",1,8,5,1];
+    if (half===1) Object.assign(score,{half_inning:"Bottom",batter:"DK",batter_roster_index:1,score_left:0,score_right:0});
+    const p=lineup[key].players,rows=score.player[n].character;
+    if (same) {
+      Object.assign(p[slot],{character:p[old].character,sourceCharId:p[old].sourceCharId});
+      rows[slot].name=p[old].character;
+    }
+    for (const row of Object.values(rows)) row.position="";
+    score.pitcher_roster_index=slot;
+    score.pitcher=p[slot].character;
+    const board=overlayState(lineup,score,liveId);
+    assert.equal(board?.pitcher.playerId,p[slot].playerId);
+    assert.equal(board.batter.slot,batter);
+    const frame={game:liveId,event:"52a",inning:1,half,batter,pitcher:slot,diamond:old,away:0,home:0};
+    assert.equal(verifiedLabels(board,frame).pitcher.playerId,p[slot].playerId);
+    assert.equal(verifiedLabels(board,frame).pitcher.position,"P");
+    for (const wrong of [{pitcher:old},{pitcher:old,diamond:slot},{event:"52"},{batter:batter+1},{game:"af"}])
+      assert.equal(verifiedLabels(board,{...frame,...wrong}),null,JSON.stringify(wrong));
+    rows[old].position="P";
+    assert.equal(overlayState(lineup,score,liveId),null,"partial map");
+    rows[old].position="";
+    for (const row of Object.values(score.player[3-n].character)) row.position="";
+    assert.equal(overlayState(lineup,score,liveId),null,"batting side without positions");
+  }
+});

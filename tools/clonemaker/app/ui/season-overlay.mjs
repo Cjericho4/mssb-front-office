@@ -5,7 +5,8 @@ const hand=value=>value==="Right" ? 0 : value==="Left" ? 1 : null;
 const positions=["P","C","1B","2B","3B","SS","LF","CF","RF"];
 const parks=["Mario Stadium","Bowser Castle","Wario Palace","Yoshi Park","Peach Garden","DK Jungle"];
 
-function teamState(side,board,runs,ids) {
+// Our Stream Helper fork blanks all nine fielding positions while Rio's map lags a pitching change.
+function teamState(side,board,runs,ids,fielding) {
   if (!text(side.teamId) || !text(side.displayName) || !text(side.abbreviation) ||
       !text(side.player) || side.player!==board?.rioName || board.rioName_override ||
       !integer(side.port,0,5) || board.port!==(side.player==="CPU" ? 5 : side.port) ||
@@ -16,6 +17,7 @@ function teamState(side,board,runs,ids) {
       Object.keys(board.character ?? {}).length!==9) return null;
 
   const players=[],seen=new Set();
+  const hidden=fielding && Object.values(board.character).every(row=>row?.position==="");
   for (const [slot,p] of side.players.entries()) {
     const row=board.character[slot];
     if (!text(p?.playerId) || ids.has(p.playerId) || !text(p.displayName) ||
@@ -25,14 +27,14 @@ function teamState(side,board,runs,ids) {
         p.captain!==(board.rio_captainIndex===slot) ||
         hand(p.battingHand)===null || hand(p.battingHand)!==board.batting_hands[slot] ||
         hand(p.fieldingHand)===null || hand(p.fieldingHand)!==board.fielding_hands[slot] ||
-        !positions.includes(row.position) || seen.has(row.position)) return null;
+        (!hidden && (!positions.includes(row.position) || seen.has(row.position)))) return null;
     seen.add(row.position);
     ids.add(p.playerId);
     players.push({teamId:side.teamId,playerId:p.playerId,displayName:p.displayName,number:p.number,
       character:p.character,sourceCharId:p.sourceCharId,slot,position:row.position,captain:p.captain,superstar:p.superstar});
   }
   return {teamId:side.teamId,abbreviation:side.abbreviation,displayName:side.displayName,
-    player:side.player,score:runs,players};
+    player:side.player,score:runs,players,...(hidden ? {fieldHidden:true} : {})};
 }
 
 export function overlayState(lineup,score,liveId) {
@@ -51,15 +53,16 @@ export function overlayState(lineup,score,liveId) {
       !integer(score.batter_roster_index,0,8) || !integer(score.pitcher_roster_index,0,8)) return null;
 
   const ids=new Set();
-  const readSide=(side,index)=>teamState(side,score.player?.[index],
-    index===1 ? score.score_left : score.score_right,ids);
-  const home=readSide(lineup.home,score.home_team);
-  const away=readSide(lineup.away,3-score.home_team);
-  if (!away || !home) return null;
   const top=score.half_inning==="Top";
+  const readSide=(side,index,fielding)=>teamState(side,score.player?.[index],
+    index===1 ? score.score_left : score.score_right,ids,fielding);
+  const home=readSide(lineup.home,score.home_team,top);
+  const away=readSide(lineup.away,3-score.home_team,!top);
+  if (!away || !home) return null;
   const batter=(top ? away : home).players[score.batter_roster_index];
-  const pitcher=(top ? home : away).players[score.pitcher_roster_index];
-  if (pitcher.position!=="P" || batter.character!==score.batter || pitcher.character!==score.pitcher) return null;
+  const defense=top ? home : away;
+  const pitcher=defense.players[score.pitcher_roster_index];
+  if ((!defense.fieldHidden && pitcher.position!=="P") || batter.character!==score.batter || pitcher.character!==score.pitcher) return null;
   return {liveId,inning:score.inning,half:score.half_inning,away,home,batter,pitcher};
 }
 
@@ -128,11 +131,12 @@ export function watchOverlay(io,lineup,liveId,publish) {
 export function verifiedLabels(board,frame) {
   if (!board || !frame || frame.game!==board.liveId || typeof frame.event!=="string" || !/^\d{1,5}[ab]$/.test(frame.event) ||
       frame.inning!==board.inning || frame.half!==(board.half==="Top" ? 0 : 1) ||
-      frame.batter!==board.batter.slot || !integer(frame.pitcher,0,8) ||
-      frame.diamond!==board.pitcher.slot || frame.away!==board.away.score || frame.home!==board.home.score) return null;
+      frame.batter!==board.batter.slot || !integer(frame.pitcher,0,8) || !integer(frame.diamond,0,8) ||
+      frame.away!==board.away.score || frame.home!==board.home.score) return null;
   const fielding=frame.half===0 ? board.home : board.away;
+  // A full map must name the same pitcher as Rio's map. A hidden map must name Rio's direct pitcher.
   const player=fielding.players[frame.pitcher];
-  if (!player) return null;
+  if (!player || board.pitcher.slot!==(fielding.fieldHidden ? frame.pitcher : frame.diamond)) return null;
   return {away:board.away,home:board.home,batter:board.batter,pitcher:{...player,position:"P"}};
 }
 

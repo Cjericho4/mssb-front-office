@@ -33,6 +33,8 @@ Use [one local source per streamer](stock-overlay.md). At each refresh, the app 
 
 The page compares the game, inning, half, scores, batter and the position table’s pitcher with Scoreboard 1. A mismatch clears both names. When the inputs agree, use the **direct** Rio slot for the current pitcher. Use the verified batting row to find the name and shirt number. Never use the position table to replace the direct pitcher. Do not display other field positions during a transition. Do not change the scoreboard or credit a stat from this display.
 
+Stock Stream Helper derives its pitcher from the position map. Our Stream Helper fork uses Rio's direct slot and leaves all nine fielding positions blank until the map agrees. The page accepts both. With a full map, the board and Rio's map must name the same row. With a blank map, the board and the direct slot must name the same row. A partly blank map or a blank batting side clears both names.
+
 The two files and broadcast updates are asynchronous. Allow time for the next update. No read can establish what the camera shows in a replay. A hung feed can preserve an unchanged board until the timeout. Hide the source at a pause or the end of play.
 
 ## If a built-in correction is required
