@@ -1,8 +1,8 @@
 {
  "lineup": {
   "format": "mssb-stock-lineup-v1",
-  "bookId": "2da0d165-ca12-49d3-95d0-7b70367a46f0",
-  "gameId": "bdb7bd66-4106-4a0d-95d8-eea1c8fac85a",
+  "bookId": "aa608448-25a9-41a2-8b4b-07b16630f0e2",
+  "gameId": "219272e5-ec81-485e-8ad6-44335d62b919",
   "version": "2.3.0",
   "confirmed": true,
   "tagSetId": 71,
@@ -10,10 +10,10 @@
   "rehearsal": false,
   "starSkills": true,
   "mercy": false,
-  "startGameId": "e8966c8d38686",
+  "startGameId": "24baddbc48107",
   "agreed": false,
   "away": {
-   "teamId": "a4757d7a-300c-450a-b9d2-5c3f63380a5a",
+   "teamId": "87322e0c-8338-4720-b2a5-5311c5f6067b",
    "abbreviation": "PIN",
    "displayName": "Summit Pines",
    "player": "Summit",
@@ -21,7 +21,7 @@
    "logo": 32,
    "players": [
     {
-     "playerId": "70ff7d46-dde7-4c6c-b07c-487488da11a6",
+     "playerId": "cdba2dd7-5abc-4b8b-88e9-1ee5e82ec49e",
      "displayName": "Aspen",
      "number": "7",
      "sourceCharId": 2,
@@ -33,7 +33,7 @@
      "superstar": false
     },
     {
-     "playerId": "469b51d7-07b6-49bd-a8d5-8e2d374d410b",
+     "playerId": "aa19001b-80ff-4a2b-9d8d-8c08900b27a1",
      "displayName": "Diddy",
      "number": "3",
      "sourceCharId": 3,
@@ -45,7 +45,7 @@
      "superstar": false
     },
     {
-     "playerId": "09c7bcbf-569b-4b31-813c-59fccc60f934",
+     "playerId": "9e75ed92-9258-4353-9385-04c771d0d2f5",
      "displayName": "Cedar",
      "number": "24",
      "sourceCharId": 2,
@@ -57,7 +57,7 @@
      "superstar": false
     },
     {
-     "playerId": "021190e1-efe7-4999-a73a-fbf1e555fd17",
+     "playerId": "6d51a6ce-b396-4a85-a728-b81bda829036",
      "displayName": "Dixie",
      "number": "18",
      "sourceCharId": 39,
@@ -69,7 +69,7 @@
      "superstar": false
     },
     {
-     "playerId": "14f26bce-6d7f-4a03-bdc9-bec522d7fbfe",
+     "playerId": "ee8b1713-b536-4811-bd1d-7a3f62675514",
      "displayName": "Juniper",
      "number": "51",
      "sourceCharId": 2,
@@ -81,7 +81,7 @@
      "superstar": false
     },
     {
-     "playerId": "2adcebcb-da19-4286-9275-10f6e0e90e78",
+     "playerId": "86fb89d3-8fec-408f-8f3c-911d358757fb",
      "displayName": "Luigi",
      "number": "10",
      "sourceCharId": 1,
@@ -93,7 +93,7 @@
      "superstar": false
     },
     {
-     "playerId": "c49e3bdd-3cb2-47b0-b1b6-1077cce9fa47",
+     "playerId": "49efcce2-1876-4e0a-ae7a-57cb5fe32673",
      "displayName": "Goomba",
      "number": "4",
      "sourceCharId": 40,
@@ -105,7 +105,7 @@
      "superstar": false
     },
     {
-     "playerId": "2f637bcd-ea99-41f4-9686-aa0068632892",
+     "playerId": "0456efc8-fbcb-439e-8fa7-c94185cb418a",
      "displayName": "Daisy",
      "number": "16",
      "sourceCharId": 5,
@@ -117,7 +117,7 @@
      "superstar": false
     },
     {
-     "playerId": "77c13ce9-6eb9-4aaf-97da-fa773824c136",
+     "playerId": "eb58f6d5-2be3-43f0-b74c-0d06fa52e9c9",
      "displayName": "Yoshi",
      "number": "9",
      "sourceCharId": 6,
@@ -131,7 +131,7 @@
    ]
   },
   "home": {
-   "teamId": "65d20624-70a7-44bb-9776-f7d818b17d61",
+   "teamId": "9cc30f44-d06b-4b0d-b569-0273f98e24e6",
    "abbreviation": "HBR",
    "displayName": "Harbor Lights",
    "player": "Harbor",
@@ -139,7 +139,7 @@
    "logo": 0,
    "players": [
     {
-     "playerId": "a91af6e8-0949-4951-a8f2-23e617a989fd",
+     "playerId": "037d6089-9583-4d19-b1d6-cc77e430baee",
      "displayName": "Mario",
      "number": "34",
      "sourceCharId": 0,
@@ -151,7 +151,7 @@
      "superstar": false
     },
     {
-     "playerId": "675ce523-4d78-4e89-8eba-062bbab47b63",
+     "playerId": "2397aa28-14a9-4251-ac87-81c4f86c2b96",
      "displayName": "Beacon",
      "number": "19",
      "sourceCharId": 2,
@@ -163,7 +163,7 @@
      "superstar": false
     },
     {
-     "playerId": "92e2ba99-ed61-4aea-9044-f0738d26ec46",
+     "playerId": "8dfd676f-6962-4699-8627-def1a2beef5c",
      "displayName": "Peach",
      "number": "26",
      "sourceCharId": 4,
@@ -175,7 +175,7 @@
      "superstar": false
     },
     {
-     "playerId": "31edbd7e-e716-41f8-bd02-2c07795882fd",
+     "playerId": "3a5261d2-0eae-43dd-b4d3-3d4143eb4b6b",
      "displayName": "Daisy",
      "number": "29",
      "sourceCharId": 5,
@@ -187,7 +187,7 @@
      "superstar": false
     },
     {
-     "playerId": "e671544b-a7d3-4171-901a-54fd392709d3",
+     "playerId": "2dc36da2-b9b9-4efb-adb9-46c61fe6ec98",
      "displayName": "Jetty",
      "number": "63",
      "sourceCharId": 2,
@@ -199,7 +199,7 @@
      "superstar": false
     },
     {
-     "playerId": "9eb2086d-8584-4ba9-b8f7-00bbc7924e95",
+     "playerId": "248ac676-37c8-4059-808e-c4e72fb5205d",
      "displayName": "Baby Mario",
      "number": "14",
      "sourceCharId": 7,
@@ -211,7 +211,7 @@
      "superstar": false
     },
     {
-     "playerId": "e6812b72-05ec-4e29-8ac2-08081491c8b2",
+     "playerId": "0cbac5c3-9331-4a99-b1cc-b994d23985a2",
      "displayName": "Baby Luigi",
      "number": "30",
      "sourceCharId": 8,
@@ -223,7 +223,7 @@
      "superstar": false
     },
     {
-     "playerId": "84dce6a4-bec5-4a85-9aa8-f22d43530fa7",
+     "playerId": "e17a9bd0-96ab-49db-b061-148f90158ebf",
      "displayName": "Bowser",
      "number": "1",
      "sourceCharId": 9,
@@ -235,7 +235,7 @@
      "superstar": false
     },
     {
-     "playerId": "cfabd9c8-d724-4b38-92cb-d4a67b6c009e",
+     "playerId": "c9f2046c-726c-4732-bca5-d2b90946732e",
      "displayName": "Wario",
      "number": "8",
      "sourceCharId": 10,
@@ -251,11 +251,11 @@
  },
  "statement": {
   "format": "mssb-desk-credit-v1",
-  "creditId": "64b720c2-5a8a-44d1-8b06-caeafdbc286b",
-  "bookId": "2da0d165-ca12-49d3-95d0-7b70367a46f0",
-  "scheduledGameId": "bdb7bd66-4106-4a0d-95d8-eea1c8fac85a",
+  "creditId": "3d4c35a2-c8d2-423e-b552-e6f5427e8d10",
+  "bookId": "aa608448-25a9-41a2-8b4b-07b16630f0e2",
+  "scheduledGameId": "219272e5-ec81-485e-8ad6-44335d62b919",
   "gameId": "46bdc3ebb41bf",
-  "hudSha256": "e156964c490a7af3306c3197b4b26f28ce0ff6af1be91c6e314bb2699a8440e0",
+  "hudSha256": "b787a16e06e10c9bcdcdb98d726ea3f75e82707f8cdde37df2963b68afd19e92",
   "packSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "rehearsal": false,
   "finish": "regulation",

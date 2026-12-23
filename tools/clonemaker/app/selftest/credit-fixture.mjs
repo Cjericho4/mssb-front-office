@@ -70,7 +70,9 @@ const book=validateSnapshots(JSON.parse(JSON.stringify(reconcileProofs(f.book,f.
 const statement=creditStatement(book,book.games[0],docs);
 mkdirSync(output,{mode:0o700});
 const write=(name,data)=>writeFileSync(join(output,name),JSON.stringify(data,null,1)+"\n",{mode:0o600,flag:"wx"});
-write("credit-sample.json",{lineup,statement});
+// The schedule sends the lineup from the season, so sign with that one.
+assert.deepEqual(book.games[0].lineup,lineup);
+write("credit-sample.json",{lineup:book.games[0].lineup,statement});
 write("decoded.20261223T120000_"+lineup.away.player+"-Vs-"+lineup.home.player+"_"+GameID+".json",report);
 write("decoded.hud.json",hud);
 write("opening.hud.json",f.opening);
