@@ -8,7 +8,7 @@ import {
 import {registerClub, makeLineup, saveSnapshot, validateSnapshots} from "../ui/season-match.mjs";
 import {scheduleSeason, seriesStandings, reviewPitching} from "../ui/season-series.mjs";
 import {ensureBootSupported} from "../ui/stock-hud.mjs";
-import {recordStockGame, stockLogos} from "../ui/stock-results.mjs";
+import {recordEvidence, stockLogos} from "../ui/stock-results.mjs";
 import {linkGame} from "../ui/season-live.mjs";
 import {positions} from "../ui/rio-roster.mjs";
 
@@ -195,7 +195,7 @@ function run() {
     book = {...book,games:book.games.map(g=>g===game ? {...g,pack} : g)};
     book = linkGame(book,book.games[index],start);
     if ((index+1)%42===0) book = exchangeDuplicates(book,game.away,game.home);
-    book = validateSnapshots(recordStockGame(book,game.id,{report,hud:end}));
+    book = validateSnapshots(recordEvidence(book,game.id,{report,hud:end}));
     const scored = book.games[index];
     for (const side of sides) {
       const findings = reviewPitching(scored,game[side],prior);

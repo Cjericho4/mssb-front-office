@@ -4,6 +4,7 @@ import {club,createSeason,lockSeason,ownersAt,saveClub,setReserve,setVenue,valid
 import {addSeries,checkSeriesGame} from "./season-series.mjs";
 import {stockCharacters,stockHands,checkPack} from "./stock-results.mjs";
 import {validateLineup} from "./stock-hud.mjs";
+import {checkCreditRecord} from "./season-credit.mjs";
 
 export const sides=["away","home"];
 function check(ok,reason) {
@@ -143,7 +144,7 @@ export function saveSnapshot(book,game,lineup) {
 }
 
 export function validateSnapshots(book) {
-  const observed=new Set();
+  const observed=new Set(),credits=new Set();
   const ownership=new Map();
   for (const g of book.games) {
     if (g.liveId!==undefined) {
@@ -171,6 +172,7 @@ export function validateSnapshots(book) {
     if (g.result) check(g.result.stock && g.result.rehearsal===l.rehearsal && ((l.rehearsal && !l.startMethod) || g.liveId) &&
       g.result.lines.every((p,i)=>p.id===players[i].playerId && p.name===players[i].displayName &&
         p.number===players[i].number),"Result lines differ from the original matchup.");
+    if (g.result) checkCreditRecord(g,credits);
   }
   return book;
 }

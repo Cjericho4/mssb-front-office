@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {enroll} from "../ui/league.mjs";
 import {createSeason,saveClub,schedule,standings,trade,totals} from "../ui/league-book.mjs";
-import {readStockEvidence,recordStockGame,stockCharacters,stockHands,stockLogos} from "../ui/stock-results.mjs";
+import {readStockEvidence,recordEvidence,recordStockGame,stockCharacters,stockHands,stockLogos} from "../ui/stock-results.mjs";
 
 import {sampleSeason,makeLineup,changePlayer,saveSnapshot,validateSnapshots} from "../ui/season-match.mjs";
 import {reviewPitching} from "../ui/season-series.mjs";
@@ -55,7 +55,8 @@ function fixture({rehearsal=false,reverse=false}={}) {
   return {book,id,lineup,report,hud};
 }
 
-const record = f => recordStockGame(f.book,f.id,f);
+// These tests check how one report is read. season-credit.test.mjs checks which official games may count.
+const record = f => recordEvidence(f.book,f.id,f);
 
 test("P1 Away and repeated DKs retain raw runs, slot stats and original ownership after a trade",()=>{
   assert.equal(stockCharacters.length,54);
@@ -235,6 +236,13 @@ test("series menu results require native Stars, no Star relief and an exact link
     change(bad);
     assert.throws(()=>record(bad));
   }
+});
+
+test("one report cannot record an official Fast Reset game",()=>{
+  const f=seriesFixture();
+  assert.throws(()=>recordStockGame(f.book,f.id,f),/both streamers/);
+  const practice=seriesFixture({practice:true});
+  assert.equal(recordStockGame(practice.book,practice.id,practice).games[0].result.rehearsal,true);
 });
 
 test("only offline file practice can skip a series link and never enters standings",()=>{

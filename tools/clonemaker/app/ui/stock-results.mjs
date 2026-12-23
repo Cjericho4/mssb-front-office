@@ -1,6 +1,7 @@
 import {stockCharacters,stockHands,validateLineup,ensureBootSupported} from "./stock-hud.mjs";
 import {reviewPitching} from "./season-series.mjs";
 import {validateBook} from "./league-book.mjs";
+import {needsProof} from "./season-credit.mjs";
 
 export {stockCharacters,stockHands};
 
@@ -62,8 +63,11 @@ function checkFinish(report, hud) {
   // Rio stores pre-play scores in the event and HUD, including on a walk-off.
   const away = report["Away Score"], home = report["Home Score"];
   const delta = home - hud["Home Score"];
+  // The last play can win the game, or reach the ten-run lead before the ninth when mercy is on.
+  const passes = hud["Home Score"] <= away && home > away ||
+    hud["Mercy On"] === 1 && last.Inning < 9 && hud["Home Score"] - away < 10 && home - away >= 10;
   check(score(away) && score(home) && score(hud["Home Score"]) && away === hud["Away Score"] &&
-    (delta === 0 || (last["Half Inning"] === 1 && hud["Home Score"] <= away && home > away &&
+    (delta === 0 || (last["Half Inning"] === 1 && passes &&
       delta > 0 && delta <= 4 && last.RBI === delta)), "Review the final score and last play.");
 }
 
@@ -195,8 +199,17 @@ export function readStockEvidence(game, {report,hud}, book) {
   return recorded;
 }
 
-export function recordStockGame(book, gameId, evidence) {
+/** Callers must check the evidence from both sides first. Use recordStockGame for one local report. */
+export function recordEvidence(book, gameId, evidence, proof) {
   const game = book.games.find(g => g.id === gameId);
   const recorded = readStockEvidence(game,evidence,book);
+  if (proof) Object.assign(recorded.result,{loadedFromHud:evidence.report["Loaded from HUD"]===1,proof});
   return validateBook({...book,games:book.games.map(g => g === game ? recorded : g)});
+}
+
+export function recordStockGame(book, gameId, evidence) {
+  const game = book.games.find(g => g.id === gameId);
+  check(!game?.seriesId || !needsProof(game.lineup),
+    "One report cannot record an official Fast Reset game. Compare the results from both streamers.");
+  return recordEvidence(book,gameId,evidence);
 }

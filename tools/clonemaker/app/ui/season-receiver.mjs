@@ -1,5 +1,6 @@
 import {finalScore} from "./season-final.mjs";
 import {cleanOpening,makeProof} from "./season-proof.mjs";
+import {newId} from "./league.mjs";
 
 const key="league-desk.last-opening.v1";
 const sides=["away","home"];
@@ -30,7 +31,7 @@ export function receiver(ctx,matchup,watchStart,obsSource) {
         const opening=cleanOpening(lineup,record.opening);
         panel.append(tag("p","Rio "+opening.GameID+" · Opening verified. Compare this ID with your opponent."),
           group("lm-actions",obsSource(ctx,lineup,opening.GameID),
-            button("Save result for organizer…",()=>save(opening),"lm-primary"),forget));
+            button("Save result for organizer…",()=>save(opening,record.capture),"lm-primary"),forget));
       } catch {
         panel.append(tag("p","This saved opening no longer matches. Check the original matchup before continuing."),forget);
       }
@@ -44,13 +45,13 @@ export function receiver(ctx,matchup,watchStart,obsSource) {
         const hud=await watchStart(ctx,lineup,matchup);
         if (!hud) return;
         const opening=cleanOpening(lineup,hud);
-        localStorage.setItem(key,JSON.stringify({packSha256,reference,opening}));
+        localStorage.setItem(key,JSON.stringify({packSha256,reference,opening,capture:newId()}));
         refresh();
         message("Recorded opening for "+opening.GameID+". Save the local labels before broadcasting.");
         panel.scrollIntoView({block:"nearest"});
       }),"lm-primary"));
   }
-  function save(opening) {
+  function save(opening,capture) {
     const human=sides.filter(s=>lineup[s].player!=="CPU");
     const options=human.map(s=>[s,lineup[s].player+" · "+lineup[s].displayName]);
     if (options.length>1) options.unshift(["","Select your side"]);
@@ -63,7 +64,7 @@ export function receiver(ctx,matchup,watchStart,obsSource) {
       if (!human.includes(side.value)) throw Error("Select your own side.");
       const final=await invoke("read_rio_game",{finished:true});
       if (!final) return;
-      const proof=makeProof(matchup,side.value,opening,final);
+      const proof=makeProof(matchup,side.value,opening,final,capture);
       const path=await invoke("save_league_result",{json:JSON.stringify(proof)});
       if (path) {
         const result={away:proof.report["Away Score"],home:proof.report["Home Score"]};
