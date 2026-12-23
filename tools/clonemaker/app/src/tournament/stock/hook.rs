@@ -174,7 +174,7 @@ fn graphics_setting<'a>(all: &'a [Line], key: &str) -> Option<(&'static str, &'a
         .filter_map(|l| Some((l.file, l.text.split_once('=')?)))
         .filter(|(_, (k, _))| k.trim().eq_ignore_ascii_case(key))
         .map(|(file, (_, v))| (file, v.trim().trim_matches('"')))
-        .last()
+        .next_back()
 }
 
 fn check_graphics(all: &[Line], name: &str) -> Result<(), String> {
