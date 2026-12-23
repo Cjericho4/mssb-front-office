@@ -718,7 +718,7 @@ mod tests {
         }
     }
 
-    /// FAMILY_FIXTURES contains codes/ID.txt and packs/ID/NAME for the ids in tools/player-tag/codes.json.
+    /// FAMILY_FIXTURES contains codes/ID.txt and packs/ID/NAME for a0-byte7 (11 lines), 10-byte7 (32) and 10-lowbits (65).
     #[test]
     #[ignore = "needs the three published player codes and private packs"]
     fn only_the_matching_code_and_pack_reach_the_opening() {
