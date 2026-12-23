@@ -1,7 +1,7 @@
 import {finalScore} from "./season-final.mjs";
 import {readDesigns,shareDesigns} from "./season-share.mjs";
 import {receiver} from "./season-receiver.mjs";
-import {reconcileProofs} from "./season-proof.mjs";
+import {creditStatement,reconcileProofs} from "./season-proof.mjs";
 import {discardAttempt,linkGame} from "./season-live.mjs";
 import {positions} from "./rio-roster.mjs";
 import {club,stadiums} from "./league-book.mjs";
@@ -46,6 +46,34 @@ function summary(ctx,lineup) {
 function hashes({group,tag},pack) {
   return group("sd-hashes",tag("b","Pack SHA-256"),tag("code",pack.packSha256),
     tag("b",pack.lineupSha256 ? "Menu lineup SHA-256" : "Starting HUD SHA-256"),tag("code",pack.lineupSha256 || pack.hudSha256));
+}
+
+// The flag stays with the game. The proof explains it and never replaces it.
+function startProof({group,tag},{proof}) {
+  return group("sd-detail",tag("strong","Loaded from HUD · Start checked"),
+    tag("small","Both sides sent the same fresh opening, starting file, pack, 18 player rows and plays. Finish: "+
+      (proof.finish==="mercy" ? "mercy rule" : "full length")+"."),
+    tag("small","League Desk cannot check who sent each file."),
+    tag("b","Starting HUD SHA-256"),tag("code",proof.hudSha256),tag("b","Credit ID"),tag("code",proof.creditId));
+}
+
+function streamCredit(ctx,g) {
+  const {book,files,prompt,tag,invoke,form,button}=ctx;
+  return files("Stream Helper credit…",2,docs=>{
+    const statement=creditStatement(book,g,docs);
+    prompt("Allow Stream Helper to count Rio "+statement.gameId+"?",[
+      startProof(ctx,g.result),
+      tag("p","This writes one private file on this computer. Only Stream Helper on this computer can use it, and only once. Rio’s own report for this game must also be on this computer."),
+      tag("p","Check the result first. League Desk cannot take a credit back.")],
+    "Write credit file",async()=>{
+      const saved=await invoke("write_league_credit",{lineup:g.lineup,statement});
+      form.replaceChildren(tag("h3",saved.created ? "Credit file written" : "This credit file already exists"),
+        tag("p",saved.created ? "Stream Helper can now check Rio "+statement.gameId+"." : "Nothing changed. The first file stands."),
+        tag("p","Start Stream Helper with PRSH_DESK_CREDIT_DIR set to this folder. Without that setting it refuses every game loaded from a HUD."),
+        tag("code",saved.folder),tag("small","Do not share, move or edit this folder. It holds the private key for this computer."),
+        button("Close",()=>form.replaceChildren()));
+    });
+  });
 }
 
 function reviewArt({tag,group},lineup,art) {
@@ -383,7 +411,7 @@ function reviewResult(ctx,g,next,provenance) {
     "Verify the final Rio game ID against the game you played. Confirm the commissioner’s rulings before recording.";
   prompt(g.lineup.away.abbreviation+" "+result.away+" – "+result.home+" "+g.lineup.home.abbreviation,[
     tag("p",g.round+" · Rio "+result.gameId+" · "+g.lineup.stadium+" · 18 matched slots"),
-    tag("p",provenance),tag("p",label),stints(ctx,recorded),tag("p","Confirm any fatigue exception and fielder swaps with both players."),
+    tag("p",provenance),tag("p",label),...(result.proof ? [startProof(ctx,result)] : []),stints(ctx,recorded),tag("p","Confirm any fatigue exception and fielder swaps with both players."),
     ...findings.flatMap(f=>[...f.errors,...f.warnings]).map(text=>tag("small",text)),
     summary(ctx,g.lineup)],result.rehearsal ? "Save rehearsal" : "Record result",()=>commit(next,label));
 }
@@ -465,10 +493,12 @@ export function drawSchedule(ctx,filters) {
         if (g.pack) form.append(hashes(ctx,g.pack));
         if (g.result) form.append(table(["Club","Batter","AB","H","HR","RBI","Outs","K"],g.result.lines.map(p=>[
           abbr(p.teamId),p.name,p.ab,p.hits,p.hr,p.rbi,p.outs,p.strikeouts])));
+        if (g.result?.proof) form.append(startProof(ctx,g.result));
         if (g.result) form.append(stints(ctx,g),finalScore(ctx,g.lineup,g.result));
         form.append(button("Close",()=>form.replaceChildren()));
         panel.scrollTop=0;
       }));
+      if (g.result?.proof) controls.append(streamCredit(ctx,g));
       if (g.result?.rehearsal) controls.append(button("Reset rehearsal",()=>prompt("Clear practice result?",[
         tag("p","Back up the season to keep this practice record. The scheduled game will remain available. This season will reject the old Rio game ID.")],
       "Clear rehearsal",()=>{
@@ -483,7 +513,7 @@ export function drawSchedule(ctx,filters) {
       games.append(group("lm-game",group("sd-info",tag("small",g.round),
         group("lm-pair",crest(a.league),tag("b",recap(g)),crest(h.league)),
         tag("small","Host "+abbr(g.host)+" · "+(g.lineup?.stadium || v?.stadium || "Flex"))),
-        g.lineup ? tag("b",phase(g.lineup)+(g.result ? " · Final" : g.liveId ? " · "+g.liveId : g.pack ? " · Built" : " · Confirmed")) : tag("small",clinched ? "Not required" : "Awaiting lineup"),controls));
+        g.lineup ? tag("b",phase(g.lineup)+(g.result ? " · Final"+(g.result.proof ? " · Loaded from HUD, start checked" : "") : g.liveId ? " · "+g.liveId : g.pack ? " · Built" : " · Confirmed")) : tag("small",clinched ? "Not required" : "Awaiting lineup"),controls));
     }
     if (!games.childElementCount) games.append(tag("p","No games match this filter."));
   }

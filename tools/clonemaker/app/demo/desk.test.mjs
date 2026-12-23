@@ -45,6 +45,11 @@ await pg.addInitScript(({chars,logos,positions,textureCode})=>{
         ...(arg.input.lineup.startMethod==="menu" ? {lineupSha256:"c".repeat(64)} : {hudSha256:"a".repeat(64)}),warnings:[],coverage:Array.from({length:18},()=>({near:1,far:1,fallback_near:0,fallback_far:0}))};
     }
     if (op==="save_stream_book") {window.exportedBook=arg.input;return "Practice.prsh-book.zip";}
+    if (op==="write_league_credit") {
+      const created=!window.credit;
+      window.credit=arg;
+      return {folder:"/private/league-credit",path:"/private/league-credit/credit-"+arg.statement.gameId+".json",created};
+    }
     if (op==="save_league_final") {window.finalCard=arg.card;return "Final.html";}
     if (op==="save_league_result") {window.proof=JSON.parse(arg.json);return "private.json";}
     if (op==="read_rio_game" && window.recorded) return window.recorded;
@@ -292,7 +297,8 @@ try {
       await desk.getByRole("combobox",{name:/Who streamed/}).selectOption(side);
       await click("Choose Rio folder…");
       const saved=await pg.evaluate(()=>window.proof);
-      assert.deepEqual(saved,makeProof(f.matchup,side,f.opening,f));
+      assert.equal(Object.hasOwn(saved,"capture"),!menu);
+      assert.deepEqual(saved,makeProof(f.matchup,side,f.opening,f,saved.capture));
       await click("Save OBS final…");
       const card=await pg.evaluate(()=>window.finalCard);
       assert.deepEqual([card.away.runs,card.home.runs,card.practice],[3,4,false]);
@@ -309,6 +315,8 @@ try {
     await desk.locator(".lm-error").waitFor();
     assert.equal(await btn("Record result").count(),0);
     await choose.setInputFiles(pair.reverse());
+    await btn("Record result").waitFor();
+    assert.equal(await desk.getByText("Loaded from HUD · Start checked",{exact:true}).count(),Number(!menu));
     await click("Record result");
     assert.equal(await btn("Record result").count(),0);
     assert.equal(await btn("Compare both results…").count(),0);
@@ -317,6 +325,28 @@ try {
     assert.equal(saved.result.lines.length,18);
     assert.equal(saved.liveId,f.opening.GameID);
     assert.equal(saved.result.rehearsal,false);
+    assert.equal(!!saved.result.proof,!menu);
+    if (menu) assert.equal(await btn("Stream Helper credit…").count(),0);
+    else {
+      const credit=desk.locator(".lm-file").filter({hasText:"Stream Helper credit"}).locator("input");
+      const changed=JSON.parse(pair[0].buffer);
+      changed.report["Character Game Stats"]["Away Roster 0"]["Offensive Stats"]["At Bats"]++;
+      for (const files of [[pair[0],{...pair[0],name:"copy.json"}],[{...pair[0],buffer:bytes(changed)},pair[1]]]) {
+        await credit.setInputFiles(files);
+        await desk.locator(".lm-error").waitFor();
+        assert.equal(await btn("Write credit file").count(),0);
+      }
+      for (const title of ["Credit file written","This credit file already exists"]) {
+        await credit.setInputFiles(pair);
+        await click("Write credit file");
+        await desk.getByRole("heading",{name:title,exact:true}).waitFor();
+        await click("Close");
+      }
+      const {lineup,statement}=await pg.evaluate(()=>window.credit);
+      assert.deepEqual(lineup,saved.lineup);
+      assert.equal(statement.creditId,saved.result.proof.creditId);
+      assert.equal(statement.report["Loaded from HUD"],1);
+    }
     await click("View lineup");
     await pg.evaluate(()=>window.finalCard=null);
     await click("Save OBS final…");
