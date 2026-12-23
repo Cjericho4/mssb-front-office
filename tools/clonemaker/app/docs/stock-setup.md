@@ -28,7 +28,7 @@ Build the pack first. Use the [verified install](#install-a-verified-matchup) or
 4. Apply the new pack. Put it first. Deactivate every other League pack. Enable **Load Custom Textures**. Close Rio to save the changes. Open Rio again for the check.
 5. Compare the active folder and both complete hashes. Check the names and numbers in both batting orders. Stop on a disagreement. Never reorder identical copies after confirmation. A native row cannot reveal that kind of exchange.
 
-League Desk reads the saved `GameSettings/GYQE01.ini` and `Config/GFX.ini` files. The installer rejects conflicting enabled texture codes in a private profile. It can install before activation. The first-pitch check requires the exact enabled body for a rehearsal and the correct active pack. These checks cannot see the code list after host synchronization or the image on either computer. Keep both players' visual checks.
+League Desk reads `Config/GFX.ini` and the four game files that Rio merges from `GameSettings`. The order is `G.ini`, `GYQ.ini`, `GYQE01.ini` and `GYQE01r0.ini`. A later file takes priority. An old texture code or a graphics override in any of them can stop the check. The message names the file. The installer rejects conflicting enabled texture codes in a private profile. It can install before activation. The first-pitch check requires the exact enabled body for a rehearsal and the correct active pack. These checks cannot see the code list after host synchronization or the image on either computer. Keep both players' visual checks.
 
 ### Official league mode
 
@@ -83,6 +83,7 @@ Before another game, save the last `HudFiles/decoded.hud.json` and its matching 
 
 Rio paths below start at `Source/Core/` in client `2.3.0` (`047575e5`). The references below describe source checks. Verify the installed build on each computer.
 
+- Game files and codes — `Core/ConfigLoaders/GameConfigLoader.cpp` 35–62 and 170–200, `Core/GeckoCodeConfig.cpp` 288–352, `Core/CheatCodes.h`, `Common/IniFile.cpp` 238–316. A selected game mode ignores saved personal codes (`Core/GeckoCode.cpp` 71–110).
 - User folder and paths — `DolphinQt/MenuBar.cpp` 217–218, `UICommon/UICommon.cpp` 283–289, 317–400 and 405–479, `Common/CommonPaths.h` 16–22 and 61–63, `Common/FileUtil.cpp` 841–843 and 866.
 - Packs — `DolphinQt/ToolBar.cpp` 133–143, `DolphinQt/Config/TexturePackManagerDialog.cpp` 347–375, 507–541, 573–634 and 936–950, `Core/Config/GraphicsSettings.cpp` 64, `VideoCommon/HiresTextures.cpp` 101–165.
 - Local start — `DolphinQt/Config/LocalPlayersWidget.cpp` 148–150 and 411–507, `Core/MSB_HUDStateLoader.cpp` 940–1057.

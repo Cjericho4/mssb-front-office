@@ -1,7 +1,7 @@
 //! Inspect the saved Rio profile. NetPlay can replace the local code list at launch.
 use super::install::{directory, metadata};
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{fs, path::Path};
 
 pub(super) const CODE: &str = include_str!("league-player-textures.txt");
 pub(super) const FILE: &str = "League-Player-Textures.txt";
@@ -29,95 +29,186 @@ fn config(root: &Path, folder: &str, file: &str) -> Result<String, String> {
         .map_err(|_| format!("Cannot read {file}. Close Rio and check the selected profile."))
 }
 
-fn lines(text: &str) -> impl Iterator<Item = (&str, &str)> {
-    let mut section = "";
-    text.trim_start_matches('\u{feff}')
-        .lines()
-        .filter_map(move |raw| {
-            let s = raw.trim();
-            if let Some(name) = s.strip_prefix('[').and_then(|v| v.strip_suffix(']')) {
-                section = name.trim();
-                return None;
-            }
-            (!s.is_empty() && !s.starts_with(['#', ';'])).then_some((section, s))
-        })
+/// Rio merges these files for the USA revision 0 disc. Later files take priority.
+const GAME_FILES: [&str; 4] = ["G.ini", "GYQ.ini", "GYQE01.ini", "GYQE01r0.ini"];
+const GRAPHICS_FILE: &str = "GFX.ini";
+
+/// Earlier player codes use the same hook with different texture names.
+const OTHER_CODES: [(&str, &str); 2] = [
+    (
+        "11-line",
+        "ca60dc488a5a1dd8a28e7165bbf8f228acbdcc650f7cce2d11debc5cce3a0bd0",
+    ),
+    (
+        "32-line",
+        "a8aefef5496227bcd1622480be1b5ab6492d8770722fdf8f6e8747538a9bb9da",
+    ),
+];
+
+struct Line {
+    file: &'static str,
+    section: String,
+    text: String,
 }
 
-fn local_code(text: &str) -> Result<bool, String> {
-    let selections = |key: &str| {
-        lines(text)
-            .filter(|(s, _)| s.eq_ignore_ascii_case(key))
-            .filter_map(|(_, l)| l.strip_prefix('$').map(str::trim))
-            .collect::<BTreeSet<_>>()
-    };
-    let enabled = selections("Gecko_Enabled");
-    let disabled = selections("Gecko_Disabled");
-    let mut active = false;
-    let mut entries: Vec<Vec<String>> = Vec::new();
-    for (_, l) in lines(text).filter(|(s, _)| s.eq_ignore_ascii_case("Gecko")) {
-        if let Some(title) = l.strip_prefix('$') {
-            let name = title.split('[').next().unwrap_or_default().trim();
-            active = enabled.contains(name) && !disabled.contains(name);
-            if active {
-                entries.push(Vec::new());
+/// Follow Common::IniFile. Text after a section name is ignored. A semicolon does not start a comment.
+fn ini(file: &'static str, text: &str) -> Vec<Line> {
+    let mut section = None;
+    let mut out = Vec::new();
+    for raw in text.trim_start_matches('\u{feff}').lines() {
+        if let Some(head) = raw.strip_prefix('[') {
+            if let Some((name, _)) = head.split_once(']') {
+                section = Some(name.to_owned());
             }
-        } else if active && !l.starts_with('*') {
-            entries.last_mut().unwrap().push(
-                l.split_whitespace()
-                    .collect::<Vec<_>>()
-                    .join(" ")
-                    .to_ascii_uppercase(),
-            );
+        } else if let Some(name) = section.as_ref().filter(|_| !raw.trim().is_empty()) {
+            out.push(Line {
+                file,
+                section: name.clone(),
+                text: raw.trim().to_owned(),
+            });
         }
     }
-    let mut found = false;
-    for entry in entries {
-        if entry
-            .iter()
-            .any(|s| s.starts_with("C20C0770") || s.starts_with("C2017814"))
-        {
-            if found || !entry.iter().map(String::as_str).eq(CODE.lines()) {
-                return Err("Conflicting or modified texture code in GYQE01.ini. Disable the old or duplicate code in Rio. For a private rehearsal use only the supplied 65 lines.".into());
+    out
+}
+
+fn game_settings(root: &Path) -> Result<Vec<Line>, String> {
+    let mut merged = Vec::new();
+    for file in GAME_FILES {
+        merged.extend(ini(file, &config(root, "GameSettings", file)?));
+    }
+    Ok(merged)
+}
+
+fn section<'a>(all: &'a [Line], name: &'a str) -> impl Iterator<Item = &'a Line> {
+    all.iter()
+        .filter(move |l| l.section.eq_ignore_ascii_case(name) && !l.text.starts_with('#'))
+}
+
+struct Code<'a> {
+    file: &'static str,
+    name: &'a str,
+    enabled: bool,
+    body: Vec<&'a str>,
+}
+
+/// Follow Gecko::ReadLines, then Gecko_Enabled and Gecko_Disabled.
+fn active_codes(all: &[Line]) -> Vec<Code<'_>> {
+    let mut codes: Vec<Code> = Vec::new();
+    for l in section(all, "Gecko") {
+        let text = l.text.as_str();
+        // Rio reads a leading plus sign as an enabled code and skips the next character.
+        let title = text
+            .strip_prefix('$')
+            .or_else(|| text.strip_prefix('+').map(|t| t.get(1..).unwrap_or("")));
+        if let Some(title) = title {
+            codes.push(Code {
+                file: l.file,
+                name: title.split('[').next().unwrap_or_default().trim(),
+                enabled: text.starts_with('+'),
+                body: Vec::new(),
+            });
+        } else if !text.starts_with('*') && !text.contains('=') {
+            if let Some(code) = codes.last_mut() {
+                code.body.push(text);
             }
-            found = true;
         }
+    }
+    for (list, enabled) in [("Gecko_Enabled", true), ("Gecko_Disabled", false)] {
+        for l in section(all, list) {
+            for code in codes
+                .iter_mut()
+                .filter(|c| l.text.strip_prefix('$') == Some(c.name))
+            {
+                code.enabled = enabled;
+            }
+        }
+    }
+    codes.retain(|c| c.enabled && !c.name.is_empty());
+    codes
+}
+
+fn player_hook(line: &str) -> bool {
+    let address = line.split_whitespace().next().unwrap_or_default();
+    let digits = address.trim_start_matches("0x").trim_start_matches("0X");
+    matches!(
+        u32::from_str_radix(digits, 16),
+        Ok(0xC20C_0770 | 0xC201_7814)
+    )
+}
+
+fn local_code(all: &[Line]) -> Result<bool, String> {
+    let mut found = false;
+    for code in active_codes(all) {
+        if !code.body.iter().any(|l| player_hook(l)) {
+            continue;
+        }
+        let body = code.body.join("\n").to_ascii_uppercase() + "\n";
+        let exact = body.lines().eq(CODE.lines());
+        if exact && !found {
+            found = true;
+            continue;
+        }
+        let digest = format!("{:x}", Sha256::digest(&body));
+        let reason = if exact {
+            "The 65-line code is enabled more than once.".to_owned()
+        } else if let Some((name, _)) = OTHER_CODES.iter().find(|(_, d)| *d == digest) {
+            format!("The {name} player code needs a different texture pack.")
+        } else {
+            "The enabled code differs from the supplied 65 lines.".to_owned()
+        };
+        return Err(format!("Conflicting texture code in GameSettings/{}. {reason} Disable the old or duplicate code in Rio. For a private rehearsal use only the supplied 65 lines.",code.file));
     }
     Ok(found)
 }
 
-fn check_graphics(text: &str, name: &str) -> Result<(), String> {
-    let mut load = false;
-    let mut packs = "";
-    for (key, value) in lines(text)
-        .filter(|(s, _)| s.eq_ignore_ascii_case("Settings"))
-        .filter_map(|(_, l)| l.split_once('='))
-    {
-        let val = value.trim().trim_matches('"');
-        if key.trim().eq_ignore_ascii_case("HiresTextures") {
-            load = val.eq_ignore_ascii_case("true") || val == "1";
-        } else if key
-            .trim()
-            .eq_ignore_ascii_case("TexturePacksActiveBaseball")
-        {
-            packs = val;
+/// Game files can replace a value from GFX.ini.
+fn graphics_setting<'a>(all: &'a [Line], key: &str) -> Option<(&'static str, &'a str)> {
+    all.iter()
+        .filter(|l| {
+            if l.file == GRAPHICS_FILE {
+                l.section.eq_ignore_ascii_case("Settings")
+            } else {
+                ["Video_Settings", "Graphics.Settings"].contains(&l.section.as_str())
+            }
+        })
+        .filter_map(|l| Some((l.file, l.text.split_once('=')?)))
+        .filter(|(_, (k, _))| k.trim().eq_ignore_ascii_case(key))
+        .map(|(file, (_, v))| (file, v.trim().trim_matches('"')))
+        .last()
+}
+
+fn check_graphics(all: &[Line], name: &str) -> Result<(), String> {
+    let source = |file: &str| {
+        if file == GRAPHICS_FILE {
+            String::new()
+        } else {
+            format!(" GameSettings/{file} overrides Config/{GRAPHICS_FILE}. Remove that entry.")
         }
+    };
+    let (file, load) = graphics_setting(all, "HiresTextures").unwrap_or((GRAPHICS_FILE, ""));
+    if !(load.eq_ignore_ascii_case("true") || load == "1") {
+        return Err(format!(
+            "Turn on Load Custom Textures in Rio and apply the change.{}",
+            source(file)
+        ));
     }
-    if !load {
-        return Err("Turn on Load Custom Textures in Rio and apply the change.".into());
-    }
+    let (file, packs) =
+        graphics_setting(all, "TexturePacksActiveBaseball").unwrap_or((GRAPHICS_FILE, ""));
     let active: Vec<_> = packs.split('|').filter(|s| !s.is_empty()).collect();
     if active.first() != Some(&name) || active.iter().skip(1).any(|p| p.starts_with("League ")) {
-        return Err(format!("In Rio’s baseball texture manager, put {name} first, deactivate other League packs and apply the change."));
+        return Err(format!("In Rio’s baseball texture manager, put {name} first, deactivate other League packs and apply the change.{}",source(file)));
     }
     Ok(())
 }
 
 pub(super) fn check_code(root: &Path) -> Result<bool, String> {
-    local_code(&config(root, "GameSettings", "GYQE01.ini")?)
+    local_code(&game_settings(root)?)
 }
 
 pub(super) fn graphics(root: &Path, name: &str) -> Result<(), String> {
-    check_graphics(&config(root, "Config", "GFX.ini")?, name)
+    let mut all = ini(GRAPHICS_FILE, &config(root, "Config", GRAPHICS_FILE)?);
+    all.extend(game_settings(root)?);
+    check_graphics(&all, name)
 }
 
 pub(crate) fn preflight(root: &Path, name: &str, rehearsal: bool) -> Result<(), String> {
@@ -140,29 +231,136 @@ mod tests {
     }
     #[test]
     fn check_enabled_bodies_not_labels() {
+        let read = |text: &str| local_code(&ini("GYQE01.ini", text));
         let base=format!("[Gecko]\r\n$Local [League]\r\n*note\r\n{}$Old\nC2017814 0000001F\n[Gecko_Enabled]\n$Local\n",CODE.to_lowercase().replace('\n',"\r\n"));
-        assert!(local_code(&base).unwrap());
-        assert!(!local_code(&format!("{base}[Gecko_Disabled]\n$Local\n")).unwrap());
-        assert!(local_code(&base.replace("00000040", "00000041")).is_err());
-        assert!(local_code(&format!("{base}$Old")).is_err());
-        assert!(local_code(&base.replace("c2017814", "c20c0770")).is_err());
-        assert!(local_code(&format!("{base}[Gecko]\n$Local\n{CODE}")).is_err());
+        assert!(read(&base).unwrap());
+        assert!(!read(&format!("{base}[Gecko_Disabled]\n$Local\n")).unwrap());
+        assert!(read(&base.replace("00000040", "00000041")).is_err());
+        assert!(read(&format!("{base}$Old")).is_err());
+        assert!(read(&base.replace("c2017814", "c20c0770")).is_err());
+        assert!(read(&format!("{base}[Gecko]\n$Local\n{CODE}")).is_err());
     }
+    fn profile() -> (tempfile::TempDir, std::path::PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        for dir in ["Config", "GameSettings"] {
+            fs::create_dir(root.join(dir)).unwrap();
+        }
+        fs::write(
+            root.join("GameSettings/GYQE01.ini"),
+            format!("[Gecko]\n$Desk\n{CODE}[Gecko_Enabled]\n$Desk\n"),
+        )
+        .unwrap();
+        fs::write(
+            root.join("Config/GFX.ini"),
+            "[Settings]\nHiresTextures = True\nTexturePacksActiveBaseball = League abc\n",
+        )
+        .unwrap();
+        (tmp, root)
+    }
+
+    #[test]
+    fn older_code_in_any_merged_game_file_conflicts() {
+        let (_tmp, root) = profile();
+        preflight(&root, "League abc", true).unwrap();
+        let old = "[Gecko]\n$Old\nC2017814 0000001F\n[Gecko_Enabled]\n$Old\n";
+        for file in ["G.ini", "GYQ.ini", "GYQE01r0.ini"] {
+            let path = root.join("GameSettings").join(file);
+            fs::write(&path, old).unwrap();
+            let issue = preflight(&root, "League abc", true).unwrap_err();
+            assert!(
+                issue.contains("Conflicting") && issue.contains(file),
+                "{issue}"
+            );
+            fs::write(&path, old.replace("[Gecko_Enabled]", "[Gecko_Disabled]")).unwrap();
+            preflight(&root, "League abc", true).unwrap();
+            fs::remove_file(&path).unwrap();
+        }
+        // Rio ignores other revisions.
+        fs::write(root.join("GameSettings/GYQE01r1.ini"), old).unwrap();
+        preflight(&root, "League abc", true).unwrap();
+        // A later file can disable a code or define the body for an earlier selection.
+        let later = root.join("GameSettings/GYQE01r0.ini");
+        fs::write(&later, "[Gecko_Disabled]\n$Desk\n").unwrap();
+        assert!(preflight(&root, "League abc", true).is_err());
+        fs::write(&later, format!("[Gecko]\n$Desk\n{CODE}")).unwrap();
+        fs::write(
+            root.join("GameSettings/GYQE01.ini"),
+            "[Gecko_Enabled]\n$Desk\n",
+        )
+        .unwrap();
+        preflight(&root, "League abc", true).unwrap();
+    }
+
+    #[test]
+    fn enabled_titles_and_stray_lines_follow_rio() {
+        let (_tmp, root) = profile();
+        let path = root.join("GameSettings/GYQE01.ini");
+        let base = fs::read_to_string(&path).unwrap();
+        let blocked = |text: String| {
+            fs::write(&path, text).unwrap();
+            assert!(preflight(&root, "League abc", true).is_err());
+        };
+        // A plus sign enables the code without an entry in Gecko_Enabled.
+        blocked(format!(
+            "[Gecko]\n$Unused\n04000000 00000000\n+$Old\nC2017814 0000001F\n{base}"
+        ));
+        // Rio reads a semicolon line as part of the code.
+        blocked(base.replacen("$Desk\n", "$Desk\n; note\n", 1));
+        // Rio does not trim a selected name.
+        blocked(base.replace("[Gecko_Enabled]\n$Desk", "[Gecko_Enabled]\n$ Desk"));
+        fs::write(&path, format!("[Gecko]\n+$Desk [League]\n{CODE}")).unwrap();
+        preflight(&root, "League abc", true).unwrap();
+        fs::write(
+            &path,
+            base.replace("[Gecko_Enabled]", "[Gecko_Enabled] saved"),
+        )
+        .unwrap();
+        preflight(&root, "League abc", true).unwrap();
+    }
+
+    #[test]
+    fn game_files_override_the_graphics_settings() {
+        let (_tmp, root) = profile();
+        for file in ["G.ini", "GYQ.ini", "GYQE01r0.ini"] {
+            let path = root.join("GameSettings").join(file);
+            for section in ["Video_Settings", "Graphics.Settings"] {
+                for value in [
+                    "HiresTextures = False",
+                    "TexturePacksActiveBaseball = League other|League abc",
+                ] {
+                    fs::write(&path, format!("[{section}]\n{value}\n")).unwrap();
+                    let issue = preflight(&root, "League abc", false).unwrap_err();
+                    assert!(issue.contains(file), "{issue}");
+                }
+            }
+            fs::write(&path, "[Settings]\nHiresTextures = False\n").unwrap();
+            preflight(&root, "League abc", false).unwrap();
+            fs::remove_file(&path).unwrap();
+        }
+    }
+
     #[test]
     fn detect_stale_pack_order_and_disabled_loading() {
         let config =
             "[Settings]\nHiresTextures = True\nTexturePacksActiveBaseball = League abc|Ballpark\n";
-        assert!(check_graphics(config, "League abc").is_ok());
+        assert!(check_graphics(&ini(GRAPHICS_FILE, config), "League abc").is_ok());
         for bad in [
             "League other",
             "League abc|League other",
             "Old|League abc",
             "League abc|League abc",
         ] {
-            assert!(
-                check_graphics(&config.replace("League abc|Ballpark", bad), "League abc").is_err()
-            );
+            assert!(check_graphics(
+                &ini(GRAPHICS_FILE, &config.replace("League abc|Ballpark", bad)),
+                "League abc"
+            )
+            .is_err());
         }
-        assert!(check_graphics(&config.replace("True", "False"), "League abc").is_err());
+        assert!(check_graphics(
+            &ini(GRAPHICS_FILE, &config.replace("True", "False")),
+            "League abc"
+        )
+        .is_err());
     }
 }
