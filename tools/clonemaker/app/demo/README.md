@@ -23,6 +23,8 @@ The test checks four viewport widths with networking disabled. It checks trades,
 
 Run `npm run test:cards` separately. Close Stream Helper first. This test needs local port 5260. It runs a simulated scoreboard and checks the local Browser Source with six combinations of duplicate players. It uses synthetic data. It does not run Rio, PRSH or OBS.
 
+Run `npm run test:two-feeds` to check two streams at the same time. Each one has its own simulated Stream Helper, label feed and game on free local ports. The test sends stale reports, freezes a game for 90 seconds, drops the connection and restarts each service. The other stream must not change. It does not run Rio, PRSH or OBS.
+
 Run `npm run test:desk` to check the desktop interface in a temporary Chromium profile. It serves local assets from a test origin and mocks the native dialogs and commands. It exercises CSV import, lineup editing, local storage, restore, duplicate warnings, link and abort, both start methods, transfer, installation requests and OBS start and stop requests. It also produces two synthetic result files for each start method. The check rejects repeated sides and records one result. Use the Rust tests to check actual file operations.
 
 For the optional five-player receiver test, point `MSSB_SAMPLE` to a private folder with the exact practice `Matchup.json`, the scored `five9.season.json` and the generated `away.json` receipt. See `desk.test.mjs` for the fixture requirements. Do not check these files into the repository.

@@ -7,7 +7,8 @@
     "build": "node build.mjs",
     "test": "node test.mjs",
     "test:desk": "node desk.test.mjs",
-    "test:cards": "node cards.test.mjs"
+    "test:cards": "node cards.test.mjs",
+    "test:two-feeds": "node two-feeds.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
