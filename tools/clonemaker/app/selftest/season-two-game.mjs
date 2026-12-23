@@ -10,7 +10,8 @@ import {profileKey,resolveStockArt} from "../ui/season-art.mjs";
 import {startingHud} from "../ui/stock-hud.mjs";
 import {canonicalTestLayer,testLayer} from "./test-layer.mjs";
 
-const [dir,pack,run]=process.argv.slice(2);
+const reverse=process.argv[2]==="--reverse-dks";
+const [dir,pack,run]=process.argv.slice(reverse?3:2);
 if(!dir)throw Error("Supply the historical working folder, optional export and optional recording directory.");
 const read=(...path)=>JSON.parse(readFileSync(join(...path),"utf8"));
 const write=(file,body)=>writeFileSync(join(dir,file),JSON.stringify(body),{mode:0o600,flag:"wx"});
@@ -49,11 +50,12 @@ function numberLayer(number) {
   });
 }
 const profiles=new Map();
+const homePicks=reverse?[382,381]:[381,382];
 const texture="t02_64x64.png";
 for(const side of ["home","away"]){
   const group=lineup[side],home=side==="home";
   const picks=group.players.filter(p=>p.sourceCharId===2);
-  assert.deepEqual(picks.map(p=>lookup.get(p.playerId).id),home?[381,382]:[361,363]);
+  assert.deepEqual(picks.map(p=>lookup.get(p.playerId).id),home?homePicks:[361,363]);
   const shirt=testLayer((x,y)=>{
     const stripe=y%60===6 || y===57;
     if(stripe || y===8 || y===55)return home?[255,210,102,245]:[255,233,201,245];
@@ -116,7 +118,7 @@ if(!pack){
       assert.equal(r.name,"DK "+item.id);
       picks.push([item.id,r.number,r.hits,r.ab,r.hr,r.rbi,r.pitches]);
     }
-    assert.deepEqual(picks.map(row=>row[0]),[361,363,381,382]);
+    assert.deepEqual(picks.map(row=>row[0]),[361,363,...homePicks]);
     assert.equal(totals(done).length,0);
     assert(standings(done).every(t=>!t.wins && !t.losses));
     console.log(picks);

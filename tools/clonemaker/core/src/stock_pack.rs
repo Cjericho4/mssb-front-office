@@ -14,7 +14,7 @@ use xxhash_rust::xxh64::xxh64;
 pub struct Appearance {
     /// Native USA character ID.
     pub character: usize,
-    /// 0x10 + 9 * team + batting slot.
+    /// 0x10 + 9 * controller team + batting slot. Independent of the pixel encoding.
     pub tag: u8,
     /// Team PNGs keyed by the near template basename.
     pub kit: BTreeMap<String, Vec<u8>>,
@@ -62,12 +62,72 @@ pub fn body(disc: &Disc, dol: &Dol, character: usize) -> Result<Gpc> {
     Gpc::new(disc.effective_body(dol, character)?)
 }
 
+const ROW_MARKS: [u32; 18] = [
+    0x0000_0040,
+    0x0000_0041,
+    0x0000_0061,
+    0x0001_0000,
+    0x0001_0001,
+    0x0001_0041,
+    0x0001_0061,
+    0x0020_0021,
+    0x0021_0001,
+    0x0021_0021,
+    0x0021_0060,
+    0x0040_0021,
+    0x0040_0061,
+    0x0041_0021,
+    0x0041_0060,
+    0x0060_0001,
+    0x0060_0061,
+    0x0061_0021,
+];
+
+#[derive(Clone, Copy)]
+enum Mark {
+    Byte(u8),
+    LowBits(usize),
+}
+
+impl Mark {
+    fn apply(self, pixels: &mut [u8], fmt: u8) -> Result<()> {
+        let tile = pixels
+            .get_mut(..32)
+            .ok_or_else(|| Error::new("Truncated tagged texture".into()))?;
+        match self {
+            Mark::Byte(value) => tile[7] = value,
+            // Rio samples the first eight bytes before full replacement lookup.
+            Mark::LowBits(row) if fmt == 14 => {
+                let word = u32::from_be_bytes(tile[..4].try_into().unwrap());
+                let red = if word >> 16 > word & 0xffff {
+                    0x0800_0000
+                } else {
+                    0x0000_0800
+                };
+                let marked = (word & !0x0861_0861) | red | ROW_MARKS[row];
+                tile[..4].copy_from_slice(&marked.to_be_bytes());
+            }
+            Mark::LowBits(row) if fmt == 8 => {
+                for (i, byte) in tile[..8].iter_mut().enumerate() {
+                    *byte = (*byte & !1) | (((row as u8 + 0x10) >> (7 - i)) & 1);
+                }
+            }
+            Mark::LowBits(_) => {
+                return Err(Error::new("Unsupported low-bit texture format".into()));
+            }
+        }
+        Ok(())
+    }
+}
+
 fn name(g: &Gpc, t: &Texture, tag: u8) -> Result<String> {
+    marked_name(g, t, Mark::Byte(tag))
+}
+
+fn marked_name(g: &Gpc, t: &Texture, mark: Mark) -> Result<String> {
     let mut data = t.bytes(&g.data)?;
     let (pixels, palette) = data.split_at_mut(t.size);
-    *pixels
-        .get_mut(7)
-        .ok_or_else(|| Error::new("Truncated tagged texture".into()))? = tag;
+    mark.apply(pixels, t.fmt)?;
     let palette_name = match (t.fmt, t.colours) {
         (14, 0) if t.w.is_multiple_of(8) && t.h.is_multiple_of(8) => String::new(),
         (8, 16) | (9, 256) => {
@@ -328,7 +388,89 @@ pub fn build(disc: &Disc, dol: &Dol, players: &[Appearance]) -> Result<Pack> {
     build_range(disc, dol, players, 0x10)
 }
 
+/// Build for VicklessFalcon's C20C0770 hook. Supply all 18 active rows.
+/// Appearance tags identify controller-team and batting row even if input order varies.
+/// They remain local record keys. The hook instead adds an occurrence offset to each
+/// texture's original byte. Validate the whole pack before writing any files.
+pub fn build_duplicate_textures(disc: &Disc, dol: &Dol, players: &[Appearance]) -> Result<Pack> {
+    let offsets = occurrence_offsets(players)?;
+    build_marked(disc, dol, players, 0x10, Scheme::Occurrence(&offsets))
+}
+
+/// Build for the experimental low-bit hook. Resolve all 18 active rows first.
+pub fn build_low_bits(disc: &Disc, dol: &Dol, players: &[Appearance]) -> Result<Pack> {
+    if players.len() != 18 {
+        return Err(Error::new(
+            "Low-bit textures require all 18 roster rows".into(),
+        ));
+    }
+    build_marked(disc, dol, players, 0x10, Scheme::LowBits)
+}
+
+#[derive(Clone, Copy)]
+enum Scheme<'a> {
+    Slot,
+    Occurrence(&'a [u8; 18]),
+    LowBits,
+}
+
+fn occurrence_offsets(players: &[Appearance]) -> Result<[u8; 18]> {
+    let mut rows = [None; 18];
+    for player in players {
+        let Some(row) = player
+            .tag
+            .checked_sub(0x10)
+            .and_then(|i| rows.get_mut(i as usize))
+        else {
+            return Err(Error::new("Expected a row tag from 0x10 to 0x21".into()));
+        };
+        if row.replace(player.character).is_some() {
+            return Err(Error::new(format!("Repeated roster tag {:#x}", player.tag)));
+        }
+    }
+    let mut offsets = [0; 18];
+    for (i, slot) in rows.iter().enumerate() {
+        if slot.is_none() {
+            return Err(Error::new(
+                "Duplicate textures require all 18 roster rows".into(),
+            ));
+        }
+        let start = i / 9 * 9;
+        let prior = rows[start..i].iter().filter(|c| *c == slot).count();
+        if prior != 0 || rows[..start].contains(slot) {
+            offsets[i] = (start + prior) as u8;
+        }
+    }
+    Ok(offsets)
+}
+
+fn occurrence_byte(model: &Gpc, t: &Texture, delta: u8) -> Result<u8> {
+    // Each descriptor performs a store, including aliases of the same pixel buffer.
+    let count = model
+        .textures
+        .iter()
+        .filter(|other| other.data == t.data)
+        .count();
+    let original = model
+        .data
+        .get(t.data..)
+        .and_then(|p| p.get(7))
+        .ok_or_else(|| Error::new("Truncated duplicate texture".into()))?;
+    Ok(original.wrapping_add(delta.wrapping_mul(count as u8)))
+}
+
 fn build_range(disc: &Disc, dol: &Dol, players: &[Appearance], base: u8) -> Result<Pack> {
+    build_marked(disc, dol, players, base, Scheme::Slot)
+}
+
+fn build_marked(
+    disc: &Disc,
+    dol: &Dol,
+    players: &[Appearance],
+    base: u8,
+    scheme: Scheme<'_>,
+) -> Result<Pack> {
+    let mut owners = BTreeMap::new();
     let mut pack = Pack::default();
     let mut tags = BTreeSet::new();
     for p in players {
@@ -340,6 +482,18 @@ fn build_range(disc: &Disc, dol: &Dol, players: &[Appearance], base: u8) -> Resu
         }
         let near = body(disc, dol, character)?;
         let far = Gpc::new(disc.load_subfile(dol, character * 19 + 1)?)?;
+        if matches!(scheme, Scheme::LowBits) {
+            for g in [&near, &far] {
+                if g.texture != 32
+                    || !(1..=35).contains(&g.textures.len())
+                    || g.textures.iter().any(|t| t.data < 64 || t.data % 32 != 0)
+                {
+                    return Err(Error::new(format!(
+                        "Unexpected model layout for character {character}"
+                    )));
+                }
+            }
+        }
         let mut selected = BTreeMap::new();
         for key in p
             .kit
@@ -383,7 +537,14 @@ fn build_range(disc: &Disc, dol: &Dol, players: &[Appearance], base: u8) -> Resu
         let mut look = xxhash_rust::xxh64::Xxh64::new(0);
         for (model, edits) in [(&near, &selected), (&far, &distant)] {
             for t in &model.textures {
-                let key = name(model, t, tag)?;
+                let row = (tag - base) as usize;
+                let key = match scheme {
+                    Scheme::Slot => name(model, t, tag)?,
+                    Scheme::Occurrence(deltas) => {
+                        name(model, t, occurrence_byte(model, t, deltas[row])?)?
+                    }
+                    Scheme::LowBits => marked_name(model, t, Mark::LowBits(row))?,
+                };
                 let (png, digest) = if let Some(&index) = edits.get(&t.index) {
                     resolve(p, &near.textures[index], model, t)?
                 } else {
@@ -393,7 +554,24 @@ fn build_range(disc: &Disc, dol: &Dol, players: &[Appearance], base: u8) -> Resu
                         visible_digest(t.w, rgba),
                     )
                 };
-                insert(&mut pack, key, &png)?;
+                if !matches!(scheme, Scheme::Slot) {
+                    let owner = (character, tag, t.index);
+                    let first = *owners.entry(key.clone()).or_insert(owner);
+                    let describe = |(id, row, tex): (usize, u8, usize)| {
+                        format!(
+                            "{} on P{} row {} texture {}",
+                            crate::constants::CHAR_NAMES[id],
+                            (row - base) / 9 + 1,
+                            (row - base) % 9,
+                            tex
+                        )
+                    };
+                    insert(&mut pack, key, &png).map_err(|e| {
+                        Error::new(format!("{e} ({} and {})", describe(first), describe(owner)))
+                    })?;
+                } else {
+                    insert(&mut pack, key, &png)?;
+                }
                 look.update(&digest.to_be_bytes());
             }
         }
@@ -507,6 +685,278 @@ mod tests {
             assert!(c.fallback_near > 0 && c.fallback_far > 0);
         }
     }
+    #[test]
+    fn low_bits_preserve_cmpr_order_and_repeated_writes() {
+        let mut keys = BTreeSet::new();
+        for (row, bits) in ROW_MARKS.into_iter().enumerate() {
+            assert!(keys.insert(bits));
+            assert_eq!(bits & !0x0061_0061, 0);
+            for (a, b) in [
+                (0u16, 0u16),
+                (1, 0),
+                (0xc17, 0xc16),
+                (0, 1),
+                (0xffff, 0xffff),
+            ] {
+                let mut tile = [a.to_be_bytes(), b.to_be_bytes(), [0; 2], [0; 2]]
+                    .concat()
+                    .repeat(4);
+                let mark = Mark::LowBits(row);
+                mark.apply(&mut tile, 14).unwrap();
+                for block in tile.chunks_exact(8) {
+                    assert_eq!(block[..2] > block[2..4], a > b);
+                }
+                let once = tile.clone();
+                mark.apply(&mut tile, 14).unwrap();
+                assert_eq!(tile, once);
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "requires the private US ISO"]
+    fn low_bits_retail_audit() {
+        let disc = Disc::iso(std::env::var("USA_ISO").unwrap()).unwrap();
+        let dol = Dol::new(disc.system("main.dol").unwrap()).unwrap();
+        fn first_sample(bytes: &[u8]) -> (u32, u32) {
+            // ARM CRC32 and x86 CRC32C. All later samples are identical for one source.
+            let fold = |poly: u32| {
+                let mut crc = 0u32;
+                for &byte in &bytes[..8] {
+                    crc ^= u32::from(byte);
+                    for _ in 0..8 {
+                        crc = (crc >> 1) ^ if crc & 1 == 1 { poly } else { 0 };
+                    }
+                }
+                crc
+            };
+            (fold(0xedb8_8320), fold(0x82f6_3b78))
+        }
+        let mut originals = BTreeSet::new();
+        let mut owner = BTreeMap::new();
+        let mut counts = [0; 2];
+        let mut worst = [[0u8; 2]; 3];
+        let mut alpha = [BTreeSet::new(), BTreeSet::new(), BTreeSet::new()];
+        for c in 0..crate::constants::CHAR_NAMES.len() {
+            let near = body(&disc, &dol, c).unwrap();
+            let far = Gpc::new(disc.load_subfile(&dol, c * 19 + 1).unwrap()).unwrap();
+            for model in [&near, &far] {
+                assert_eq!(&model.data[..4], &[0, 0, 0, 32]);
+                assert!((1..=35).contains(&model.textures.len()));
+                for t in &model.textures {
+                    assert_eq!(t.data % 32, 0);
+                    assert!(t.data >= 64 && t.size >= 32);
+                    let indexed = usize::from(t.fmt == 8);
+                    counts[indexed] += 1;
+                    let orig = model.data[t.data + 7];
+                    let stock = name(model, t, orig).unwrap();
+                    originals.insert(stock.clone());
+                    let mut tile = t.clone();
+                    tile.w = 8;
+                    tile.h = 8;
+                    tile.size = 32;
+                    let pristine = clean_pixels(model, &tile).unwrap();
+                    let mut sample = Gpc::new(model.data.clone()).unwrap();
+                    let tag_region = t.data..t.data + 32;
+                    let mut prefixes = BTreeSet::new();
+                    assert!(prefixes.insert(model.data[t.data..t.data + 8].to_vec()));
+                    let (arm, x86) = first_sample(&model.data[tag_region.clone()]);
+                    let mut arm_samples = BTreeSet::from([arm]);
+                    let mut x86_samples = BTreeSet::from([x86]);
+                    for row in 0..18 {
+                        let candidate = Mark::LowBits(row);
+                        let filename = marked_name(model, t, candidate).unwrap();
+                        let expected = (stock.clone(), row);
+                        if let Some(previous) = owner.insert(filename, expected.clone()) {
+                            assert_eq!(previous, expected);
+                        }
+                        let schemes = [
+                            Mark::Byte(occurrence_byte(model, t, row as u8).unwrap()),
+                            Mark::Byte(0x10 + row as u8),
+                            candidate,
+                        ];
+                        for (scheme, mark) in schemes.into_iter().enumerate() {
+                            let buf = &mut sample.data[tag_region.clone()];
+                            buf.copy_from_slice(&model.data[tag_region.clone()]);
+                            mark.apply(buf, t.fmt).unwrap();
+                            if scheme == 2 {
+                                assert!(prefixes.insert(buf[..8].to_vec()), "{stock} row {row}");
+                                let (arm, x86) = first_sample(buf);
+                                assert!(arm_samples.insert(arm), "ARM cache {stock} row {row}");
+                                assert!(x86_samples.insert(x86), "x86 cache {stock} row {row}");
+                                assert_eq!(buf[8..], model.data[t.data + 8..t.data + 32]);
+                                let first = buf.to_vec();
+                                mark.apply(buf, t.fmt).unwrap();
+                                assert_eq!(buf, first);
+                            }
+                            let pixels = clean_pixels(&sample, &tile).unwrap();
+                            for (j, (&before, after)) in pristine.iter().zip(pixels).enumerate() {
+                                if j % 4 == 3 {
+                                    if before != after {
+                                        alpha[scheme].insert(stock.clone());
+                                    }
+                                } else {
+                                    worst[scheme][indexed] =
+                                        worst[scheme][indexed].max(before.abs_diff(after));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(counts, [1578, 12]);
+        assert_eq!(owner.len(), originals.len() * 18);
+        assert!(originals.iter().all(|key| !owner.contains_key(key)));
+        eprintln!(
+            "stock={} output={} max_rgb={worst:?} alpha={:?}",
+            originals.len(),
+            owner.len(),
+            alpha.each_ref().map(BTreeSet::len)
+        );
+        assert!(alpha[2].is_empty());
+        assert!(worst[2][0] <= 12 && worst[2][1] <= 17);
+    }
+
+    fn duplicate_game() -> Vec<Appearance> {
+        [2, 3, 39, 2, 2, 1, 40, 5, 6, 0, 4, 5, 2, 7, 8, 2, 9, 10]
+            .into_iter()
+            .enumerate()
+            .map(|(i, character)| Appearance {
+                tag: 0x10 + i as u8,
+                character,
+                ..Default::default()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn duplicate_offsets_follow_controller_and_row() {
+        let mut game = duplicate_game();
+        let expected = [0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 9, 9, 0, 0, 10, 0, 0];
+        assert_eq!(occurrence_offsets(&game).unwrap(), expected);
+        game.reverse();
+        assert_eq!(occurrence_offsets(&game).unwrap(), expected);
+        game.reverse();
+        game[9].character = 11;
+        game[11].character = 11;
+        let second_only = occurrence_offsets(&game).unwrap();
+        assert_eq!((second_only[9], second_only[11]), (0, 10));
+        game[0].character = 7;
+        let traded = occurrence_offsets(&game).unwrap();
+        assert_eq!((traded[3], traded[4], traded[13]), (0, 1, 9));
+        for p in &mut game {
+            p.character = 2;
+        }
+        assert_eq!(
+            occurrence_offsets(&game).unwrap(),
+            std::array::from_fn(|i| i as u8)
+        );
+    }
+
+    #[test]
+    fn duplicate_offsets_require_a_bijection() {
+        let mut game = duplicate_game();
+        assert!(occurrence_offsets(&game[1..]).is_err());
+        for invalid in [0x0f, 0x11, 0x22] {
+            game[0].tag = invalid;
+            assert!(occurrence_offsets(&game).is_err());
+        }
+    }
+
+    #[test]
+    fn duplicate_offsets_add_once_per_descriptor_and_wrap() {
+        let mut model = fixture(14, 0);
+        model.data[67] = 255;
+        let tex = model.textures[0].clone();
+        assert_eq!(occurrence_byte(&model, &tex, 0).unwrap(), 255);
+        assert_eq!(occurrence_byte(&model, &tex, 1).unwrap(), 0);
+        model.textures.push(tex.clone());
+        assert_eq!(occurrence_byte(&model, &tex, 2).unwrap(), 3);
+        assert_eq!(model.data[67], 255);
+    }
+
+    #[test]
+    #[ignore = "requires a private US ISO and Christmas source images"]
+    fn duplicate_christmas() {
+        let d = Disc::iso(std::env::var("USA_ISO").unwrap()).unwrap();
+        let dol = Dol::new(d.system("main.dol").unwrap()).unwrap();
+        let root = std::path::PathBuf::from(std::env::var("XMAS_KIT").unwrap()).join("art");
+        let mut game = duplicate_game();
+        for (i, player) in [(0, "1_dk_a"), (3, "3_dk_b"), (4, "5_dk_c")] {
+            game[i].individual = pngs(&root.join(player));
+        }
+        let pack = build_duplicate_textures(&d, &dol, &game).unwrap();
+        assert_eq!(pack.coverage.len(), 18);
+        for hash in [
+            "a846845dd75cd952",
+            "2f66c0c0c6cc30a7",
+            "9516e2e29d3352de",
+            "d072241caa074b8b",
+            "ba7d4b926e0bb7af",
+        ] {
+            assert!(
+                pack.files
+                    .contains_key(&format!("tex1_128x128_{hash}_14.png"))
+            );
+        }
+        game[1].individual = pngs(&root.join("2_diddy"));
+        game[2].individual = pngs(&root.join("4_dixie"));
+        let err = build_duplicate_textures(&d, &dol, &game)
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(err.contains("fdc3869c86b88a89"), "{err}");
+        game[1].individual.clear();
+        game[2].individual.clear();
+        game[5].individual = pngs(&root.join("6_luigi"));
+        let err = build_duplicate_textures(&d, &dol, &game)
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(err.contains("999cce2b9c694d82"), "{err}");
+        for (i, player) in [
+            (1, "2_diddy"),
+            (2, "4_dixie"),
+            (6, "7_goomba"),
+            (7, "8_daisy"),
+            (8, "9_yoshi"),
+        ] {
+            game[i].individual = pngs(&root.join(player));
+        }
+        let legacy = build(&d, &dol, &game).unwrap();
+        let candidate = build_low_bits(&d, &dol, &game).unwrap();
+        for pack in [&legacy, &candidate] {
+            assert_eq!(pack.coverage.len(), 18);
+            assert_eq!(
+                pack.coverage.iter().map(|c| c.near + c.far).sum::<usize>(),
+                70
+            );
+        }
+        assert!(build_low_bits(&d, &dol, &game[..17]).is_err());
+        let model = body(&d, &dol, 2).unwrap();
+        let key = |i| marked_name(&model, &model.textures[8], Mark::LowBits(i)).unwrap();
+        let order = [4, 3, 0, 1, 2, 5, 6, 7, 8];
+        for (new_row, old_row) in order.into_iter().enumerate() {
+            game[old_row].tag = 0x10 + new_row as u8;
+        }
+        let away = build_low_bits(&d, &dol, &game).unwrap();
+        for (new_row, old_row) in [4, 3, 0].into_iter().enumerate() {
+            assert_eq!(away.files[&key(new_row)], candidate.files[&key(old_row)]);
+        }
+        for (i, p) in game.iter_mut().enumerate() {
+            p.tag = 0x10 + i as u8;
+        }
+        let mut moved = std::mem::take(&mut game[3].individual);
+        std::mem::swap(&mut moved, &mut game[4].individual);
+        game[3].individual = moved;
+        let swap = build_low_bits(&d, &dol, &game).unwrap();
+        assert_ne!(candidate.files[&key(3)], candidate.files[&key(4)]);
+        assert_eq!(candidate.files[&key(3)], swap.files[&key(4)]);
+        assert_eq!(candidate.files[&key(4)], swap.files[&key(3)]);
+        assert_eq!(candidate.files[&key(0)], swap.files[&key(0)]);
+    }
+
     fn fixture(fmt: u8, colours: usize) -> Gpc {
         let mut data = vec![0; 128 + 2 * colours];
         data[0..4].copy_from_slice(&16u32.to_be_bytes());

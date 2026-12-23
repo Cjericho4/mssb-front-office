@@ -510,6 +510,11 @@ pub(crate) async fn watch_rio_start(
             hud_sha256.as_deref(),
         )?;
         let verified = verify_installed(&armed.root, &lineup, reference, &pack_sha256)?;
+        crate::tournament::stock::hook::preflight(
+            &armed.root,
+            &format!("League {}", &pack_sha256[..16]),
+            lineup["rehearsal"] == true,
+        )?;
         if serial.load(Ordering::Acquire) != ticket {
             return Ok(None);
         }

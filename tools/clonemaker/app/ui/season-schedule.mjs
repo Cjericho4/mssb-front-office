@@ -78,6 +78,35 @@ function reviewArt({tag,group},lineup,art) {
   return area;
 }
 
+function textureSetup({tag,button},lineup,result) {
+  const info=tag("details");
+  info.append(tag("summary","League textures · 65 lines · "+(lineup.rehearsal ? "Private test" : "Mode owner approval required")));
+  info.append(tag("p","Pack verification includes the texture code. Set this pack first in Rio’s baseball texture manager. Disable previous League packs. Enable Load Custom Textures and apply the changes."),
+    tag("small","Texture code SHA-256"),tag("code",result.hookSha256));
+  if (lineup.rehearsal && result.rehearsalCode) {
+    const box=tag("textarea");
+    box.readOnly=true;
+    box.rows=5;
+    box.cols=22;
+    box.setAttribute("aria-label","Private texture code");
+    box.value=result.rehearsalCode;
+    const status=tag("span");
+    status.setAttribute("role","status");
+    info.append(tag("p","For No Game Mode only. Add one code in Rio’s Gecko Codes list for Mario Superstar Baseball. Paste all 65 lines. Disable earlier texture codes and enable this one. Close Rio to save the settings."),
+      box,button("Copy 65 lines",async()=>{
+        try {
+          await navigator.clipboard.writeText(box.value);
+          status.textContent=" Copied.";
+        } catch {
+          box.focus();
+          box.select();
+          status.textContent=" Selected. Use your system’s Copy command.";
+        }
+      }),status);
+  } else info.append(tag("p","Confirm the exact code with the mode owner. Never add personal codes to an official mode."));
+  return info;
+}
+
 function showBuild(ctx,l,result,designs) {
   const {panel,form,tag,group,button,table}=ctx;
   const rows=sides.flatMap(s=>l[s].players.map((p,i)=>[l[s].abbreviation+" "+(i+1),
@@ -85,8 +114,8 @@ function showBuild(ctx,l,result,designs) {
   const cells=result.coverage.map((c,i)=>[...rows[i],c.near,c.far,c.fallback_near+c.fallback_far]);
   form.replaceChildren(tag("h3",result.packName+" · "+result.files+" PNGs"),tag("p",result.folder),
     tag("b",result.duplicateLooks===false ? "Check every player before sharing." : "Review only. Resolve identical looks before installing or sharing."),
-    hashes(ctx,result),tag("p","Compare both full hashes with the other streamer. Share only Matchup.json or original designs that you have permission to distribute. Keep disc textures private."),
-    tag("p",result.installation || "Close Rio and follow README.txt in the new folder. Both streamers need the same approved slot tag code, their own active pack, and their own Stream Helper. Keep previous HUD files backed up."),
+    hashes(ctx,result),textureSetup(ctx,l,result),tag("p","Compare both full hashes with the other streamer. Share only Matchup.json or original designs that you have permission to distribute. Keep disc textures private."),
+    tag("p",result.installation || "Close Rio and follow README.txt in the new folder. Each streamer needs the same texture code, an active pack and Stream Helper. Keep previous HUD files backed up."),
     group("sd-warn",...result.warnings.map(w=>tag("p",w))),
     ...(designs ? [reviewArt(ctx,l,designs)] : []),
     table(["Slot","Player","Near","Far","Originals"],cells),button("Close report",()=>form.replaceChildren()));

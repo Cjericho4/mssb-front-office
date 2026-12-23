@@ -30,7 +30,9 @@ await pg.route("**/*",async r=>{
   if(p.endsWith("index.html"))return r.fulfill({body:body.toString().replace(/<script type="module" src="(app.js|rio-teams.mjs)"><\/script>/g,""),contentType:"text/html"});
   return r.fulfill({path:p,contentType:p.endsWith(".mjs") ? "text/javascript" : undefined});
 });
-await pg.addInitScript(({chars,logos,positions})=>{
+const textureCode=await fs.readFile("src/tournament/stock/league-player-textures.txt","utf8");
+await pg.addInitScript(({chars,logos,positions,textureCode})=>{
+  Object.defineProperty(navigator,"clipboard",{value:{writeText:async value=>{window.copied=value;}}});
   window.__TAURI__={core:{Channel:class {},invoke:async (op,arg)=>{
     if (op==="sources")return chars.map((name,id)=>({name,id}));
     if (op==="stat_schema")return [];
@@ -39,7 +41,7 @@ await pg.addInitScript(({chars,logos,positions})=>{
     if (op==="build_stock_matchup" || op==="install_stock_matchup") {
       if (op==="install_stock_matchup") window.installed=arg.input;
       window.built=arg.input;
-      return {folder:"test",packName:"Test",files:268,duplicateLooks:!!window.duplicate,packSha256:"b".repeat(64),
+      return {folder:"test",packName:"Test",files:268,hookSha256:"d".repeat(64),rehearsalCode:arg.input.lineup.rehearsal?textureCode:null,duplicateLooks:!!window.duplicate,packSha256:"b".repeat(64),
         ...(arg.input.lineup.startMethod==="menu" ? {lineupSha256:"c".repeat(64)} : {hudSha256:"a".repeat(64)}),warnings:[],coverage:Array.from({length:18},()=>({near:1,far:1,fallback_near:0,fallback_far:0}))};
     }
     if (op==="save_stream_book") {window.exportedBook=arg.input;return "Practice.prsh-book.zip";}
@@ -68,7 +70,7 @@ await pg.addInitScript(({chars,logos,positions})=>{
     if (op==="stop_league_feed") {window.obs=null;return;}
     return null;
   }}};
-},{chars:stockCharacters,logos:stockLogos,positions});
+},{chars:stockCharacters,logos:stockLogos,positions,textureCode});
 const desk=pg.locator(".league-manager");
 const btn=(name,container=desk)=>container.getByRole("button",{name,exact:true}).first();
 async function click(name,container) {
@@ -110,6 +112,10 @@ try {
   await click("Confirm lineup");
   await click("Build pack…");
   const build=await pg.evaluate(()=>window.built);
+  await pg.getByText("League textures · 65 lines · Private test",{exact:true}).click();
+  assert.equal(await pg.getByLabel("Private texture code").inputValue(),textureCode);
+  await click("Copy 65 lines");
+  assert.equal(await pg.evaluate(()=>window.copied),textureCode);
   assert.equal(build.lineup.away.players[0].playerId,playerId);
   assert.equal(build.hud["Away Roster 0"]["Fielding Position"],6);
   assert.equal(build.hud["Away Roster 0"].CharID,2);

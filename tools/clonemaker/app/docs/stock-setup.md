@@ -2,7 +2,7 @@
 
 Use the same confirmed matchup on both computers. Keep each texture pack and all disc-derived art local. Use the Rio controls. No separate installer or profile editor is necessary.
 
-**Stop before play** if the mode owner has not approved the slot tags for this match. A texture pack alone cannot give repeated characters separate looks. Stop a Fast Reset export if the lineup requires Superstar bonuses. See [Check a stock Rio result](stock-report-contract.md).
+**Stop before an official game** until the mode owner approves the slot tags. A texture pack alone cannot give repeated characters separate looks. Stop a Fast Reset export if the lineup requires Superstar bonuses. See [Check a stock Rio result](stock-report-contract.md).
 
 ## Find the active folder
 
@@ -13,6 +13,29 @@ In Rio, select **File → Open User Folder**. Use that folder even if it differs
 | Windows | `%APPDATA%\Project Rio` or an existing `Documents\Project Rio` |
 | macOS | `~/Library/Application Support/Project Rio` |
 | Linux | `$XDG_DATA_HOME/project-rio` or `~/.local/share/project-rio`. Rio uses an existing `~/.project-rio` first. |
+
+## Configure the texture code
+
+Use the same League Desk build for both participants. Export a new matchup after an upgrade. A saved season can keep its player IDs and completed results. An old pack needs a new confirmation and export. Keep an earlier completed game with its original files.
+
+### Private rehearsal
+
+Build the pack first. Use the [verified install](#install-a-verified-matchup) or the [manual install](#install-a-local-export-manually). Then configure Rio.
+
+1. Select **No Game Mode**. Use a private Rio profile. Do not submit a result.
+2. Open **League textures · 65 lines · Private test** after the build. Select **Copy 65 lines**. If the app selects the text, use the system Copy command. A private folder export also contains `League-Player-Textures.txt`.
+3. In the baseball game's properties, open **Gecko Codes**. Add one code. Give it a name. Paste all 65 lines in its body. The first line is `C2017814 00000040`. Enable the new entry. Disable previous texture codes, including the `C20C0770` version. Do this once per private profile.
+4. Apply the new pack. Put it first. Deactivate every other League pack. Enable **Load Custom Textures**. Close Rio to save the changes. Open Rio again for the check.
+5. Compare the active folder and both complete hashes. Check the names and numbers in both batting orders. Stop on a disagreement. Never reorder identical copies after confirmation. A native row cannot reveal that kind of exchange.
+
+League Desk reads the saved `GameSettings/GYQE01.ini` and `Config/GFX.ini` files. The installer rejects conflicting enabled texture codes in a private profile. It can install before activation. The first-pitch check requires the exact enabled body for a rehearsal and the correct active pack. These checks cannot see the code list after host synchronization or the image on either computer. Keep both players' visual checks.
+
+### Official league mode
+
+Do not paste personal codes into an official mode. Give the mode owner the exact code and the [review notes](league-review.md). Require confirmation of the mode ID, code revision and private test procedure. A tagged human game can publish activity before the final out. The app checks the local pack. It cannot certify the mode's code. Stop if the owner cannot confirm the mode.
+
+A starred player needs the native menu path. Select the player with **Y**. Check the individual bonuses. Stop if the mode cannot set a legal lineup. See the [Superstar review](stock-star-review.md).
+
 
 ## Install a verified matchup
 
@@ -58,7 +81,7 @@ Before another game, save the last `HudFiles/decoded.hud.json` and its matching 
 
 ## Source checks
 
-Rio paths below start at `Source/Core/` in client `2.3.0` (`047575e5`). These are source checks. No two-computer setup was verified.
+Rio paths below start at `Source/Core/` in client `2.3.0` (`047575e5`). The references below describe source checks. Verify the installed build on each computer.
 
 - User folder and paths — `DolphinQt/MenuBar.cpp` 217–218, `UICommon/UICommon.cpp` 283–289, 317–400 and 405–479, `Common/CommonPaths.h` 16–22 and 61–63, `Common/FileUtil.cpp` 841–843 and 866.
 - Packs — `DolphinQt/ToolBar.cpp` 133–143, `DolphinQt/Config/TexturePackManagerDialog.cpp` 347–375, 507–541, 573–634 and 936–950, `Core/Config/GraphicsSettings.cpp` 64, `VideoCommon/HiresTextures.cpp` 101–165.

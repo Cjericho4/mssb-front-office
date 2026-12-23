@@ -42,7 +42,7 @@ pub(super) fn publish_menu(
     Ok(format!("{action} {name}. The existing HUD is unchanged. Disable conflicting packs and apply {name} in Rio’s Texture Pack Manager. {}",super::MENU_GUIDE))
 }
 
-fn metadata(path: &Path) -> Result<Option<fs::Metadata>, String> {
+pub(super) fn metadata(path: &Path) -> Result<Option<fs::Metadata>, String> {
     let m = match fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
@@ -64,7 +64,7 @@ fn metadata(path: &Path) -> Result<Option<fs::Metadata>, String> {
     Ok(Some(m))
 }
 
-fn directory(path: &Path) -> Result<(), String> {
+pub(super) fn directory(path: &Path) -> Result<(), String> {
     if !metadata(path)?.is_some_and(|m| m.is_dir()) {
         return Err(format!(
             "Choose the Project Rio user folder. Missing directory {}.",

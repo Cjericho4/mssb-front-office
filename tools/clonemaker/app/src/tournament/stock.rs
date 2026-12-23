@@ -1,4 +1,5 @@
 //! Local-only Project Rio 2.3.0 matchup export and installation.
+pub(crate) mod hook;
 mod install;
 #[cfg(test)]
 mod matrix;
@@ -46,6 +47,9 @@ pub(crate) struct Summary {
     pub(crate) folder: PathBuf,
     pub(crate) pack_name: String,
     pub(crate) pack_sha256: String,
+    pub(crate) hook_sha256: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) rehearsal_code: Option<&'static str>,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub(crate) hud_sha256: String,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -325,6 +329,7 @@ pub(crate) fn fingerprint(
         hash.update(data);
     };
     field(b"mssb-stock-matchup-v1");
+    field(hook::CODE.as_bytes());
     field(encode_rio_matchup(lineup.clone())?.as_bytes());
     field(hud.as_bytes());
     for (key, data) in files {
@@ -418,7 +423,7 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
     }
     let disc = Disc::iso(base).map_err(message)?;
     let dol = Dol::new(disc.system("main.dol").map_err(message)?).map_err(message)?;
-    let pack = stock_pack::build(&disc, &dol, &players).map_err(message)?;
+    let pack = stock_pack::build_low_bits(&disc, &dol, &players).map_err(message)?;
     let current = fs::symlink_metadata(base).map_err(message)?;
     if !current.is_file()
         || initial.len() != current.len()
@@ -433,12 +438,25 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
         .is_some_and(|expected| expected != pack_sha256)
     {
         return Err(
-            "This build differs from the agreed matchup. Check lineup, game settings and artwork."
+            "This build differs from the agreed matchup. Check the lineup and artwork. Re-export older matchups with the 65-line version on both computers."
                 .into(),
         );
     }
     let pack_name = format!("League {}", &pack_sha256[..16]);
     let mut warnings = Vec::new();
+    let profile = match &destination {
+        Destination::Profile(p) => Some(p.root),
+        Destination::Menu(dir) => Some(*dir),
+        Destination::Export(_) => None,
+    };
+    if let Some(root) = profile {
+        if let Err(issue) = hook::graphics(root, &pack_name) {
+            warnings.push(issue);
+        }
+        if l.rehearsal && !hook::check_code(root)? {
+            warnings.push("Save the supplied 65 lines as one Gecko code in your private Rio profile. Enable it in No Game Mode before checking the opening.".into());
+        }
+    }
     if l.menu() {
         warnings.push(MENU_GUIDE.into());
     }
@@ -495,6 +513,9 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
                 fs::create_dir(dir).map_err(message)?;
             }
             save_pack(&target, &files)?;
+            if l.rehearsal {
+                save(&stage.path().join(hook::FILE), hook::CODE.as_bytes())?;
+            }
             let mut manifest = json!({
                 "format":"mssb-stock-matchup-v1","lineup":lineup,"packSha256":pack_sha256
             });
@@ -514,13 +535,22 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
                 format!("Project Rio 2.3.0\n{MENU_GUIDE}\n\nClose Rio. Copy the {pack_name} folder into TexturePacks in the Rio user folder. Open Rio. Disable conflicting packs and apply {pack_name} in Texture Pack Manager. Keep the existing HUD unchanged. Matchup.json contains the confirmed lineup. Compare both hashes before play. Keep the pack local. Do not distribute disc-derived textures.\n\nPack SHA-256 {pack_sha256}\nLineup SHA-256 {lineup_sha256}\n")
             } else {
                 let mode = if l.rehearsal {
-                    "Local rehearsal only. Use the matching 0x10 slot tag hook offline."
+                    "Private rehearsal only. Select No Game Mode."
                 } else {
-                    "Tagged matchup. Confirm mode approval and support for the 0x10 slot tags with the organizer. Do not add personal Gecko codes to an official mode."
+                    "Tagged matchup. Confirm mode approval and support for the exact 65-line texture code with the organizer. Do not add personal Gecko codes to an official mode."
                 };
                 format!(
         "Project Rio 2.3.0\n{mode}\n\nClose Rio. Back up the current HUD. Copy the {pack_name} folder into the Rio user directory under TexturePacks. Copy HudFiles/hud.json into HudFiles. Open Rio and apply {pack_name} in Texture Pack Manager. Disable conflicting packs. Use Fast Reset with the confirmed player ports. Without slot tags the replacements will not load.\n\nKeep this folder local. Do not distribute the PNGs or other disc-derived artwork. Matchup.json contains the lineup and hashes only. Rebuild with the same clean disc and local artwork. Compare the full hashes before play.\n\nPack SHA-256 {pack_sha256}\nHUD SHA-256 {hud_sha256}\n")
             };
+            let instructions = if l.rehearsal {
+                "For a private test, use League-Player-Textures.txt in Rio. Disable older texture codes. Do not add this code to an official mode."
+            } else {
+                "Confirm this exact code with the mode owner. Do not add personal codes."
+            };
+            let readme = format!(
+                "{readme}\n{instructions}\nTexture code SHA-256 {}\n",
+                hook::digest()
+            );
             save(&stage.path().join("README.txt"), readme.as_bytes())?;
             publish(stage.path(), output)?;
             (output, None)
@@ -531,6 +561,8 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
         installation,
         pack_name,
         pack_sha256,
+        hook_sha256: hook::digest(),
+        rehearsal_code: l.rehearsal.then_some(hook::CODE),
         hud_sha256,
         lineup_sha256,
         files: count,

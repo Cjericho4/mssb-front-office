@@ -23,7 +23,7 @@ Keep the existing desktop editor. Open League Desk as a separate workflow. Run o
 1. Import the auction. Generate one UUID for each new pick. Preserve that ID when changing the player’s club, reserve status, number or batting slot.
 2. Freeze both orders. Record the full IDs, club, native character, hands, captain, Stars, field assignments, ports and settings. A trade changes future ownership. A linked game keeps its original participants.
 3. Resolve club and player layers per native model. The player overlay goes on top. Rebuild the pack after changing either team, a role that changes a row, or a controller assignment. Keep the original file pair for a game already under way.
-4. Confirm the full pack and start hashes. The pack digest includes the canonical lineup, starting HUD bytes where applicable, filenames and PNG bytes. The UI compares installed content. It cannot inspect the pack order in Rio. A digest establishes equality. It cannot identify the sender.
+4. Confirm the full pack and start hashes. The pack digest includes the exact texture code, canonical lineup, starting HUD bytes where applicable, filenames and PNG bytes. The app checks the saved pack order. A saved selection cannot prove which image the game drew. A digest establishes equality. It cannot identify the sender.
 5. Read the new decoded event `0a`. Validate all 18 rows, both sides, opening batter and pitcher, mode, stadium and settings. Bind the observed ID. An unidentified substitution or stale start must stop the link.
 6. Show an optional read-only OBS source on each stream. Keep PRSH’s normal scoreboard and overlays. Compare `score.1` with the live HUD. Use the [direct pitcher slot](pitcher-sync.md). Never use a captain-first display order to match a stat.
 7. Compare both private records. Check the result, pitch sequence and credited lines. Count the game once. Keep the original score. Cap only the standings differential.
@@ -47,12 +47,12 @@ A season pack with permanent render tags needs a synchronized map from each actu
 
 ## Code and online risks
 
-The reviewed experimental hook is the fixed exhibition hook at `0x80017814`. Its text SHA-256 is `a8aefef5496227bcd1622480be1b5ab6492d8770722fdf8f6e8747538a9bb9da`. Use the private source for review. Do not enable a personal code in an official mode.
+The 65-line private rehearsal uses the USA Exhibition hook at `0x80017814`. Its text SHA-256 is `80d7072480d5b6d1e6ec6a9ce2729ba954952e97c91cb48bafaa4ffcf0058f39`. Check [the LF-terminated code](../src/tournament/stock/league-player-textures.txt) against the organizer’s copy. Do not enable a personal code in an official mode.
 
-- The key is `0x10 + 9 × controllerTeam + battingRow`. It changes byte 7 of the level-zero texture before relocation. The unguarded prototype and previous key ranges do not establish compatibility with this pack format.
+- Compute the row as 9 × controller team + batting slot. Use zero-based values. For CMPR textures the exporter marks the first pair of color endpoints. For indexed textures it writes the eight bits of 0x10 plus the row into the low bits of the first eight indices. The exporter and the hook must agree. Rebuild each matchup with this exporter.
 - Check the displaced instruction, register use, call sites, table offsets, body model, palette bounds, texture sharing, model reuse and game version. The guard is specific to the checked USA revision and Exhibition path. It does not validate arbitrary modified game assets.
 - The alternate loader can retain stale team and slot data. Its Toy Field path falls outside this contract. Check replay, MVP and game transitions separately. Check the state before drawing. Treat any wrong stable sample as a failure.
-- Missing replacements expose the changed texels. In the separate offline audit, 67 of 488 distinct CMPR textures could change transparency for some keys. Petey uses indexed textures. Palette changes can change the replacement name. Check both near and far views, including missing-pack behavior.
+- Missing replacements expose the changed texels. The earlier byte-7 audit found a transparency risk. Its counts apply only to that retired code. Petey uses indexed textures. Palette changes can change the replacement name. Check both near and far views, including missing-pack behavior.
 - Check cache reuse on a second game in the same process. The new folder must have priority. The HUD cannot prove which texture was drawn. Ask both streamers to compare the numbers to the frozen row list.
 - The active mode selects its supplied codes on each client. Untagged host synchronization does not prove an approved mode contains this hook. Check for instruction overlap, conflicting writes, timing, other patches and mode revision. Do not change client validation to make a test connect.
 - The server selects one starting state. Success in the lobby does not prove local files are equal. Texture packs are local. Different game-memory writes, stale assignments or conflicting hooks require a stop. Do not claim that a render-only intent proves deterministic NetPlay.
@@ -96,3 +96,18 @@ The reviewed experimental hook is the fixed exhibition hook at `0x80017814`. Its
 - ProjectRio/client `047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf` — `GeckoCode.cpp` 79–110, `GeckoCodeConfig.cpp` 188–196, `PatchEngine.cpp` 221–228, `NetPlayServer.cpp` 789–879 and 2474–2526, `NetPlayClient.cpp` 1753–1824, `MSB_GenerateQuickMatchSetupGeckoCode.cpp` 18–23 and 541–609, `MSB_StatTracker.cpp` 306–325, 527–539, 682–695, 1894–1900 and 1938–1963.
 - PRSH `535b3e2669c539cf453319915944834ef3392e0d` — `server/rio/provider.py` 407–486, `server/rio/apply.py` 218–247, `public/layout/lib/rio-data.js` 23–26 and 123–163. The reviewed pyrio revision is `16284ca2d8c6794af7ffedc074357a3fe523289c`.
 - [Local setup](stock-setup.md), [broadcast checks](stock-overlay.md), [result checks](stock-report-contract.md) and [simulation scope](season-simulation.md).
+
+## Reproduce the private checks
+
+Use the clean USA revision 0 image. Use a disposable profile. Set the mode to No Game Mode. Use a local human against the CPU. Keep the output outside the checkout.
+
+1. Follow [the Season 2 setup](season-two.md). Put the two DK picks in center and at third. Keep their player IDs and batting rows. Make a new export. Save its matchup file.
+2. Record one game with no personal code or pack. Repeat with the 65-line code and its matching pack. Use the same starting file. Exchange center and third once between pitches. Do not change any other field assignments. Save three decoded HUD updates. Keep the update before the change, the next pitch and its resolution.
+3. Run the following command from the app directory. Use the report and HUDs from the same game. The check compares the first named contact of each play to the expected roster row. It reports the batter counters separately. A nonzero difference needs investigation.
+
+```sh
+node selftest/fielding-control.mjs Matchup.json decoded.report.json before.json pitch.json after.json
+```
+
+4. For a batting-order test, give the two copies identical hands and remove both captain flags. Assign another eligible captain. Start 381 at pitcher and 382 at catcher. Save two independent practice books. Exchange only the batting slots in the second book. Add `--reverse-dks` before the directory argument of `selftest/season-two-game.mjs` for that book. Rebuild both packs. Require 381 to receive all three opening pitches in both games. Require 382 to receive zero.
+5. Set `PRACTICE_SERIES` to a directory with three distinct private export inputs. Name them `1.json`, `2.json` and `3.json`. Set `STOCK_ISO` to the disc path. Run `cargo test --locked --release -- --ignored consecutive_private_installs`. This checks three installs in one temporary profile. It checks the selected pack and the code. It does not run the emulator.
