@@ -1,9 +1,10 @@
 import {roster, validateReserve, validateTransactions, validateMoves, venueChange, agreement, exchange} from "./league-transactions.mjs";
 export {stadiums, stadiumFor} from "./league-transactions.mjs";
-import {leagueFormat, newId, uuid, validateLeague, validateUniforms} from "./league.mjs";
+import {checkFileVersion, leagueFormat, newId, uuid, validateLeague, validateUniforms} from "./league.mjs";
 import {captainSlots} from "./rio-roster.mjs";
 
 export const bookFormat = "mssb-league-season-v2";
+export const backupNote = "This backup uses season format 2. Each computer needs a League Desk version that reads format 2.";
 const digest = /^[a-f0-9]{64}$/;
 const count = x => Number.isSafeInteger(x) && x >= 0 && x <= 65535;
 const text = s => typeof s === "string" && s.trim() && s.length <= 64 && !/\p{Cc}/u.test(s);
@@ -106,6 +107,8 @@ export function regularRotation(p1,p2) {
 }
 
 export function validateBook(book) {
+  checkFileVersion(book,"Restore backup");
+  check(typeof book?.format === "string" && book.format.startsWith("mssb-league-season-v"), "Choose a valid season with a name.");
   if (book?.format === "mssb-league-season-v1" && Array.isArray(book.games)) book = migrate(book);
   check(typeof book?.locked === "boolean" && Array.isArray(book.trades), "Check the draft and trades.");
   check(book?.format === bookFormat && uuid.test(book.id) && text(book.name) &&

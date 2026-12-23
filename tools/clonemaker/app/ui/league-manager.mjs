@@ -8,7 +8,7 @@ import {sampleSeason,carrySeason,validateSnapshots} from "./season-match.mjs";
 import {drawSchedule,drawTable,receiveMatchup} from "./season-schedule.mjs";
 import {positions} from "./rio-roster.mjs";
 import {openSeasons} from "./league-store.mjs";
-import {club, createSeason, recordGame, saveClub, schedule, standings, totals, trade, validateBook} from "./league-book.mjs";
+import {backupNote, club, createSeason, recordGame, saveClub, schedule, standings, totals, trade, validateBook} from "./league-book.mjs";
 
 function tag(type, text="", cls="") {
   const node = document.createElement(type);
@@ -448,7 +448,7 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
       prompt("Rename season",[field("Name",name)],"Save name",()=>commit({...book,name:name.value.trim()},"Season renamed."));
     }),button("Back up season…",async ()=>{
       const saved = await invoke("save_season_backup",{json:JSON.stringify(book)});
-      if (saved) message("Saved "+saved);
+      if (saved) message("Saved "+saved+". "+backupNote);
     }));
     rail.append(button("Try an exhibition",createDemo));
     if (view==="Clubs") book.allStar ? drawClubs(ctx) : clubs();

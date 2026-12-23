@@ -40,6 +40,8 @@ Back up the season after the draft and after each accepted transaction or result
 4. Choose **Original overlay → Add PNGs…** and review the selection. Save the changes. The player layer goes on top of the club layer. A **Private replacement** can replace the whole texture. Keep replacements on the local computer.
 5. Back up each artwork selection separately. The local artwork library is separate from the season backup. Copies that share player or club IDs also use the same local artwork library.
 
+Season backups use format 2. League Desk also reads format 1 and keeps the original file unchanged. A release that reads only format 1 cannot open a format 2 backup. Use the same League Desk release on both computers. A backup, matchup or design file from a newer release stops with its format number.
+
 A shirt number in the roster labels the player. It does not paint a number on the body. Check the composed look in close, field and results views. A pixel difference alone cannot prove viewers can tell players apart.
 
 ## Prepare one game

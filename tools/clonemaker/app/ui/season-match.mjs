@@ -1,4 +1,4 @@
-import {enroll,newId,uuid} from "./league.mjs";
+import {checkFileVersion,enroll,newId,uuid} from "./league.mjs";
 import {captainSlots,moveBatter,swapFieldPosition} from "./rio-roster.mjs";
 import {club,createSeason,lockSeason,ownersAt,saveClub,setReserve,setVenue,validateBook} from "./league-book.mjs";
 import {addSeries,checkSeriesGame} from "./season-series.mjs";
@@ -112,6 +112,7 @@ export function validateSnapshot(lineup) {
 }
 
 export function checkMatchup(doc) {
+  checkFileVersion(doc,"Open matchup");
   check(doc?.format==="mssb-stock-matchup-v1" && Object.keys(doc).length===4,
     "Open Matchup.json from a League Desk export.");
   validateSnapshot(doc.lineup);
