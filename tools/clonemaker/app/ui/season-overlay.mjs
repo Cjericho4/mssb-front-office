@@ -78,7 +78,12 @@ export function watchOverlay(io,lineup,liveId,publish) {
     publish(null);
   }
   function request() {
-    if (stopped || !socket.connected || pending) return;
+    if (stopped || pending) return;
+    if (!socket.connected) {
+      // The client retries a lost connection. It does not retry when the server ends the session.
+      if (!socket.active) socket.connect();
+      return;
+    }
     pending=true;
     const serialAtRequest=++serial;
     socket.timeout(4000).emit("v1.state.get",{key:"score.1"},(err,score)=>{

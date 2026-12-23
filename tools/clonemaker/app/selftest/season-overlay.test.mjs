@@ -169,6 +169,34 @@ test("a silent feed expires even when Socket.IO keeps acknowledging the same boa
   } finally {stop();}
 });
 
+// Socket.IO does not reconnect by itself after the server ends the session. It sets active to false.
+test("the overlay reconnects at its own pace after the server ends the session",t=>{
+  t.mock.timers.enable({apis:["Date","setInterval"],now:1000});
+  const {lineup,score,liveId}=fixture();
+  const {io,socket,requests}=mock();
+  let current,calls=0;
+  const stop=watchOverlay(io,lineup,liveId,s=>current=s);
+  try {
+    requests.shift()(null,score);
+    const connect=socket.connect;
+    socket.connect=()=>{calls++;connect.call(socket);};
+    for (const active of [true,false]) {
+      socket.disconnect();
+      socket.active=active;
+      assert.equal(current,null);
+      assert.equal(calls,0);
+      t.mock.timers.tick(3000);
+      assert.equal(calls,active ? 0 : 1);
+      if (active) {connect.call(socket);requests.shift()(null,score);assert.equal(current.liveId,liveId);}
+    }
+    requests.shift()(null,score);
+    assert.equal(current.liveId,liveId);
+    stop();
+    t.mock.timers.tick(9000);
+    assert.equal(calls,1);
+  } finally {stop();}
+});
+
 test("malformed state broadcasts clear the board and invalidate outstanding acknowledgements",()=>{
   const {lineup,score,liveId}=fixture();
   const {io,handlers,requests}=mock();
