@@ -13,7 +13,8 @@ use tauri::{AppHandle, Manager};
 
 const FORMAT: &str = "mssb-desk-credit-v1";
 const KEY: &str = "desk-credit.key";
-const LIMIT: usize = 16 * 1024 * 1024;
+/// Stream Helper refuses a larger credit file.
+const LIMIT: usize = 4 * 1024 * 1024;
 const FOLDER: &str = "Cannot use the private credit folder. Check that it is a normal folder that only you can open.";
 const STATEMENT: &str = "This statement does not match the recorded game.";
 const REPEAT: &str = "Credit already exists for this game with different evidence. Keep the first file and ask the organizer for a ruling.";
@@ -215,14 +216,14 @@ fn write(dir: &Path, lineup: &Value, statement: Value) -> Result<(PathBuf, bool)
     let _one = WRITING.lock().map_err(|_| FOLDER)?;
     let id = check_statement(lineup, &statement)?;
     let text = statement.to_string();
-    if text.len() > LIMIT / 2 {
-        return Err("The game record is too large.".into());
-    }
     prepare(dir)?;
     let key = load_key(dir)?;
     let name = format!("credit-{id}.json");
     let path = dir.join(&name);
     let doc = json!({"format":FORMAT,"statement":text,"hmacSha256":sign(&key, &text)}).to_string();
+    if doc.len() > LIMIT {
+        return Err("The game record is too large.".into());
+    }
     // A restored older backup can offer the same game again, or another Rio game for the same schedule entry.
     for entry in fs::read_dir(dir).map_err(|_| FOLDER)? {
         let file = entry.map_err(|_| FOLDER)?.file_name();
@@ -331,6 +332,11 @@ mod tests {
         let mut other = statement.clone();
         other["report"]["Away Score"] = json!(7);
         assert_eq!(write(&dir, &lineup, other).unwrap_err(), REPEAT);
+        let mut large = statement.clone();
+        large["report"]["Large"] = json!("x".repeat(LIMIT));
+        assert!(write(&dir, &lineup, large)
+            .unwrap_err()
+            .contains("too large"));
         // Another Rio game for the same scheduled game.
         let mut replay = statement.clone();
         replay["gameId"] = json!("abc123");
