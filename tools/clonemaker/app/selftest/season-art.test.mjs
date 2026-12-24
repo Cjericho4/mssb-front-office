@@ -185,3 +185,31 @@ test("normal menu overlay sharing preserves only the lineup and pack fingerprint
   delete doc.matchup.lineup.startMethod;
   await assert.rejects(readDesigns(doc,decode),/fingerprints/);
 });
+
+test("near and distant slots can share an index and round-trip in each layer",async()=>{
+  const far="far_t03_2x2.png";
+  const pair={[key]:image,[far]:png(2,2)};
+  assert.deepEqual(await readSelection([input(key),input(far,pair[far])],{},decode),pair);
+  assert.equal(inspectPng(far,pair[far]).far,true);
+  for(const name of ["far_"+far,"FAR_"+key,"../far_"+key,"far_t3_2x2.png","far_t256_2x2.png"])
+    assert.throws(()=>inspectPng(name,image));
+  assert.throws(()=>inspectPng(far,png(3,2)));
+  await assert.rejects(validateProfile({...pair,["far_"+key]:image},decode),/same texture/);
+  const {lineup,first,pack}=wearable();
+  const keys=["replacement","overlay"].flatMap(layer=>[
+    profileKey("shared",lineup.away.teamId,2,layer),profileKey("player",first,2,layer)]);
+  for(const owner of keys){
+    const saved={format:"mssb-stock-art-v1",key:owner,textures:pair};
+    assert.deepEqual(await restoreProfile(saved,owner,decode),pair);
+  }
+  const profiles=new Map(keys.map(owner=>[owner,pair]));
+  const privateArt=resolveStockArt(lineup,null,profiles);
+  for(const name of ["kit","individual","kitOverlay","playerOverlay"]) assert.deepEqual(privateArt[first][name],pair);
+  assert.throws(()=>shareDesigns(lineup,pack,privateArt,true),/private replacements/);
+  for(const owner of keys.slice(0,2)) profiles.delete(owner);
+  const art=resolveStockArt(lineup,null,profiles);
+  const doc=shareDesigns(lineup,pack,art,true);
+  assert.deepEqual((await readDesigns(JSON.parse(JSON.stringify(doc)),decode)).art,art);
+  profiles.set(keys[3],{["far_"+key]:image});
+  assert.throws(()=>resolveStockArt(lineup,null,profiles),/Conflicting dimensions/);
+});

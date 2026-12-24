@@ -1,4 +1,5 @@
 //! Project Rio 2.3.0 body replacements for the roster-slot tag hook.
+mod views;
 use crate::{
     Error, Result,
     binary::Dol,
@@ -7,6 +8,8 @@ use crate::{
     texture::{Gpc, Texture},
 };
 use std::collections::{BTreeMap, BTreeSet};
+use views::Surface;
+pub use views::{template_key, templates};
 use xxhash_rust::xxh64::xxh64;
 
 /// Resolved art for a single roster slot. Empty maps select retail art.
@@ -16,7 +19,7 @@ pub struct Appearance {
     pub character: usize,
     /// 0x10 + 9 * controller team + batting slot. Independent of the pixel encoding.
     pub tag: u8,
-    /// Team PNGs keyed by the near template basename.
+    /// Team PNGs keyed by the exported template name for each view.
     pub kit: BTreeMap<String, Vec<u8>>,
     /// Player PNGs override the corresponding kit entries.
     pub individual: BTreeMap<String, Vec<u8>>,
@@ -316,20 +319,32 @@ fn visible_digest(width: usize, mut rgba: Vec<u8>) -> u64 {
     xxh64(&rgba[..4 * w * h], w as u64)
 }
 
-fn resolve(p: &Appearance, template: &Texture, model: &Gpc, t: &Texture) -> Result<(Vec<u8>, u64)> {
-    let key = custom_textures::file_name(template);
-    let replacement = p.individual.get(&key).or_else(|| p.kit.get(&key));
+fn resolve(
+    p: &Appearance,
+    surface: &Surface<'_>,
+    model: &Gpc,
+    t: &Texture,
+) -> Result<(Vec<u8>, u64)> {
+    let key = surface.key.as_str();
+    let personal = surface.source(&p.individual);
+    let team = surface.source(&p.kit);
+    if personal.is_some()
+        && let Some((template, png)) = team
+    {
+        validate(template, key, png)?;
+    }
     let layer = |map: &BTreeMap<String, Vec<u8>>| {
-        map.get(&key)
-            .map(|png| Layer::from_png(template, &key, png))
+        surface
+            .source(map)
+            .map(|(template, png)| Layer::from_png(template, key, png))
             .transpose()
     };
     let club = layer(&p.kit_overlay)?;
     let player = layer(&p.player_overlay)?;
-    let base = if let Some(png) = replacement {
-        let image = Layer::from_png(template, &key, png)?;
+    let base = if let Some((template, png)) = personal.or(team) {
+        let image = Layer::from_png(template, key, png)?;
         if club.is_none() && player.is_none() {
-            return Ok((png.clone(), visible_digest(image.width, image.pixels)));
+            return Ok((png.to_vec(), visible_digest(image.width, image.pixels)));
         }
         image
     } else {
@@ -343,12 +358,17 @@ fn resolve(p: &Appearance, template: &Texture, model: &Gpc, t: &Texture) -> Resu
         .chain(&player)
         .map(|l| l.width)
         .fold(base.width, usize::max);
-    if !width.is_multiple_of(base.width) {
+    if !width.is_multiple_of(base.width)
+        || club
+            .iter()
+            .chain(&player)
+            .any(|l| !width.is_multiple_of(l.width))
+    {
         return Err(Error::new(format!(
             "The distant model does not scale evenly for {key}"
         )));
     }
-    let height = width / template.w * template.h;
+    let height = width / t.w * t.h;
     let mut result = Vec::with_capacity(width * height * 4);
     let mut club_visible = club.is_none();
     let mut player_visible = player.is_none();
@@ -380,7 +400,7 @@ fn resolve(p: &Appearance, template: &Texture, model: &Gpc, t: &Texture) -> Resu
 
 /// Build replacements without writing a disc or a pack directory.
 /// Callers validate the disc and resolve team, player and side selections first.
-/// Keep near template names for all static PNGs. Use 1, 2, 4, 8 or 16 times their dimensions.
+/// Keep the exported names for all static PNGs. Use 1, 2, 4, 8 or 16 times their dimensions.
 /// Overlays use integer nearest-neighbor expansion to the largest selected layer.
 /// Blend RGB in byte space and keep the original base alpha, including partial transparency.
 /// CI names match only the disc palette. Runtime palette changes can miss them.
@@ -494,46 +514,7 @@ fn build_marked(
                 }
             }
         }
-        let mut selected = BTreeMap::new();
-        for key in p
-            .kit
-            .keys()
-            .chain(p.individual.keys())
-            .chain(p.kit_overlay.keys())
-            .chain(p.player_overlay.keys())
-        {
-            let t = near
-                .textures
-                .iter()
-                .find(|t| custom_textures::file_name(t) == *key)
-                .ok_or_else(|| {
-                    Error::new(format!("No template {key} for character {character}"))
-                })?;
-            if selected.insert(t.index, t.index).is_none()
-                && p.individual.contains_key(key)
-                && let Some(kit) = p.kit.get(key)
-            {
-                validate(t, key, kit)?;
-            }
-        }
-        let mut distant = BTreeMap::new();
-        if !selected.is_empty() {
-            let plan = Painted::plan(&near, &far)?;
-            for &index in selected.keys() {
-                let before = distant.len();
-                for &(target, source, _) in &plan {
-                    if source == index {
-                        distant.insert(target, index);
-                    }
-                }
-                if before == distant.len() {
-                    return Err(Error::new(format!(
-                        "No verified distant texture for character {character}, {}",
-                        custom_textures::file_name(&near.textures[index])
-                    )));
-                }
-            }
-        }
+        let (selected, distant) = views::select(p, &near, &far)?;
         let mut look = xxhash_rust::xxh64::Xxh64::new(0);
         for (model, edits) in [(&near, &selected), (&far, &distant)] {
             for t in &model.textures {
@@ -545,8 +526,8 @@ fn build_marked(
                     }
                     Scheme::LowBits => marked_name(model, t, Mark::LowBits(row))?,
                 };
-                let (png, digest) = if let Some(&index) = edits.get(&t.index) {
-                    resolve(p, &near.textures[index], model, t)?
+                let (png, digest) = if let Some(surface) = edits.get(&t.index) {
+                    resolve(p, surface, model, t)?
                 } else {
                     let rgba = clean_pixels(model, t)?;
                     (
@@ -588,11 +569,13 @@ fn build_marked(
     Ok(pack)
 }
 #[cfg(test)]
+mod uniform_tests;
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::{fs, path::Path};
 
-    fn pngs(dir: &Path) -> BTreeMap<String, Vec<u8>> {
+    pub(super) fn pngs(dir: &Path) -> BTreeMap<String, Vec<u8>> {
         fs::read_dir(dir)
             .unwrap()
             .map(|x| x.unwrap().path())
@@ -1026,6 +1009,83 @@ mod tests {
         assert_eq!(&rgba[..4], &[255, 0, 0, 73]);
     }
     #[test]
+    fn explicit_distant_png_wins_only_in_its_own_layer() {
+        let g = fixture(14, 0);
+        let t = &g.textures[0];
+        let close = custom_textures::file_name(t);
+        let distant = format!("far_{close}");
+        let png = |color: [u8; 4]| custom_textures::rgba_png(8, 8, &color.repeat(64)).unwrap();
+        let mut p = Appearance::default();
+        let base = png([0, 0, 110, 255]);
+        p.kit.insert(close.clone(), base.clone());
+        let render = |p: &Appearance| {
+            let (n, f) = views::select(p, &g, &g).unwrap();
+            (
+                resolve(p, &n[&0], &g, t).unwrap(),
+                resolve(p, &f[&0], &g, t).unwrap(),
+            )
+        };
+        let (before, copied) = render(&p);
+        assert_eq!(before, copied);
+        let far = png([110, 0, 0, 255]);
+        p.kit.insert(distant.clone(), far.clone());
+        let (after, explicit) = render(&p);
+        assert_eq!(before, after);
+        assert_eq!(explicit.0, far);
+        assert_ne!(before.1, explicit.1);
+        p.player_overlay.insert(close, png([0, 200, 0, 128]));
+        let (a, b) = render(&p);
+        let color =
+            |data: &[u8]| custom_textures::decode_png(data, "result").unwrap().2[..4].to_vec();
+        assert_eq!(color(&a.0), [0, 100, 55, 255]);
+        assert_eq!(color(&b.0), [55, 100, 0, 255]);
+        p.player_overlay
+            .insert(distant.clone(), png([0, 0, 200, 128]));
+        let (near, far) = render(&p);
+        assert_eq!(a, near);
+        assert_eq!(color(&far.0), [55, 0, 100, 255]);
+        p.individual.insert(distant.clone(), base);
+        p.kit.insert(distant, vec![1, 2, 3]);
+        let (_, f) = views::select(&p, &g, &g).unwrap();
+        assert!(resolve(&p, &f[&0], &g, t).is_err());
+    }
+
+    #[test]
+    fn separate_distant_sheet_requires_the_matching_layer_and_model() {
+        let mut near = fixture(14, 0);
+        let mut far = fixture(14, 0);
+        let grow = |g: &mut Gpc, len| {
+            g.textures = (0..len)
+                .map(|index| Texture {
+                    index,
+                    ..g.textures[0].clone()
+                })
+                .collect();
+        };
+        grow(&mut near, 18);
+        grow(&mut far, 9);
+        let mut p = Appearance {
+            character: 13,
+            ..Default::default()
+        };
+        let vest = "t12_8x8.png";
+        let body = "far_t08_8x8.png";
+        p.player_overlay.insert(vest.into(), vec![]);
+        p.kit_overlay.insert(body.into(), vec![]);
+        p.player_overlay.insert("far_t07_8x8.png".into(), vec![]);
+        let error = views::select(&p, &near, &far).err().unwrap().to_string();
+        assert!(error.contains(body) && error.contains("player overlay"));
+        p.player_overlay.insert(body.into(), vec![]);
+        let (_, edits) = views::select(&p, &near, &far).unwrap();
+        assert_eq!(edits.len(), 2);
+        for bad in ["far_t08_16x16.png", "far_t09_8x8.png"] {
+            let mut wrong = Appearance::default();
+            wrong.kit.insert(bad.into(), vec![]);
+            assert!(views::select(&wrong, &near, &far).is_err());
+        }
+    }
+
+    #[test]
     fn aliases_and_scaled_art() {
         let g = fixture(14, 0);
         let mut p = Pack::default();
@@ -1103,7 +1163,7 @@ mod tests {
             custom_textures::rgba_png(16, 16, &pixels).unwrap()
         };
         let render = |p: &Appearance| {
-            let (out, digest) = resolve(p, t, &g, t).unwrap();
+            let (out, digest) = resolve(p, &Surface::near(t), &g, t).unwrap();
             let (w, h, rgba) = custom_textures::decode_png(&out, &key).unwrap();
             assert_eq!((w, h), (16, 16));
             (rgba, digest)
@@ -1137,15 +1197,15 @@ mod tests {
         let mut p = Appearance::default();
         let solid = |color: [u8; 4]| custom_textures::rgba_png(8, 8, &color.repeat(64)).unwrap();
         p.kit_overlay.insert(key.clone(), solid([255, 0, 0, 255]));
-        assert!(resolve(&p, t, &g, t).is_ok());
+        assert!(resolve(&p, &Surface::near(t), &g, t).is_ok());
         for alpha in [0, 255] {
             p.player_overlay
                 .insert(key.clone(), solid([0, 255, 0, alpha]));
-            assert!(resolve(&p, t, &g, t).is_err());
+            assert!(resolve(&p, &Surface::near(t), &g, t).is_err());
         }
         p.player_overlay.clear();
         p.individual.insert(key.clone(), solid([10, 20, 30, 0]));
-        assert!(resolve(&p, t, &g, t).is_err());
+        assert!(resolve(&p, &Surface::near(t), &g, t).is_err());
     }
 
     #[test]
@@ -1190,7 +1250,7 @@ mod tests {
                 .copy_from_slice(&[0, 80, 0, 255].repeat(32 * scale * scale));
             let png = custom_textures::rgba_png(8 * scale, 8 * scale, &rgba).unwrap();
             p.individual.insert(key.clone(), png.clone());
-            let (stored, look) = resolve(&p, t, &g, t).unwrap();
+            let (stored, look) = resolve(&p, &Surface::near(t), &g, t).unwrap();
             assert_eq!(stored, png);
             (stored, look)
         };

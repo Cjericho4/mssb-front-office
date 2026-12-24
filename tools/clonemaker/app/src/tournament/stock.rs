@@ -289,7 +289,7 @@ fn appearances(l: &Lineup, mut art: BTreeMap<String, Art>) -> Result<Vec<Appeara
                     let mut result = BTreeMap::new();
                     for (key, encoded) in files {
                         if encoded.len() > ((16 * MIB).div_ceil(3) * 4)
-                            || mssb_clone_core::custom_textures::parse_name(&key).is_none()
+                            || stock_pack::template_key(&key).is_none()
                         {
                             return Err("Choose a template PNG up to 16 MiB.".into());
                         }
@@ -476,7 +476,7 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
         let side = if i < 9 { &l.away } else { &l.home };
         let label = if i < 9 { "Away" } else { "Home" };
         let slot = format!("{label} {} #{}", side.abbreviation, i % 9 + 1);
-        if c.near == 0 {
+        if c.near == 0 && c.far == 0 {
             warnings.push(format!("{slot} uses original textures."));
         }
         if let Some(other) = looks.insert((c.character, &c.look_id), slot.clone()) {

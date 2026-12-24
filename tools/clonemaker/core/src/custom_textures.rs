@@ -106,7 +106,7 @@ fn display_name(path: &Path) -> String {
 }
 
 /// Decode one texture of a body to RGBA8, alpha kept.
-fn decode(g: &Gpc, t: &Texture) -> Result<Vec<u8>> {
+pub(crate) fn decode(g: &Gpc, t: &Texture) -> Result<Vec<u8>> {
     decode_texture_rgba(&t.bytes(&g.data)?, t)
 }
 

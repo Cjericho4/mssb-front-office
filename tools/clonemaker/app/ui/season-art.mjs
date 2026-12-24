@@ -18,10 +18,11 @@ export function profileKey(scope,id,source,layer="replacement") {
 }
 
 function template(name) {
-  const m = /^t(\d{2,3})_([1-9]\d{0,3})x([1-9]\d{0,3})\.png$/.exec(name);
+  const far = name.startsWith("far_");
+  const m = /^t(\d{2,3})_([1-9]\d{0,3})x([1-9]\d{0,3})\.png$/.exec(far ? name.slice(4) : name);
   check(m && +m[1] < 256 && m[1] === String(+m[1]).padStart(2,"0") && +m[2]<=1024 && +m[3]<=1024,
-    "Keep the exported PNG name, for example t03_64x64.png.");
-  return {index:+m[1],width:+m[2],height:+m[3]};
+    "Keep the exported PNG name, such as t03_64x64.png or far_t08_128x128.png.");
+  return {index:+m[1],width:+m[2],height:+m[3],far,slot:(far ? "far:" : "near:")+m[1]};
 }
 
 const crcTable = Uint32Array.from({length:256},(_,i)=>{
@@ -59,7 +60,7 @@ export function inspectPng(name,data) {
     }
   }
   check(image && end,error);
-  return {width,height,scale,bytes:bytes.length,index:original.index};
+  return {width,height,scale,bytes:bytes.length,index:original.index,far:original.far,slot:original.slot};
 }
 
 async function decodeImage(name,data,info) {
@@ -75,8 +76,8 @@ export async function validateProfile(textures,decode=decodeImage) {
   let total = 0;
   for (const [name,data] of entries(textures)) {
     const info = inspectPng(name,data);
-    check(!seen.has(info.index),"Two filenames target the same texture. Check "+name+".");
-    seen.add(info.index);
+    check(!seen.has(info.slot),"Two filenames target the same texture. Check "+name+".");
+    seen.add(info.slot);
     total += info.bytes;
     check(total<=64*MiB,"Keep each artwork selection within 64 MiB.");
     await decode(name,data,info);
@@ -141,9 +142,9 @@ export function resolveStockArt(lineup,book,profiles) {
     const merged = {...kit,...individual,...kitOverlay,...playerOverlay};
     const slots = new Set();
     for (const name of Object.keys(merged)) {
-      const {index} = template(name);
-      check(!slots.has(index),"Conflicting dimensions for "+name+". Check the kit and player art.");
-      slots.add(index);
+      const {slot} = template(name);
+      check(!slots.has(slot),"Conflicting dimensions for "+name+". Check the kit and player art.");
+      slots.add(slot);
     }
     const bytes = [kit,individual,kitOverlay,playerOverlay].flatMap(Object.values).reduce((n,v)=>
       n+v.length/4*3-(v.endsWith("==") ? 2 : Number(v.endsWith("="))),0);
@@ -244,8 +245,8 @@ export function drawArt({book,lineup,chosen,tag,group,field,picker,button,player
   const controls = group("lm-actions",field("Club",team),field("Apply to",scope),field("Character or player",target),field("Layer",layer));
   const view = group("sa-view");
   const root = group("sa-root",controls,hint,
-    tag("p","Export the body templates. Paint only the PNGs you want to change. Keep each original name, such as t03_64x64.png. Scale both dimensions by 1×, 2×, 4×, 8× or 16×. Use static PNGs up to 4096 pixels per side."),
-    tag("small","Allow 16 MiB per PNG and 64 MiB per combined club and player set. The build checks each name against the disc. Club art stays with the club. Player art follows trades. The local library stays out of Matchup.json and season backups."),view);
+    tag("p","Export templates and check the list of pairs. Use t… for close-ups and far_t… for distant views. Add both files to the same layer when a pair is required. Keep their original names."),
+    tag("small","Use static PNGs at 1×, 2×, 4×, 8× or 16× scale, up to 4096 pixels per side. Allow 16 MiB per PNG and 64 MiB per combined club and player set. The build checks each name against the disc. Club art stays with the club. Player art follows trades. The local library stays out of Matchup.json and season backups."),view);
   page.append(root);
   let generation = 0;
   function selectTarget() {
@@ -282,8 +283,8 @@ export function drawArt({book,lineup,chosen,tag,group,field,picker,button,player
           img.alt = name;
           img.loading = "lazy";
           img.src = "data:image/png;base64,"+data;
-          const {width,height,scale} = inspectPng(name,data);
-          const card = group("sa-card",img,tag("strong",name),tag("small",width+" × "+height+" · "+scale+"×"));
+          const {width,height,scale,far} = inspectPng(name,data);
+          const card = group("sa-card",img,tag("strong",name),tag("small",(far ? "Distant" : "Close-up")+" · "+width+" × "+height+" · "+scale+"×"));
           if (remove) card.append(button("Remove",()=>{
             const next = {...textures};
             delete next[name];

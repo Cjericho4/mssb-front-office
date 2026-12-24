@@ -40,6 +40,24 @@ Back up the season after the draft and after each accepted transaction or result
 4. Choose **Original overlay → Add PNGs…** and review the selection. Save the changes. The player layer goes on top of the club layer. A **Private replacement** can replace the whole texture. Keep replacements on the local computer.
 5. Back up each artwork selection separately. The local artwork library is separate from the season backup. Copies that share player or club IDs also use the same local artwork library.
 
+### Check both camera views
+
+Open `README.txt` in the template folder. Use the row for the part you edit. The close-up and distant models have separate texture numbers. The size in each name comes from that model on the disc. Keep the name when you scale the PNG.
+
+| Entry in the template guide | Action |
+|---|---|
+| Automatic copy | Add the close-up file. To change only the distant view, add the specified `far_` file. It overrides the copy in that layer. |
+| One or more distant names | Draw on the matching distant template. Add the distant PNG to the same club or player layer as the close-up PNG. Use the parts you edited. |
+| No verified pairing | Leave the close-up part out. Report the character and the file name if you need that part. |
+
+For example, a Toad vest uses `t12_64x64.png` and `far_t08_128x128.png`. Keep the cap unchanged unless you also want to edit the spots. If you change the spots, add `t10_64x64.png` and `far_t07_128x128.png`. A Koopa can use `t07_128x128.png` and `far_t07_64x64.png` in the same selection.
+
+Check the **Close-up** and **Distant** labels before you save. Select the matching **Original overlay** or **Private replacement** folder from Uniform Maker. Add only PNGs for the selected character. Keep game images and private replacements local. Share only your own overlays with permission.
+
+Use a version of League Desk that supports distant PNGs on both computers. If an older build asks you to keep the exported name when you open a `far_` file, upgrade Desk. Keep the prefix. An older pack that used automatic copies needs no new PNGs.
+
+If Rio uses one filename for two different images, Desk stops the export. Keep the warning. Check both images and the selected texture code. The older occurrence code can share names between different characters. Use the matching 65-line League Desk setup for private rehearsals. Check the game mode with the organizer before online play.
+
 Season backups use format 2. League Desk also reads format 1 and keeps the original file unchanged. A release that reads only format 1 cannot open a format 2 backup. Use the same League Desk release on both computers. A backup, matchup or design file from a newer release stops with its format number.
 
 A shirt number in the roster labels the player. It does not paint a number on the body. Check the composed look in close, field and results views. A pixel difference alone cannot prove viewers can tell players apart.
