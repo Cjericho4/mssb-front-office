@@ -54,6 +54,21 @@ These are the places that need a decision or help from others:
 - **Counting Fast Reset games in Stream Helper.** Official Stream Helper skips every game loaded from a HUD file. Our private fork can accept one when League Desk has signed for it.
 - **Public Rio stats.** Rio's service does not know about draft picks. League totals stay local.
 
+### Fit with Rio's coming roster manager
+
+On 24 December 2026 a [roster manager](https://github.com/ProjectRio/client/tree/roster-manager) appeared on a branch of the Rio client. It is not released yet. It saves a team of nine as a JSON file in Rio's own folder. **League Desk should read and write those files, so players can use Rio's screen for their lineup.** We have not built this yet, but the two formats already line up:
+
+| Rio roster file | League Desk | Same values? |
+|---|---|---|
+| `Players`, in batting order | `rows[9]` | Yes |
+| `CharID`, 0 to 53 | `source` | Yes |
+| `Fielding Position`, 0 to 8 | `pos` | Yes |
+| `Batting Hand`, `Fielding Hand` | `hands` | Yes, 0 right and 1 left |
+| `Captain`, `Superstar` | `captain`, `star` | Yes, as 0 or 1 |
+| `Logo`, 0 to 47 | Chosen for each game | Yes |
+| `ID`, one per roster | `teamId` | Would need a link |
+| Unknown fields are kept | `playerId`, `label`, `number`, the reserve | Could travel along as extra fields |
+
 ## How a game works
 
 ```mermaid
@@ -308,6 +323,7 @@ This version is built for one league format: 14 clubs, ten players each, three-g
 3. Is there a way to run a private test in a real game mode without posting to public stats?
 4. Would an optional league player ID in Rio's HUD and reports be useful to anyone else?
 5. Should Fast Reset apply Superstars, or is leaving them out intended?
+6. Can the roster manager's files carry a permanent player ID, a name, a number and a tenth player? Which field names should we use?
 
 ## Build and test
 
