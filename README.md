@@ -1,106 +1,336 @@
-# MSSB Clone Maker
+# League Desk
 
-**Put extra copies of your favourite characters into Mario Superstar Baseball.** Four Marios in
-four colours, a team of King Boos, a Peach in your own painted outfit, a Mario who moves like
-Luigi: the Clone Maker builds a new copy of your game where other characters' slots hold the
-clones you design. Play it in Project Rio or Dolphin.
+**A season manager for Mario Superstar Baseball leagues, built around the tools Project Rio players already use.**
 
-<p align="center">
-  <a href="https://github.com/Cjericho4/mssb-modding/releases/latest"><b>⬇ Download the latest release</b></a>
-  &nbsp;·&nbsp; Windows and Mac &nbsp;·&nbsp;
-  <a href="tools/clonemaker/README.md">User guide</a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Cjericho4/mssb-modding/issues/new/choose">Report a problem</a>
-</p>
+League Desk takes over after the draft. It keeps the rosters, trades, schedule, results and stats for a season. It also prepares each game so that Project Rio opens with the right eighteen players, and three Donkey Kongs on one team are three different people with their own numbers, uniforms and stat lines.
 
-<p align="center">
-  <img src="docs/clone-maker.png" alt="The Clone Maker window before a game is chosen: the clone dock on the left, the stage for the clone's 3D model in the middle, and the clone's settings on the right" width="720">
-</p>
+> **Status: private pilot, 25 December 2026.** The season side works and is tested. No complete league game has been played online with it yet. See [what is proven](#what-is-proven-and-what-is-not).
 
-> **Beta.** Clones of Mario, Peach, King Boo and Donkey Kong, and games mixing several of them, have
-> been played in Project Rio. See the [known issues](tools/clonemaker/README.md#known-issues).
+![League Desk showing a club's batting order. Three Donkey Kongs have different names, numbers and player IDs.](docs/league-desk/clubs.png)
 
-## What you can do
+<sub>The practice season that ships with the app. The clubs and players are made up.</sub>
 
-- **Clones in any colour.** Pick a character, pick which slots it takes over, and give each copy its
-  own colour. A 3D preview shows the clone as it looks in the game; turn it round to check every
-  side, or see every texture before and after.
-- **Several characters in one game.** Mario recolours on the Toad colours and King Boos on the Shy
-  Guy colours, all at once.
-- **Your own textures.** Export a character's textures as pictures, paint them in any paint
-  program, and give a clone your version.
-- **Character identity.** Each clone can use the source character’s voice, size, chemistry,
-  menu name and picture.
-- **Stats for each clone.** Give two copies of the same character different gameplay ratings.
-  A clone can also inherit the source character’s stats or the original slot’s stats.
-- **Animations from another character.** Make a clone move like someone else (characters whose
-  skeleton fits are offered; not well tested yet).
-- **Open characters in Blender.** Export any character's textured model, skeleton and animations
-  to a file Blender opens.
-- **Safe.** Your original game is never changed; the Clone Maker saves a new `.iso` next to it.
-
-## Quick start
-
-1. **Download** `MSSB-Clone-Maker.exe` (Windows) or `MSSB-Clone-Maker-Mac.zip` (Mac) from the
-   [latest release](https://github.com/Cjericho4/mssb-modding/releases/latest). Nothing to install.
-2. **Choose your game**: your own Mario Superstar Baseball (USA) `.iso`.
-3. **Set up your clones**: the character to clone, the slots it takes, a colour for each. A short
-   tour shows you around the first time.
-4. **Create Patched Game**, then open the new `.iso` in Project Rio or Dolphin and put the clones on
-   your team.
-
-The [user guide](tools/clonemaker/README.md) walks through every option, with troubleshooting.
-The app shows a **New version** button when an update is out, and a **Feedback** button to report
-problems or ideas.
-
-You need your own copy of the game. Share team JSON files and keep your game image on your own machine.
-
-For private matches in Project Rio 2.2.0, open **Game plan** in Clone Maker.
-Both players need identical finished game images. Exchange the saved matchup, compare the matchup IDs,
-and use **Fast Reset from HUD** in a **No Game Mode** lobby. Use the original game for ranked play.
-A private Mac-to-Linux match showed both players the same blue and green Mario clones. See the
-[guide to saving two teams for Rio](tools/clonemaker/README.md#save-two-teams-for-project-rio).
+**Contents:** [The problem](#the-problem) · [Native to Rio](#staying-native-to-rio) · [How a game works](#how-a-game-works) · [Architecture](#architecture) · [Data structure](#data-structure) · [Status](#what-is-proven-and-what-is-not) · [Open questions](#open-questions-for-rio-and-stream-helper-developers) · [Run it](#build-and-test)
 
 ---
 
-## For developers
+## The problem
 
-This repository also holds the tools the Clone Maker is built on. They rely on what the
-[mssb-dtk](https://github.com/Cjericho4/mssb-dtk) decompilation found out about the game.
+Rio identifies a player by character. A draft league needs to identify a player by **draft pick**.
 
-| Folder | What it is |
+If one club drafts three DKs and another drafts two, Rio reports five rows that all say `DK`. Nothing in the game or the report says which DK was the first-round pick, which one was traded last week, or which one just hit the home run. On screen they also look the same.
+
+League Desk solves that with three ideas:
+
+1. **Every draft pick gets a permanent ID.** It never changes, even after a trade, a new number or a new spot in the batting order.
+2. **Each game stores a confirmed lineup.** It ties each ID to a side and a batting row for that one game. Rio's report uses the same rows, so each stat line leads back to one draft pick.
+3. **Old games never change.** A trade affects the next game. Earlier results keep the club, number and name the player had that day.
+
+## Staying native to Rio
+
+The main design goal was to **add as little as possible**. Players keep official Project Rio, official NetPlay, their own Rio accounts and Stream Helper. League Desk prepares files those programs already read, and reads files they already write.
+
+| Need | What we use | What we avoided |
+|---|---|---|
+| Start a game with set lineups | Rio's own **Fast Reset** and its `HudFiles/hud.json` | A changed game disc or a custom launcher |
+| Different looks for duplicates | Rio's **custom texture packs**, plus one Gecko code | New models or a forked emulator |
+| Online play | Official **NetPlay** and Rio **game modes** | Our own matchmaking or servers |
+| Who is playing | The **Rio usernames** in the lobby | Another account system |
+| The score and stats | Rio's **decoded HUD and game report** | Our own stat tracker |
+| Names on stream | **Stream Helper's** local feed and address book, in an OBS browser source | A separate overlay suite |
+| Player ratings | The **original game's** stats | Custom stat edits, which League Desk refuses |
+
+Two further rules follow from this goal:
+
+- **Nothing is uploaded.** League Desk has no server. The season lives on the organizer's computer. The only outside request comes from the surrounding Clone Maker app, which asks GitHub whether a newer version exists.
+- **We never hide what Rio says.** Rio marks a Fast Reset game with `Loaded from HUD = 1`. League Desk keeps that mark and adds its own evidence next to it.
+
+### Where it is not fully native
+
+These are the places that need a decision or help from others:
+
+- **The texture code.** A texture pack alone cannot tell two identical characters apart, because the game loads the same picture for both. A 65-line Gecko code marks each picture with its lineup spot. In an official game mode, the mode's owner would have to include it.
+- **Superstars.** Fast Reset in Rio 2.3.0 does not give chosen Superstars their bonus. League Desk refuses to export those lineups and does not work around it.
+- **Counting Fast Reset games in Stream Helper.** Official Stream Helper skips every game loaded from a HUD file. Our private fork can accept one when League Desk has signed for it.
+- **Public Rio stats.** Rio's service does not know about draft picks. League totals stay local.
+
+## How a game works
+
+```mermaid
+flowchart LR
+    D["Draft list<br/>(CSV)"] --> S["Season<br/>on the organizer's computer"]
+    S --> L["Confirmed lineup<br/>for one game"]
+    L --> F["Starting file<br/>+ texture pack"]
+    F --> R["Project Rio<br/>both players"]
+    R --> H["Rio's live HUD<br/>and final report"]
+    H --> O["Stream labels<br/>in OBS"]
+    H --> C["Two result files<br/>compared"]
+    C --> S
+```
+
+1. **Draft.** Import a CSV with ten players per club. Lock the draft.
+2. **Confirm.** Pick a scheduled game. Check batting order, positions, hands, captains and park for both clubs.
+3. **Build.** Each player builds the pack from their own copy of the game. Both computers must arrive at the same fingerprint, so no game files are exchanged.
+4. **Start.** Both players use Fast Reset. League Desk checks the first event against the confirmed lineup before anyone relies on it.
+5. **Stream.** Each streamer adds a local browser source that names the current batter and pitcher.
+6. **Finish.** Each player saves a small result file. The organizer opens both together. They must agree before the game counts.
+
+![The confirmation screen lists both lineups side by side with a permanent ID for each player.](docs/league-desk/review.png)
+
+## Architecture
+
+League Desk is a screen inside the **MSSB Clone Maker** desktop app, which already reads the game disc and builds textures. That is why this repository contains the whole app.
+
+```mermaid
+flowchart TB
+    subgraph App["Desktop app (Tauri)"]
+        UI["Screens and season rules<br/>plain JavaScript, no framework"]
+        RS["Files, hashing, local label page<br/>Rust"]
+        CORE["Game disc and texture code<br/>Rust core"]
+        DB[("Season storage<br/>IndexedDB")]
+        UI --> RS --> CORE
+        UI --> DB
+    end
+    RS -->|"hud.json, texture pack"| RIO["Project Rio 2.3.0"]
+    RIO -->|"decoded HUD, reports"| RS
+    RIO --> SH["Stream Helper"]
+    RS -->|"address book, signed credit"| SH
+    SH -->|"live score state"| OBS["OBS browser source"]
+    RS -->|"label page, this computer only"| OBS
+```
+
+| Part | Where | Job |
+|---|---|---|
+| Season rules | [`ui/league-book.mjs`](tools/clonemaker/app/ui/league-book.mjs), [`league-transactions.mjs`](tools/clonemaker/app/ui/league-transactions.mjs) | The season file, validation, trades, standings, totals |
+| Storage | [`ui/league-store.mjs`](tools/clonemaker/app/ui/league-store.mjs) | Saves seasons and refuses to overwrite a newer copy |
+| Draft and schedule | [`ui/season-draft.mjs`](tools/clonemaker/app/ui/season-draft.mjs), [`season-series.mjs`](tools/clonemaker/app/ui/season-series.mjs) | CSV import, series, hosts, parks, pitching rules |
+| Lineups | [`ui/season-match.mjs`](tools/clonemaker/app/ui/season-match.mjs), [`stock-hud.mjs`](tools/clonemaker/app/ui/stock-hud.mjs) | Freezes one game's lineup and makes the starting HUD |
+| Uniforms | [`ui/season-art.mjs`](tools/clonemaker/app/ui/season-art.mjs), [`core/src/stock_pack.rs`](tools/clonemaker/core/src/stock_pack.rs) | Artwork layers and the texture pack |
+| Pack and install | [`src/tournament/stock.rs`](tools/clonemaker/app/src/tournament/stock.rs) | Fingerprints, export and a checked install into Rio's folder |
+| Live labels | [`ui/season-overlay.mjs`](tools/clonemaker/app/ui/season-overlay.mjs), [`src/season_feed.rs`](tools/clonemaker/app/src/season_feed.rs) | Batter and pitcher names for OBS |
+| Results | [`ui/season-proof.mjs`](tools/clonemaker/app/ui/season-proof.mjs), [`stock-results.mjs`](tools/clonemaker/app/ui/stock-results.mjs) | Reads Rio's report and compares both sides |
+| Credit | [`ui/season-credit.mjs`](tools/clonemaker/app/ui/season-credit.mjs), [`src/season_credit.rs`](tools/clonemaker/app/src/season_credit.rs) | Signs a counted Fast Reset game for Stream Helper |
+
+Paths starting with `ui/` and `src/` are in [`tools/clonemaker/app`](tools/clonemaker/app).
+
+## Data structure
+
+Everything is plain JSON with a `format` name and version. A newer file is refused with a clear message instead of being misread. IDs are random version 4 UUIDs.
+
+### Which ID means what
+
+This table is the heart of the design. Mixing these up is what makes duplicate characters go wrong.
+
+| Value | How long it lasts | Used for |
+|---|---|---|
+| `playerId` | Forever, through trades | Number, hands, personal artwork, season totals |
+| `teamId` | As long as the club exists | Club uniforms, stadium, standings |
+| `source` / `sourceCharId` | Fixed by the draft | Rio's character, 0 to 53. DK is 2 |
+| Batting row, 0 to 8 | One game | Finds the player's row in Rio's HUD and report |
+| Controller port and row | One game | Picks the texture. Player 1 may be home or away |
+| Field position | One moment | Changes during play. **Never** used as identity |
+| Rio `GameID` | One attempt | Links the opening, live labels and final report |
+
+### The season file
+
+`mssb-league-season-v2` is the one record the organizer keeps and backs up.
+
+```mermaid
+erDiagram
+    SEASON ||--|{ CLUB : has
+    SEASON ||--o{ GAME : schedules
+    SEASON ||--o{ TRADE : records
+    CLUB ||--|{ PLAYER : "9 active + 1 reserve"
+    CLUB ||--|| STADIUM : owns
+    GAME ||--o| LINEUP : confirms
+    GAME ||--o| RESULT : "ends with"
+    LINEUP ||--|{ LINEUP_ROW : "9 per side"
+    RESULT ||--|{ STAT_LINE : "18 rows"
+    PLAYER ||--o{ LINEUP_ROW : "playerId"
+    PLAYER ||--o{ STAT_LINE : "playerId"
+```
+
+| Field | Contents |
 |---|---|
-| `tools/clonemaker` | The Clone Maker: Rust core (`core/`) and Tauri window (`app/`) for Windows, Mac and Linux. Contract between them: [API.md](tools/clonemaker/API.md); design notes: [core/README.md](tools/clonemaker/core/README.md). |
-| `tools/datamap` | List, extract and replace the game's files; stats, sounds and animations ([README](tools/datamap/README.md)). |
-| `tools/modding` | The original Python clone patcher (the reference the Rust core is tested against), the recolour audit and small inspectors. |
+| `id`, `name`, `locked` | The season. After `locked`, players only move by trade |
+| `teams[]` | `league` (club ID, name, code, colors), `player` (Rio username), `rows[9]` in batting order |
+| `reserves` | The tenth player, by club ID |
+| `hands` | Batting and throwing hand by player ID: `0` right, `1` left |
+| `venues` | Stadium by club ID: `fixed`, `wild` or `flex` |
+| `draft[]` | Who drafted whom, saved at the lock |
+| `proposals[]`, `trades[]` | Trade agreements (`pending`, `vetoed`, `executed`) and the executed moves |
+| `games[]` | The schedule, with lineup and result once they exist |
+| `discardedGameIds[]` | Aborted Rio games that may never be imported |
 
-Test builds of every change are under [Actions](https://github.com/Cjericho4/mssb-modding/actions)
-(artifacts, GitHub login needed).
+Ownership is checked by **replaying every trade from the draft**. If the result does not match the current rosters, the file is refused.
 
-### Making a release
+<details>
+<summary><b>Example: one club and one player</b></summary>
 
-1. Set the same new version in `tools/clonemaker/app/tauri.conf.json` and `tools/clonemaker/app/Cargo.toml`
-   (and the `mssb-clone-maker` entry in its `Cargo.lock`).
-2. Write the release notes: copy [release-notes/TEMPLATE.md](release-notes/TEMPLATE.md) to
-   `release-notes/v0.2.0.md` and fill it in (what's new, fixes, known issues, how to update).
-   Update the [Known issues](tools/clonemaker/README.md#known-issues) in the user guide to match.
-3. Commit and push, then `git tag v0.2.0 && git push origin v0.2.0`. Both build workflows check that the
-   tag matches the version and that the notes file exists, run the tests, and publish the release
-   `v0.2.0` with those notes, the Windows exe and the Mac zip.
+```json
+{
+  "player": "Summit",
+  "league": {
+    "teamId": "a14d2a75-d409-4f75-8fea-61065591b6e5",
+    "displayName": "Summit Pines",
+    "abbreviation": "PIN",
+    "uniformId": "standard",
+    "primaryColor": "#115346",
+    "secondaryColor": "#bfe591"
+  },
+  "rows": [
+    {
+      "playerId": "43e4590f-a1a2-4848-8b42-b37d1072d947",
+      "source": 2,
+      "label": "Cedar",
+      "number": "24",
+      "pos": 2,
+      "captain": false,
+      "star": false
+    }
+  ]
+}
+```
 
-### How it relates to mssb-dtk
+`source` 2 is DK and `pos` 2 is first base. A real club has nine rows, and the order of the rows is the batting order. `number` is text, so `07` stays `07`.
+</details>
 
-The game knowledge (addresses, table layouts, formats, the evidence behind them) lives in the
-decompilation repository's `.agent/` docs; a comment here that says `.agent/stats.md` means
-[that file in mssb-dtk](https://github.com/Cjericho4/mssb-dtk/tree/main/.agent). Developer helpers that
-read the decompilation (e.g. `tools/datamap/dev_tables.py`) expect a built mssb-dtk checkout next
-to this one (`../mssb-dtk`) or at `$MSSB_DTK`.
+<details>
+<summary><b>Example: one scheduled game</b></summary>
 
-Put the extracted game at `orig/GYQE01/` (ignored by git) for the tests that need it, e.g.
-`python3 tools/clonemaker/difftest.py`.
+```json
+{
+  "id": "d4822b33-9e3a-4919-89d2-90b4dcd7f53a",
+  "seriesId": "f4b9f4b0-f2e2-4748-b240-1eea0605a491",
+  "round": "Week 1 · Game 1",
+  "week": 1,
+  "gameNumber": 1,
+  "seriesLength": 3,
+  "playoff": false,
+  "away": "a14d2a75-d409-4f75-8fea-61065591b6e5",
+  "home": "9db1f8df-0813-40a2-ad73-3500102f1f40",
+  "host": "9db1f8df-0813-40a2-ad73-3500102f1f40",
+  "venueTeam": "9db1f8df-0813-40a2-ad73-3500102f1f40"
+}
+```
 
-## License
+Home, lobby host and stadium owner are separate on purpose. In game 3 of a regular series, the club that hosts and picks the park bats first.
 
-MIT (see [LICENSE](LICENSE)). The bundled fonts are under the SIL Open Font License (their
-`OFL-*.txt` files). Mario Superstar Baseball and its characters belong to Nintendo; this project is
-not affiliated with Nintendo.
+As the game moves along, it also gains:
+
+| Field | Added when |
+|---|---|
+| `lineup`, `tradeCount` | The lineup is confirmed. `tradeCount` records which trades had already happened |
+| `pack` | The pack is built. Holds its fingerprints |
+| `liveId` | Rio's real game ID is seen at the first event |
+| `result`, `pitching` | Both reports agree |
+</details>
+
+<details>
+<summary><b>Example: a stat line in a result</b></summary>
+
+```json
+{
+  "teamId": "a14d2a75-d409-4f75-8fea-61065591b6e5",
+  "id": "43e4590f-a1a2-4848-8b42-b37d1072d947",
+  "name": "Cedar",
+  "number": "24",
+  "ab": 5, "hits": 3, "hr": 1, "rbi": 2, "walks": 0,
+  "pitches": 0, "outs": 0, "strikeouts": 0
+}
+```
+
+The numbers here are an illustration. The club, name and number are copied into the line, so a later trade cannot rewrite it. Season totals add up lines by `id`.
+</details>
+
+### The files that move between people
+
+| File | Format | From → to | Contains |
+|---|---|---|---|
+| Season backup | `mssb-league-season-v2` | Organizer only | The whole season |
+| `Matchup.json` | `mssb-stock-matchup-v1` | Organizer → both players | One lineup and two fingerprints |
+| Matchup with designs | `mssb-league-designs-v1` | Organizer → both players | The same, plus original artwork you may share |
+| `hud.json` | Rio's own | League Desk → Rio | The starting state for Fast Reset |
+| Texture pack | Rio's own | Built on each computer | Pictures and `pack.json`. **Never shared** |
+| Result file | `mssb-private-result-v2` | Each player → organizer | Opening, final rows, score, plays, pitch counts |
+| Credit file | `mssb-desk-credit-v1` | League Desk → Stream Helper | A signed statement for one counted game |
+| Address book | `.prsh-book.zip` | Organizer → both players | Club badges and Rio usernames |
+
+`mssb-private-result-v1` is a shorter form for practice games and for games started from the menus.
+
+### How uniforms are layered
+
+Artwork is stored by owner, so it follows the right person or club:
+
+1. The original texture from the player's own disc
+2. The club's shared design, then its home or away design
+3. The player's own marks, such as a number
+
+A traded player keeps their personal layer and puts on the new club's uniform.
+
+### How two computers prove they match
+
+The pack fingerprint is one SHA-256 over the texture code, the lineup, the starting HUD and every picture. If one pixel, player or line of code differs, the fingerprint differs and the install is refused.
+
+## Safeguards
+
+- **Practice never counts.** Rehearsals stay out of the standings and the season totals.
+- **Two reports, one result.** An official Fast Reset game needs matching files from both players.
+- **No repeats.** The same Rio game cannot be recorded twice in a season, and it cannot earn a second, different credit even after a backup is restored.
+- **Fresh starts only.** A resumed game, a quit, a tie or an unfinished game earns no credit.
+- **Live labels fail safe.** If Rio and Stream Helper disagree, the names disappear. A wrong name is worse than none.
+- **No game files in this repository.** You need your own copy of the game. Discs, texture packs and extracted textures stay out of git. A few older Clone Maker screenshots show the game's characters.
+
+What it cannot do: result files carry no proof of who sent them, so the organizer should get each one directly from its player.
+
+## What is proven and what is not
+
+| Area | State |
+|---|---|
+| Rosters, trades, schedule, standings, backups | **Works.** A simulated season with 14 clubs, 140 players and 273 games passes |
+| Pack building and refusal of wrong files | **Works**, checked with all 54 characters |
+| Duplicate looks and correct rows, offline | **Works** in full nine-inning games on official Rio 2.3.0 |
+| Duplicate looks online | **Partly.** In one private Mac and Linux session, five DKs kept their looks through position and pitching changes. It was stopped on purpose, so there was no final score |
+| Importing a finished online game | **Not yet done** |
+| Credit through Stream Helper | Tested on running servers with **simulated games only** |
+| Two live streams in OBS | Tested with simulated feeds in a browser. **OBS itself is untested** |
+| Windows | **Not tested** by a person |
+| Lineups with Superstars | **Blocked** in Fast Reset. Starting from Rio's menus is a pilot |
+
+**Next steps:** one complete nine-inning online game, then a test on Windows. We are also testing a second texture code that goes by club logo and character. It would allow one pack per club for a whole season instead of a new pack for each game. It is not part of this version.
+
+This version is built for one league format: 14 clubs, ten players each, three-game series over a six-week season plus floating series, and playoffs of three, five or seven games. Other league sizes need changes.
+
+## Open questions for Rio and Stream Helper developers
+
+1. Could a league game mode include the texture code, and who would review it?
+2. Is Fast Reset acceptable for scheduled league games? If so, could Rio mark a fresh start differently from a resumed one?
+3. Is there a way to run a private test in a real game mode without posting to public stats?
+4. Would an optional league player ID in Rio's HUD and reports be useful to anyone else?
+5. Should Fast Reset apply Superstars, or is leaving them out intended?
+
+## Build and test
+
+You need Rust, Node 22 or later, and on Linux the WebKitGTK packages that Tauri uses. Run these in `tools/clonemaker/app`.
+
+```sh
+cargo run --release              # open the app, then choose League Desk
+node --test selftest/*.test.mjs  # season rules, lineups, results and credit
+cargo test --locked              # files, packs, signatures and the label page
+node selftest/season-long.mjs    # simulate a whole season
+```
+
+To look around without a game disc, choose **League Desk → Try an exhibition**.
+
+### More documentation
+
+| For | Read |
+|---|---|
+| Organizers and players | [User guide](tools/clonemaker/app/docs/league-desk.md) · [Draft CSV](tools/clonemaker/app/docs/season-draft.md) · [Rio setup](tools/clonemaker/app/docs/stock-setup.md) |
+| Streamers | [OBS labels](tools/clonemaker/app/docs/stock-overlay.md) · [Stream Helper book](tools/clonemaker/app/docs/stock-book.md) |
+| Developers | [Design review with Rio source references](tools/clonemaker/app/docs/league-review.md) · [Result checks](tools/clonemaker/app/docs/stock-report-contract.md) · [Fast Reset credit](tools/clonemaker/app/docs/fast-reset-credit.md) · [Superstar findings](tools/clonemaker/app/docs/stock-star-review.md) |
+| The surrounding app | [Clone Maker guide](tools/clonemaker/README.md) |
+
+---
+
+[MIT licensed](LICENSE). A fan project, not affiliated with Nintendo, Namco or Project Rio.
