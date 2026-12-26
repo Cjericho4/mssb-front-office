@@ -1,5 +1,39 @@
 # What was tested, and where
 
-**The full record with evidence is kept by the tester**, not by the person who wrote the code. This page is the summary. A line is only here if there is a written result behind it.
+State of 26 December 2026, 00:36 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
 
-To be filled from the test record. Until then see the table in the [README](../../README.md#what-is-proven-and-what-is-not).
+**In one sentence:** ready for a supervised demonstration of rosters; not ready for league games that need player statistics on Rio Web.
+
+## By system
+
+| | Windows 11 | macOS (Apple chip) | Linux (x86-64) |
+|---|---|---|---|
+| League Desk: season rules, 173 checks | Not tested | Pass | Pass |
+| Roster files, written and read back with Rio's reader | Not tested | Pass, 2 runs | Pass, 1 run |
+| League Desk in its window | Not tested | Not tested by hand | Automatic test in a browser |
+| Official Rio 2.3.0, private sessions with set lineups | Not tested | Three short sessions, stopped on purpose | The same sessions. Rio failed on stopping |
+| Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
+| Prototype: looks by roster spot | Not tested | Two one-inning games | The same games. Rio crashed after two of three stops |
+| Labels for batter, pitcher, runners | Not tested | Batter and pitcher in a browser | Also runners, with replayed data |
+| Two streams in OBS at the same time | Not tested | Not tested | Not tested |
+
+## By question
+
+| Question | Answer today | Evidence |
+|---|---|---|
+| Do identities survive edits and trades? | Yes in the files. Two clubs, five DKs, order, positions, hands, a Superstar and a trade. Six broken and two outdated files were refused | File test, 26 December. Rio's own reader and writer, with stand-ins for its file and table helpers. **Not** the window in Rio |
+| Do five DKs keep their stats apart in a real game? | Yes. Both final reports had the same 18 rows and 181 events after number formatting | One nine-inning private game, 25 December, club texture code. Fixed batting order |
+| Do looks follow the player? | Yes in what was seen: two lineups, ports and sides changed, both screens | Prototype, one inning each. No runners on base in those online innings |
+| Does a wrong lineup or a missing pack cause a desync? | No. A different lineup is refused. A missing looks folder only changes that player's own screen | Prototype, one try each |
+| Are runners shown with their own names? | Yes in League Desk's label page. Stream Helper's own layouts still show the character | Replayed data on real servers, 25 December |
+| Is a second copy of a result refused? | Yes, and a wrong game and a crashed game too | After the nine-inning game |
+
+## Not tested at all
+- A new match from rosters, because it does not exist in Rio yet.
+- An upload to Rio Web. We never send test games to the live service.
+- Superstars online with League Desk.
+- Two people running a whole league evening. Every game so far was driven by scripts or by an agent.
+- Windows with anything of League Desk. This is next.
+
+## How a test is written down
+System and version, exact build or commit, date, number of tries, what was seen, the exact message of each error, clean-up, and what was not covered. A failure stays in the record after its fix, with a link to the retest.
