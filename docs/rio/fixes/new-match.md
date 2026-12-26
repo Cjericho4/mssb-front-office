@@ -121,11 +121,11 @@ Unit tests: `ninja unittests`, or `MSB_NewMatchTest` alone.
 
 ## Tested
 
-Linux x86-64, 26 December 2026, original US disc. Offline, without a network, no video output. "Base" is `97f49f67` unchanged. The prototype is Rio 2.3.0 plus this branch.
+Linux x86-64, 26 December 2026, original US disc. Offline, without a network. Without video output, unless a test says otherwise. "Base" is `97f49f67` unchanged. The prototype is Rio 2.3.0 plus this branch.
 
 | Test | Build | How often | Result |
 |---|---|---|---|
-| Two teams set up in the real menus, against the same teams started from rosters. Each team has two of the same character, eight superstars in all, five changed hands, four swapped pairs of positions, player 2 away | Menus on base, rosters on the prototype | Menus 1, rosters 2 | At the first pitch these are equal byte for byte: all 18 roster rows, lineup and positions, 9 fielders, pitcher stats, scores and count. Also equal: captains, logos (10 and 7), team stars (5 and 2), 8 superstars. What differs in the match data: the CPU's level, one byte of the settings that has no name yet, and frame counters. What the skipped menus use (cursors, draft screen) differs too |
+| Two teams set up in the real menus, against the same teams started from rosters. Each team has two of the same character, eight superstars in all, five changed hands, four swaps on the lineup screen, player 2 away | Menus on base, rosters on the prototype | Menus 1, rosters 2 | At the first pitch these are equal byte for byte: all 18 roster rows, lineup and positions, 9 fielders, pitcher stats, scores and count. Also equal: captains, logos (10 and 7), team stars (5 and 2), 8 superstars. What differs in the match data: the CPU's level, one byte of the settings that has no name yet, and frame counters. What the skipped menus use (cursors, draft screen) differs too |
 | First HUD file of both | the same | 1 | Only the Game ID and the added player IDs differ |
 | The same without logos in the rosters | Prototype | 1 | The game picks the same logos as in the menus |
 | Bowser Castle, player 1 away, 3 innings, star skills and mercy off, two controllers, a DK captain with two more DKs, one roster without a logo | Prototype | 1, three pitches | All rows and settings as in the rosters. Team stars 0, because star skills are off |
@@ -139,6 +139,17 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network, no
 | Unit tests | Prototype | 1 | All 37 test programs pass, with 12 new tests for this. With the NetPlay check there are 16 |
 | The template | Pull request #24 rebuilt with the tools named in the source | 1 | The same words as the 2.3.0 template, so the build is right |
 
+**With pictures**, on 26 December 2026: one Rio program with Vulkan on an RTX 2070, offline, two controllers. The build has this branch and the looks. We looked at screenshots and at still pictures from the recorded video, one every half second to four seconds.
+
+| Test | How often | Result |
+|---|---|---|
+| A match from rosters in Mario Stadium. Two DKs and two Toads on one team, two DKs and a Toad on the other, five of them with a look of their own | 1, into the second inning | Every look is on the right player: at bat, on the mound, in the field and on base. The Toad and the DK without a look are normal |
+| Pitcher and catcher swapped in the pause menu of that match | 1 | Both looks went with their players |
+| The other lineup in Bowser Castle, one inning, until the game was over | 1 | The visiting DK wears the other look of that player. The rest is right too |
+| Back to the menus after each of the two matches, then a match with a DK and a Toad that stand where players with looks stood | 2 | Nobody wears a look |
+
+The game's portraits, icons and the Swap Positions screen show the normal characters. The looks don't change those.
+
 **NetPlay**, on 26 December 2026: two Rio programs on one Linux computer, connected directly, without any other network. The build is Rio 2.3.0 with this branch, the looks and some fixes. It only knows a private server. A stand-in for it accepted the two made-up accounts.
 
 | Test | How often | Result |
@@ -147,6 +158,7 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network, no
 | The guest has two equal characters in another order | 2 | No start. Both chats name the guest and the four parts that differ |
 | The guest has no match | 2 | No start. Both chats say that one side has no match set up |
 | A new match from a nine-inning lineup, first pitches | 2 | The same on both. Team stars 3 and 5 |
+| A nine-inning league game until it was over. Two outfielders swapped in the second inning, a new pitcher in the fourth | 2 | 12-6 after nine innings, 20-8 after five by the mercy rule. The first HUD, the last HUD and the stat file have the same values on both sides, and so has every HUD file that we kept from both. "Loaded from HUD" 0. League Desk records both games as practice games: its season needs a game mode for a game that counts, and there is none |
 | No match on both sides, after a match in the same lobby | 3 | Both are in the normal menus |
 | Start with nobody on player 2's port | 1 | Refused, and the chat says why |
 | The guest is killed, once after a swap of positions. It joins again, the host turns on Fast Reset | 2 | "Loaded from HUD" 1, the same new Game ID, order, positions and IDs on both sides. The looks are there again (log only) |
@@ -157,7 +169,7 @@ Not tested:
 
 - NetPlay between two computers, through a traversal server, with spectators or with more than two players.
 - Windows and macOS. The Visual Studio project files were changed but not built.
-- With pictures on the screen. All runs read the game's memory and files.
+- Pictures with Direct3D, Metal or OpenGL, and pictures during NetPlay.
 - Player 2 on port 3 or 4. The payload and the check of the ports have unit tests, a match does not.
 - A game mode. In a game mode every client makes the codes itself, so the check matters even more.
 - A new match without the test file, because there is no lobby. That a waiting match is forgotten when somebody leaves the lobby was read, and tested as a function.

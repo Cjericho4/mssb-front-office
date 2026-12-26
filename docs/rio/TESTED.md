@@ -1,6 +1,6 @@
 # What was tested, and where
 
-State of 26 December 2026, 02:10 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
+State of 26 December 2026, 05:45 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. One exception: the tests of the new match from rosters were so far run by the side that built it. They say so, and the tester's own run is still open. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
 
 **In one sentence:** ready for a supervised demonstration of rosters; not ready for league games that need player statistics on Rio Web.
 
@@ -15,6 +15,7 @@ State of 26 December 2026, 02:10 Mountain time. The tester keeps the full record
 | Official Rio 2.3.0, private sessions with set lineups | Not tested | Three short sessions, stopped on purpose | The same sessions. Rio failed on stopping |
 | Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
 | Prototype: looks by roster spot | Built, automatic tests only | Four one-inning games | The same games. The older build crashed after two of three stops. The build with the fix: ten of ten stops clean, five from each side. The Mac was always the host |
+| Prototype: a new match from two rosters | Built, automatic tests only | Not tested | By the builders: two league games between two programs on one computer, 12-6 after nine innings and 20-8 by the mercy rule, without a picture. Two more matches with a picture, offline |
 | Labels for batter, pitcher, runners | Not tested | In a browser with made-up data: two views of one game | Also with replayed data on real Stream Helper servers |
 | Official Stream Helper 2.1.0 beside a live game, its data and not a stream in OBS | Not tested | Two innings. Batter, pitcher and bases right in 129 of 130 updates | The same innings, the same one update late |
 | Two streams in OBS at the same time | Not tested | Not tested | Not tested |
@@ -26,6 +27,8 @@ State of 26 December 2026, 02:10 Mountain time. The tester keeps the full record
 | Do identities survive edits and trades? | Yes in the files. Two clubs, five DKs, order, positions, hands, a Superstar and a trade. Six broken and two outdated files were refused | File test, 26 December. Rio's own reader and writer, with stand-ins for its file and table helpers. On the Mac also through Rio's real roster window: all 20 IDs and looks survived changed positions, hands, order and a Superstar |
 | Do five DKs keep their stats apart in a real game? | Yes. Both final reports had the same 18 rows and 181 events after number formatting | One nine-inning private game, 25 December, club texture code. Fixed batting order |
 | Do looks follow the player? | Yes in what was seen, also for runners on three bases, two position swaps and a pitching change in online innings. With the last build, all 130 recorded moments of two innings were equal on both computers. Seen on both screens: two lineups with another batting order and the clubs on the other side. Online the Mac was always on port 1 and Linux on port 2 | Prototype, four online innings, single pictures and not every camera view |
+| Can a whole league game start from two rosters? | Yes, on one computer. Nine innings, a swap of two outfielders and a new pitcher. Both sides' stat files had the same values, 223 plays, `Loaded from HUD: 0`. League Desk linked all 18 stat lines to the right people, and refused the same result with a changed score, a missing side or two exchanged IDs. It was recorded as a practice game, so it does not count in the standings | By the builders, 26 December, Linux, two programs, scripts on both controllers. League Desk's functions were called from a script, not clicked in its window |
+| Do the looks show in a match from rosters? | Yes. Five looks on the right players in two matches, also after pitcher and catcher swapped. After going back to the menus, a normal match shows normal characters | By the builders, 26 December, Linux with Vulkan, offline. The game's portraits and icons never change |
 | Does a wrong lineup or a missing pack cause a desync? | No. A different lineup is refused. A missing looks folder only changes that player's own screen | Prototype, one try each |
 | Are runners shown with their own names? | Yes in League Desk's label page, but not yet in a live game. Stream Helper's own board says DK, Toad, DK; Rio's file has the right roster spots | Replayed data on real servers, 25 December. The live board, 26 December |
 | Do two copies keep their pitching stats apart after a change on the mound? | Yes. One DK kept two pitches, the other got seven pitches and three strikeouts, on both computers | One online inning, 26 December |
@@ -35,7 +38,8 @@ State of 26 December 2026, 02:10 Mountain time. The tester keeps the full record
 | Is a second copy of a result refused? | Yes, and a wrong game and a crashed game too | After the nine-inning game |
 
 ## Not tested at all
-- A new match from rosters between two real computers, on Windows or on a Mac, and what it looks like on the screen. On one Linux computer two programs have finished two one-inning NetPlay games, and one program two nine-inning games offline.
+- A new match from rosters between two real computers, and on Windows or a Mac. Its picture during NetPlay, and with Direct3D, Metal or OpenGL.
+- A real game with a Rio game mode, so one that counts in the standings. League Desk's path for it is only tested with made-up files.
 - An upload to Rio Web. We never send test games to the live service. Only the function that reads a report was run, on Linux with made-up reports and without a database: a new game with five DKs gave 18 separate player rows, a resumed one only a result.
 - Superstars online with League Desk.
 - Two people running a whole league evening. All recorded games were driven by scripts or by an agent.

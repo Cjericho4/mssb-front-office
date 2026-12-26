@@ -6,7 +6,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 |---|---|---|---|
 | 1 | Superstars in Boot To Match | gecko | Patch, tested offline |
 | 2 | Chemistry stars in Boot To Match (Q1) | gecko | Patch, tested offline |
-| 3 | New match from rosters, player ID in the files | client | Prototype. Works offline, and in NetPlay between two programs on one Linux computer |
+| 3 | New match from rosters, player ID in the files | client | Prototype. A nine-inning game works in NetPlay between two programs on one Linux computer |
 | 4 | Looks that follow a player | gecko and client | Prototype, tested online between Mac and Linux: two lineups, four innings |
 | 5 | Eight fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
 | 6 | Runner spots and the pitcher after a swap | Stream Helper | Two branches with one commit each in our public fork, all their tests pass |
@@ -35,7 +35,8 @@ A private client starts a new match from two roster files, without the menus: in
 - A normal game without rosters writes the same files as before.
 
 - NetPlay between two Rio programs on one Linux computer, without a picture: two finished one-inning games with the same values in all stat and HUD files of both sides. A different or missing match is refused, and the chat on both sides names what differs. After a killed program and a Fast Reset, order, positions and IDs were right on both sides.
-- League Desk accepts the start and the end of a nine-inning game from rosters.
+- Two league games in the same setup, with a swap in the field and a new pitcher: 12-6 after nine innings, and 20-8 ended by the mercy rule. Same values in both stat files, and League Desk links all 18 lines to the right people. Recorded as practice games.
+- With a picture, offline: five looks on the right players in two matches, and normal characters in the menu match after them.
 
 **What it leaves to the lobby:** menu bans, automatic Superstars, assist settings, drop spots, the level of the CPU. It refuses Toy Field and the night version of Mario Stadium, because it cannot start them.
 

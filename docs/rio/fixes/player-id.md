@@ -103,6 +103,8 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network, no
 | The guest has two DKs in another order, so that only the IDs, positions, captain and looks differ | 2 | No start. The chat names the player IDs |
 | The guest is killed, once after a swap. Then Fast Reset | 2 | The IDs are on the same rows on both sides |
 | The files of a nine-inning start and of a finished game in League Desk, which compares the IDs with its own lineup | 1 each | Accepted |
+| A nine-inning league game until it was over, with a swap of two outfielders and a new pitcher after the first inning. Each side saves its result from its own files, and League Desk compares the two | 2 games: 12-6 after nine innings, 20-8 after five by the mercy rule | Recorded as practice games. All 18 lines are on the right player, with four DKs and three Toads in the lineup. Pitches, hits, RBI and strikeouts, counted again from the single plays, are the same (223 and 181 plays). The new pitcher's 69 and 32 pitches are on the new pitcher's ID |
+| The same two results with something wrong: one side only, one side twice, another score on one side, or the IDs of two DKs exchanged in both | 1 each per game | Refused |
 
 ## Not tested and open questions for the Rio developers
 
