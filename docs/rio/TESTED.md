@@ -30,7 +30,7 @@ State of 26 December 2026, 00:36 Mountain time. The tester keeps the full record
 | Is a second copy of a result refused? | Yes, and a wrong game and a crashed game too | After the nine-inning game |
 
 ## Not tested at all
-- A new match from rosters, because it does not exist in Rio yet.
+- A new match from rosters in NetPlay, on Windows or on a Mac. A private prototype works offline on Linux, for one inning.
 - An upload to Rio Web. We never send test games to the live service. Only the function that reads a report was run, on Linux with made-up reports and without a database: a new game with five DKs gave 18 separate player rows, a resumed one only a result.
 - Superstars online with League Desk.
 - Two people running a whole league evening. All recorded games were driven by scripts or by an agent.

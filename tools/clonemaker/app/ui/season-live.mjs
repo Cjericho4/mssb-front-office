@@ -1,5 +1,5 @@
 import {ensureBootSupported} from "./stock-hud.mjs";
-import {stockLogos,checkPack,checkOpening} from "./stock-results.mjs";
+import {stockLogos,checkPack,checkOpening,checkPlayerIds} from "./stock-results.mjs";
 import {positions} from "./rio-roster.mjs";
 import {validateBook} from "./league-book.mjs";
 import {currentLineup,validateSnapshot,sides} from "./season-match.mjs";
@@ -48,6 +48,7 @@ export function checkLiveStart(l,hud) {
   check(hud.Inning===1 && hud["Half Inning"]===0 && hud["Away Score"]===0 && hud["Home Score"]===0 &&
     hud["Event Num"]==="0a","Link the live decoded HUD before the first play.");
   checkOpening(l,hud);
+  checkPlayerIds(l,hud);
   for (const side of sides) {
     const expected=l[side];
     const label=side==="away" ? "Away" : "Home";

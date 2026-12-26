@@ -35,6 +35,24 @@ export function checkPack(lineup,pack) {
   return key;
 }
 
+// A Rio that starts games from rosters can copy each roster's "Player ID" to the player's row. That is the
+// only way to notice that two copies of a character with the same hands were swapped before the game.
+// Released versions write no IDs, so none at all is fine. A part of them, or a wrong one, is not.
+export function checkPlayerIds(lineup,rows) {
+  const all=["Away","Home"].flatMap(label=>lineup[label.toLowerCase()].players.map((p,i)=>
+    ({key:label+" Roster "+i,p,id:rows?.[label+" Roster "+i]?.["Player ID"]})));
+  if (all.every(r=>r.id===undefined)) return false;
+  for (const {key,p,id} of all) {
+    const name=(p.number ? "#"+p.number+" " : "")+(p.displayName || p.character);
+    check(typeof id==="string","The file has player IDs, but none at "+key+" ("+name+").");
+    const other=all.find(r=>r.p.playerId===id.toLowerCase());
+    check(id.toLowerCase()===p.playerId.toLowerCase(),key+" should be "+name+", but Rio has "+
+      (other ? (other.p.number ? "#"+other.p.number+" " : "")+(other.p.displayName || other.p.character) : "a player who is not in this lineup")+
+      " there. This game was started with another roster.");
+  }
+  return true;
+}
+
 export function checkOpening(lineup,event) {
   check(event["Batter Roster Loc"]===0 &&
     event["Pitcher Roster Loc"]===lineup.home.players.findIndex(p=>p.fieldingPosition===0),
@@ -179,6 +197,8 @@ export function readStockEvidence(game, {report,hud}, book) {
     report.GameID === hud.GameID && (lineup.rioGameId === undefined || lineup.rioGameId === report.GameID),
     "Use matching final Rio game IDs.");
   check(Object.keys(report["Character Game Stats"] ?? {}).length === 18, "Check all 18 roster rows.");
+  check(checkPlayerIds(lineup,hud)===checkPlayerIds(lineup,report["Character Game Stats"]),
+    "Only one of the two files has player IDs. Use the final HUD and the report of the same game.");
   checkFinish(report,hud);
   if (game.seriesId) checkOpening(lineup,report.Events[0]);
   const sides = new Map([

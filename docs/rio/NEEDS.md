@@ -3,6 +3,8 @@
 Sorted by importance for a league night. Each entry says what we need, why, and how we would both notice that it works. "Decision" means that we only need an answer, not code.
 
 ## 1. A match from rosters that counts as a new game
+*We have a private prototype of this that works offline: [new-match](fixes/new-match.md). It shows that it can be done, and what is left to decide. It is not a finished feature.*
+
 **Need:** the lobby starts a match from two saved rosters. The match has a new Game ID and `"Loaded from HUD": 0` in the HUD and the stat files.
 
 **Why:** in the public server code (`app/views/populate_db.py` at `a4f442e`), a game with `Loaded from HUD: 1` is recorded as a result in `GameHistory`. The rows for the game, its players and its events are skipped. Both ways answer `OK`, so the client cannot see the difference. With Fast Reset, a league game would therefore have no player stats there. We ran only this function with made-up reports and without a database; we have never sent a game.

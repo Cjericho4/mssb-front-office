@@ -6,7 +6,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 |---|---|---|---|
 | 1 | Superstars in Boot To Match | gecko | Patch, tested offline |
 | 2 | Chemistry stars in Boot To Match (Q1) | gecko | Patch, tested offline |
-| 3 | New match from rosters, player ID in the files | client | Prototype in work |
+| 3 | New match from rosters, player ID in the files | client | Prototype, works offline on Linux. NetPlay not tried |
 | 4 | Looks that follow a player | gecko and client | Prototype, tested online for one inning in two lineups |
 | 5 | Seven fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
 | 6 | Runner spots in Stream Helper | Stream Helper | One commit in our public fork, all their tests pass |
@@ -23,7 +23,20 @@ Today the superstar setting goes to `stats.UnusedBytes[0]`, which nothing reads.
 This answers Q1: yes, the game can set them. The draft screen fills `chemWCaptain`, a function at `0x800670A0` turns it into `startingChemStars`, and `initializeGame` copies that to `TeamStars`. Boot To Match skips the first two steps. With the patch, two teams that get 5 and 2 stars in the menus get 5 and 2 when booted, instead of 0 and 0. Codes that change the chemistry table count too.
 
 ## 3. New match from rosters, and the player ID
-In work: a client that starts a new match from two roster files (inning 1, 0-0, `Loaded from HUD: 0`, new Game ID, Superstars and chemistry stars) and copies `Player ID` into the HUD and the stat files. It has its own document when it is tested.
+Pages with all details: [new-match](fixes/new-match.md) and [player-id](fixes/player-id.md).
+
+A private client starts a new match from two roster files, without the menus: inning 1, 0-0, `Loaded from HUD: 0`, a new Game ID, Superstars with their bonus and chemistry stars. It copies `Player ID` into the HUD and the stat files.
+
+**What was shown, offline on Linux:**
+- The same teams once through the menus of the unmodified client and once from rosters: at the first pitch all 18 roster rows, the lineup, the fielders and the pitchers were equal byte for byte, and so were captains, logos and team stars (5 and 2).
+- One complete one-inning game with a pitcher swap: every ID stayed with its player, in all files.
+- A crash in the middle and a resume: marked as resumed, IDs kept.
+- The public server function `process_game` (`33f1566`), run locally with an empty database, took the finished game: 18 player rows. It ignores the ID.
+- A normal game without rosters writes the same files as before.
+
+**What it leaves to the lobby:** menu bans, automatic Superstars, assist settings, drop spots, the level of the CPU. It refuses Toy Field and the night version of Mario Stadium, because it cannot start them.
+
+**League Desk is ready for these files:** it checks all 18 IDs at the start and at the end of a game. So it notices when two copies of a character changed places, which no value in today's files can show.
 
 ## 4. Looks that follow a player
 Page with all details: [player-looks](fixes/player-looks.md).

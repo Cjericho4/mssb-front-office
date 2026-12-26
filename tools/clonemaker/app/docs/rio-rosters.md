@@ -43,6 +43,14 @@ The extra key names are our proposal to the Rio developers. They can still chang
 
 **Known trap in Rio's branch:** changing the character of a spot keeps the extra keys. The new character then has the old player's ID and look. Move players instead, or save the club again from League Desk.
 
+## Player IDs in Rio's files
+
+A private prototype of Rio copies `Player ID` into each `Away Roster N` and `Home Roster N` of the HUD and the final report. Released versions do not. League Desk accepts both:
+
+- **No IDs at all:** as before. It trusts the confirmed batting order.
+- **All 18 IDs:** each must belong to the player whom the confirmed lineup has in that spot. If not, League Desk names both players and stops, when you link the live game and when you import the result. This is the only way to notice that two copies of a character with the same hands changed places before the game.
+- **Only some IDs, a foreign one, or IDs in only one of the two files:** it stops.
+
 ## The looks folder
 
 ```text
