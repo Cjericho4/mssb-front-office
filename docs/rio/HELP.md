@@ -7,7 +7,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 | 1 | Superstars in Boot To Match | gecko | Patch, tested offline |
 | 2 | Chemistry stars in Boot To Match (Q1) | gecko | Patch, tested offline |
 | 3 | New match from rosters, player ID in the files | client | Prototype, works offline on Linux. NetPlay not tried |
-| 4 | Looks that follow a player | gecko and client | Prototype, tested online for one inning in two lineups |
+| 4 | Looks that follow a player | gecko and client | Prototype, tested online between Mac and Linux: two lineups, four innings |
 | 5 | Seven fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
 | 6 | Runner spots in Stream Helper | Stream Helper | One commit in our public fork, all their tests pass |
 | 7 | Testing on three systems | all | Windows, macOS and Linux |
@@ -56,7 +56,7 @@ Seven branches in our public fork, each with one commit on the official `master`
 
 | Problem | System | How sure is the fix |
 |---|---|---|
-| [Rio crashes after a game is stopped](fixes/linux-stop-crash.md) (Vulkan) | Linux, NVIDIA | 4 crashes in 40 stops before, 0 in 100 after |
+| [Rio crashes after a game is stopped](fixes/linux-stop-crash.md) (Vulkan) | Linux, NVIDIA | 4 crashes in 40 stops before, 0 in 100 after. In NetPlay 0 in 10 |
 | [Rio closes itself if the "stop?" question is open when the game ends](fixes/mac-stop-question-crash.md) | macOS | 8 of 16 window cases failed before, none after, in a test on Linux. Not run on a Mac |
 | [The last batter is missing in the fielders' counts](fixes/last-batter-fielding.md) | All | New tests fail without it. No complete game yet |
 | [Superstars are lost in a Fast Reset](fixes/fast-reset-superstars.md) | All | All 18 roster rows equal to the menu, offline |

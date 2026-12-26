@@ -1,6 +1,6 @@
 # What was tested, and where
 
-State of 26 December 2026, 01:55 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
+State of 26 December 2026, 02:05 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
 
 **In one sentence:** ready for a supervised demonstration of rosters; not ready for league games that need player statistics on Rio Web.
 
@@ -14,7 +14,7 @@ State of 26 December 2026, 01:55 Mountain time. The tester keeps the full record
 | League Desk in its window | Automatic self-test on GitHub's Windows computer, without a game | Not tested by hand | Automatic test in a browser |
 | Official Rio 2.3.0, private sessions with set lineups | Not tested | Three short sessions, stopped on purpose | The same sessions. Rio failed on stopping |
 | Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
-| Prototype: looks by roster spot | Built, automatic tests only | Three one-inning games | The same games. The older build crashed after two of three stops. The build with the fix: three of three stops clean so far |
+| Prototype: looks by roster spot | Built, automatic tests only | Four one-inning games | The same games. The older build crashed after two of three stops. The build with the fix: ten of ten stops clean, five from each side |
 | Labels for batter, pitcher, runners | Not tested | In a browser with made-up data: two views of one game | Also with replayed data on real Stream Helper servers |
 | Official Stream Helper 2.1.0 beside a live game | Not tested | One inning | The same inning |
 | Two streams in OBS at the same time | Not tested | Not tested | Not tested |
@@ -25,10 +25,11 @@ State of 26 December 2026, 01:55 Mountain time. The tester keeps the full record
 |---|---|---|
 | Do identities survive edits and trades? | Yes in the files. Two clubs, five DKs, order, positions, hands, a Superstar and a trade. Six broken and two outdated files were refused | File test, 26 December. Rio's own reader and writer, with stand-ins for its file and table helpers. On the Mac also through Rio's real roster window: all 20 IDs and looks survived changed positions, hands, order and a Superstar |
 | Do five DKs keep their stats apart in a real game? | Yes. Both final reports had the same 18 rows and 181 events after number formatting | One nine-inning private game, 25 December, club texture code. Fixed batting order |
-| Do looks follow the player? | Yes in what was seen, also for runners on three bases, two position swaps and a pitching change in one online inning (62 of 62 recorded moments equal on both computers). Seen on both screens: two lineups with another batting order and the clubs on the other side. Online the Mac was always on port 1 and Linux on port 2 | Prototype, three online innings, single pictures and not every camera view |
+| Do looks follow the player? | Yes in what was seen, also for runners on three bases, two position swaps and a pitching change in online innings. With the last build, all 130 recorded moments of two innings were equal on both computers. Seen on both screens: two lineups with another batting order and the clubs on the other side. Online the Mac was always on port 1 and Linux on port 2 | Prototype, four online innings, single pictures and not every camera view |
 | Does a wrong lineup or a missing pack cause a desync? | No. A different lineup is refused. A missing looks folder only changes that player's own screen | Prototype, one try each |
 | Are runners shown with their own names? | Yes in League Desk's label page, but not yet in a live game. Stream Helper's own board says DK, Toad, DK; Rio's file has the right roster spots | Replayed data on real servers, 25 December. The live board, 26 December |
 | Do two copies keep their pitching stats apart after a change on the mound? | Yes. One DK kept two pitches, the other got seven pitches and three strikeouts, on both computers | One online inning, 26 December |
+| Is the live file always consistent? | No. In the first update after a position swap, Rio's HUD still had the old field map (two of two swaps), once together with the new pitcher. The next update was right. League Desk hides its labels while the sources disagree; Stream Helper's board showed the old pitcher for that moment | Both computers, 26 December |
 | Is a second copy of a result refused? | Yes, and a wrong game and a crashed game too | After the nine-inning game |
 
 ## Not tested at all
