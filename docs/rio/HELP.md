@@ -8,8 +8,8 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 | 2 | Chemistry stars in Boot To Match (Q1) | gecko | Patch, tested offline |
 | 3 | New match from rosters, player ID in the files | client | Prototype. A nine-inning NetPlay game between a Mac and a Linux computer is complete |
 | 4 | Looks that follow a player | gecko and client | Prototype, tested online between Mac and Linux: two lineups, four innings |
-| 5 | Eight fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
-| 6 | Runner spots and the pitcher after a swap | Stream Helper | Two branches with one commit each in our public fork, all their tests pass |
+| 5 | Nine fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
+| 6 | Runner spots, the pitcher after a swap, and "Final" at the end | Stream Helper | Three branches with one commit each in our public fork, all their tests pass |
 | 7 | Testing on three systems | all | Windows, macOS and Linux |
 | 8 | Draft sheet to rosters (phase 1b) | leagues | Works in League Desk, from CSV |
 | 9 | Two improvements for the roster window | client, `roster-manager` | One commit each in our public fork, tested on Linux without a display |
@@ -57,7 +57,7 @@ Page with all details: [player-looks](fixes/player-looks.md).
 **The other way:** the client could note which roster spot each model's memory belongs to and let the texture cache use that. Then no game memory changes and no code is needed. It touches Dolphin's texture cache, so it is your call. We have only read the source for this.
 
 ## 5. Fixes for Rio 2.3.0
-Eight branches in our public fork, each with one commit on the official `master` 7e5b6a54, so any of them can become a pull request alone. Official 2.3.0 has all eight faults. Each has a page with problem, cause, change, how to test it, what was tested and what was not: [fixes](fixes/README.md).
+Nine branches in our public fork, each with one commit on the official `master` 7e5b6a54, so any of them can become a pull request alone. Official 2.3.0 has all nine faults. Each has a page with problem, cause, change, how to test it, what was tested and what was not: [fixes](fixes/README.md).
 
 | Problem | System | How sure is the fix |
 |---|---|---|
@@ -68,6 +68,7 @@ Eight branches in our public fork, each with one commit on the official `master`
 | [Superstars are lost in a Fast Reset](fixes/fast-reset-superstars.md) | All | All 18 roster rows equal to the menu, offline |
 | [The game freezes with custom textures](fixes/texture-monitor-freeze.md) | Seen on Linux | Tests only |
 | [Unchanged textures are loaded again and again](fixes/unchanged-textures-reload.md) | All | Test fails without it |
+| [A baseball mod with its own name gets the golf lobby](fixes/lobby-game-id.md) | All | Seen before, gone after. The lobby of the normal game is the same, pixel for pixel |
 | [False "already inserted" message, deleted textures stay active](fixes/texture-packs-searched-twice.md) | All | Seen before, gone after |
 
 The stop crash is also in Dolphin's current `master` and in the 2612 branch, by reading.
@@ -76,6 +77,8 @@ The stop crash is also in Dolphin's current `master` and in the 2612 branch, by 
 One commit adds `runner1_roster_index` to `runner3_roster_index` beside the names. Existing layouts stay as they are, and no layout uses the new fields yet. Tested with replayed frames in both scoreboard orientations. Page: [runner-roster-slots](fixes/runner-roster-slots.md).
 
 A second branch, `fix/pitcher-after-swap`, shows the right pitcher in the first update after a swap. Rio 2.3.0 names two different pitchers there, and Stream Helper takes the wrong one. In a recorded game of 138 updates only the two after a pitching change are different, and both are right now. After several swaps in one pause, the old pitcher's new place can be wrong for that one pitch. Page: [pitcher-after-swap](fixes/pitcher-after-swap.md).
+
+A third branch, `fix/final-score-after-walkoff`, keeps "Final" on the board. Rio writes the last live file and the report within 4 milliseconds. If Stream Helper reads the live file second, the board goes back to the last inning, and after a tie the whole game goes back to live. Before: 6 of 18 walk-offs and 10 of 15 ties lost it. After: none of 42. The score itself was always right in 2.1.0. Page: [final-score-after-walkoff](fixes/final-score-after-walkoff.md).
 
 ## 7. Testing on three systems
 We can play a build on Windows, macOS and Linux against each other in private sessions, with scripted and with manual input, and compare the stat files of both sides event by event. For each test we write down the build, the systems, the number of tries and what was not covered. If you have a build that needs this, send it.
