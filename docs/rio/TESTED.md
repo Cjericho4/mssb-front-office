@@ -16,7 +16,7 @@ State of 26 December 2026, 02:10 Mountain time. The tester keeps the full record
 | Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
 | Prototype: looks by roster spot | Built, automatic tests only | Four one-inning games | The same games. The older build crashed after two of three stops. The build with the fix: ten of ten stops clean, five from each side. The Mac was always the host |
 | Labels for batter, pitcher, runners | Not tested | In a browser with made-up data: two views of one game | Also with replayed data on real Stream Helper servers |
-| Official Stream Helper 2.1.0 beside a live game | Not tested | One inning | The same inning |
+| Official Stream Helper 2.1.0 beside a live game, its data and not a stream in OBS | Not tested | Two innings. Batter, pitcher and bases right in 129 of 130 updates | The same innings, the same one update late |
 | Two streams in OBS at the same time | Not tested | Not tested | Not tested |
 
 ## By question
