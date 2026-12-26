@@ -1,6 +1,6 @@
 # Start a new match from two rosters
 
-A prototype for the client. It covers the part of fast setup between "both players are ready" and the first pitch. It has no lobby, no NetPlay message and no window.
+A prototype for the client. It covers the part of fast setup between "both players are ready" and the first pitch, with a check that everyone in NetPlay has the same match. It has no lobby and no window.
 
 ## Problem
 
@@ -38,6 +38,16 @@ Rio Web, `app/views/populate_db.py` at `33f1566`: `process_game` returns early a
 
 **For one game only.** The new match is forgotten when it starts, when emulation stops and when the NetPlay session ends.
 
+**NetPlay: the same match for everyone.** The host's codes start the host's match, whatever the others have. With different rosters there would be no desync. But the other computer would write its own player IDs and show its own looks. So:
+
+1. When the host presses Start, the server puts a checksum of each part of its match into the message that announces the codes: away team, controller ports, stadium, innings, Star Skills, mercy, and for both teams the batting order, positions, hands, Superstars, captain, logo, player IDs and looks.
+2. Every client compares them with its own match. If a part differs, it answers with the list of parts instead of taking the codes.
+3. The host stops the start. Everyone sees who has another match and what differs, for example: "Gwen doesn't have the same match as the host, so the game can't start. Different: player 1's positions, player 1's captain, player 1's player IDs, player 1's player looks."
+
+One side without a match counts as a difference too. Missing pictures don't. The host also refuses to start if nobody is on controller port 1 or on player 2's port. The checksums come from the state that the codes are made from. The rosters themselves are not sent: sharing them is the lobby's job.
+
+**Player looks** (the prototype for textures) start with the match and end when the game goes back to its menus. Otherwise the next match could show them on other players. After a Fast Reset they come back if the HUD has the same players in the same order.
+
 **Boot To Match.** Three changes on top of pull request #24, which the 2.3.0 template has. The payload layout is the same.
 
 1. Superstars get their bonus, through the game's own function.
@@ -68,6 +78,8 @@ A Fast Reset never writes `0xFF` in those places. It does get the first change: 
 |---|---|
 | Write a HUD file from the rosters and use Fast Reset | Then it is a resumed game, and nothing tells the two apart |
 | A second flag next to `isLoadingFromHUD` with the same `HUDState` | Both could be on, and one could start with the other's state |
+| Send the host's rosters to everyone at the start | Then nobody has seen the lineups they agree to. That belongs in the lobby, before "Ready" |
+| One checksum for the whole match | It can't say what differs |
 | Work out the team stars in the client | Codes that change the chemistry table would not count |
 | Add fields to the payload | The unused values of two existing fields are enough |
 
@@ -123,28 +135,43 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network, no
 | The same HUD without superstars | Base and prototype | 1 each | Nothing in the match differs. The game's draft data has the unused team stars filled in |
 | Fast Reset on while a new match is asked for | Prototype | 1 | The match is refused with a reason. The game resumes with "Loaded from HUD" 1 |
 | Rio Web's import code (`33f1566`) with an empty local database | Stat file of the complete game | 1 | `process_game` returns OK: 1 game, 18 player rows, 23 events. Names and game mode were replaced by local ones first. The part before it, `save_game`, refuses games against the CPU and was not used |
-| Unit tests | Prototype | 1 | All 37 test programs pass, with 12 new tests for this |
+| Two complete games from a nine-inning lineup, with two controllers and against the CPU | Prototype with the looks and the NetPlay check | 1 each | 0-0 after twelve innings and 0-5 after nine. League Desk accepts the first HUD, the last HUD and the stat file as a game that started in the menus. Rio Web's import takes the second one: 18 player rows, 143 events |
+| Unit tests | Prototype | 1 | All 37 test programs pass, with 12 new tests for this. With the NetPlay check there are 16 |
 | The template | Pull request #24 rebuilt with the tools named in the source | 1 | The same words as the 2.3.0 template, so the build is right |
+
+**NetPlay**, on 26 December 2026: two Rio programs on one Linux computer, connected directly, without any other network. The build is Rio 2.3.0 with this branch, the looks and some fixes. It only knows a private server. A stand-in for it accepted the two made-up accounts.
+
+| Test | How often | Result |
+|---|---|---|
+| A new match from two rosters: Superstars, equal characters on both teams, one inning, until the game was over | 2 | Both games ended after four innings, 0-0. "Loaded from HUD" 0 and the same Game ID on both sides. All stat files and HUD files have the same values on both, only the times differ |
+| The guest has two equal characters in another order | 2 | No start. Both chats name the guest and the four parts that differ |
+| The guest has no match | 2 | No start. Both chats say that one side has no match set up |
+| A new match from a nine-inning lineup, first pitches | 2 | The same on both. Team stars 3 and 5 |
+| No match on both sides, after a match in the same lobby | 3 | Both are in the normal menus |
+| Start with nobody on player 2's port | 1 | Refused, and the chat says why |
+| The guest is killed, once after a swap of positions. It joins again, the host turns on Fast Reset | 2 | "Loaded from HUD" 1, the same new Game ID, order, positions and IDs on both sides. The looks are there again (log only) |
 
 ## Not tested and open questions for the Rio developers
 
 Not tested:
 
-- **NetPlay.** Every client has to call `Start()` with the same data. This was not tried.
+- NetPlay between two computers, through a traversal server, with spectators or with more than two players.
 - Windows and macOS. The Visual Studio project files were changed but not built.
 - With pictures on the screen. All runs read the game's memory and files.
-- Player 2 on port 3 or 4. The payload is checked, a match is not.
-- A game mode, and a full game of more than one inning.
-- The Fast Reset checkbox itself. Rio checks the account when that window opens, and these builds had none. A test file called the same two functions.
+- Player 2 on port 3 or 4. The payload and the check of the ports have unit tests, a match does not.
+- A game mode. In a game mode every client makes the codes itself, so the check matters even more.
+- A new match without the test file, because there is no lobby. That a waiting match is forgotten when somebody leaves the lobby was read, and tested as a function.
 - Emulation > Reset in a booted match. Then the boot may start the same match again, and nothing would mark that. Fast Reset has the same question.
 
 Questions:
 
-1. Which part of the NetPlay start should call `Start()`? Our guess: where the server's new lineup message arrives, like the HUD that Fast Reset sends.
+1. Where should a lobby call `Start()`? Our guess: where the server's lineup message arrives, once everyone is ready. The check at the start stays useful, because it compares what will really be booted.
 2. Should a lobby refuse a game mode with menu rules, or apply them? The client would need to know them. They are in code tags today.
 3. Should the CPU's level, drop spots and the four assist settings be part of a lobby? Boot To Match would need new fields.
 4. Is the superstar fix in the same template all right, or should it be a separate release?
 5. The menu stops player 2 from taking player 1's captain. This doesn't. Should the lobby?
+6. The menu makes the last copy of a character the captain if a team has several. Here any copy can be. Is that fine?
+7. The comparison needs a new message (`SyncCodeID::DifferentMatch`) and changes an old one (`SyncCodeID::Notify`). Which release may do that?
 
 ## Where it is
 
@@ -154,6 +181,8 @@ Client: branch `private/new-match`, on `97f49f67`. Not pushed.
 - `ea0cc01e5c` Start a new match from two rosters
 - `40e09f8333` player IDs (other document)
 - `705277d6ed` TEST ONLY: match.json and resume.json
+
+- NetPlay check and looks: branch `private/league-preview`, `56f35c13e7` and `b56eed0d14`. This branch also has the looks, the roster window changes and some fixes. It talks to a private server only.
 
 The comparison of old and new Fast Resets used `private/new-match-before`: the base plus the resume file. Line numbers are from `40e09f8333`.
 

@@ -23,7 +23,9 @@ Rio Web, `app/views/populate_db.py` at `33f1566`: `process_game` (line 344) read
 2. When the match starts, the stat tracker works out who should be in which row: `MSBQuickMatchCodeBuilder::MSB_GetRosterRows`. It uses the position, as Boot To Match does for the stamina, so equal characters stay apart.
 3. At the first at bat, `StatTracker::initPlayerIDs` compares all 18 characters with the ones in the game. If one is wrong, for example because the codes were off and the match was set up in the menus, the game gets no IDs.
 4. Both writers add the key if the player has an ID.
-5. Fast Reset reads the key back from the HUD, so a resumed game has the IDs again. In NetPlay the server sends the HUD's text to everyone, so the IDs should come along (read, not tested).
+5. Fast Reset reads the key back from the HUD, so a resumed game has the IDs again. In NetPlay the server sends one HUD to everyone, so everyone resumes with the same IDs.
+
+**NetPlay.** Each client writes its files with the IDs from its own copy of the rosters. Before the start, all clients compare a checksum of the IDs with the host's. If they differ, the game doesn't start and the chat says "player 1's player IDs". See the new match document.
 
 **Rosters come from other people**, so:
 
@@ -93,15 +95,23 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network, no
 | Rio Web's import code (`33f1566`) with an empty local database | Stat file with 18 IDs | 1 | `process_game` returns OK. 18 player rows with the values of the file. The ID is ignored |
 | Unit tests: valid and bad IDs, repeated IDs, both sides, every batter in both halves | Prototype | 1 | All 37 test programs pass, with 6 new tests for this |
 
+**NetPlay**, on 26 December 2026: two Rio programs on one Linux computer, connected directly, without any other network. The build is Rio 2.3.0 with this branch, the looks and some fixes. It only knows a private server. A stand-in for it accepted the two made-up accounts.
+
+| Test | How often | Result |
+|---|---|---|
+| A match from rosters until the game was over, with the pitcher and the third baseman swapped on the way | 1, and 1 without a swap | On both sides every row has the same, right ID in all HUD and stat files. The 32 pitches are on the new pitcher's ID |
+| The guest has two DKs in another order, so that only the IDs, positions, captain and looks differ | 2 | No start. The chat names the player IDs |
+| The guest is killed, once after a swap. Then Fast Reset | 2 | The IDs are on the same rows on both sides |
+| The files of a nine-inning start and of a finished game in League Desk, which compares the IDs with its own lineup | 1 each | Accepted |
+
 ## Not tested and open questions for the Rio developers
 
 Not tested:
 
-- NetPlay, in both directions: a new match, and Fast Reset with the HUD that the server picks.
+- NetPlay between two computers.
 - Windows and macOS.
 - Rio Web's own upload address, and its database with a column for the ID.
 - The IDs in other tools that read these files.
-- The Fast Reset checkbox itself. Rio checks the account when that window opens. A test file called the same two functions.
 
 Questions:
 
@@ -127,3 +137,5 @@ Client: branch `private/new-match`. Not pushed. It needs the new match commits b
 | `Source/Core/Core/MSB_HUDStateLoader.cpp` | 36-56, 256, 310, 347 | Reads them from a HUD |
 | `Source/Core/Core/MSB_NewMatch.cpp` | 63, 107-118 | Takes them from the rosters, refuses repeats |
 | `Source/UnitTests/Core/MSB_PlayerIDTest.cpp` | all | 6 tests |
+
+- The NetPlay check: branch `private/league-preview`, commit `b56eed0d14`.
