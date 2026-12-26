@@ -1,6 +1,6 @@
 # What was tested, and where
 
-State of 26 December 2026, 09:30 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. A few tests were run by the side that built the thing. They say "by the builders". A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
+State of 26 December 2026, 08:55 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. A few tests were run by the side that built the thing. They say "by the builders". A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
 
 **In one sentence:** ready for a supervised demonstration of rosters; not ready for league games that need player statistics on Rio Web.
 
