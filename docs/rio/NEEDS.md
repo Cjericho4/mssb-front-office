@@ -7,7 +7,7 @@ Sorted by importance for a league night. Each entry says what we need, why, and 
 
 **Need:** the lobby starts a match from two saved rosters. The match has a new Game ID and `"Loaded from HUD": 0` in the HUD and the stat files.
 
-**Why:** in the public server code (`app/views/populate_db.py` at `a4f442e`), a game with `Loaded from HUD: 1` is recorded as a result in `GameHistory`. The rows for the game, its players and its events are skipped. Both ways answer `OK`, so the client cannot see the difference. With Fast Reset, a league game would therefore have no player stats there. We ran only this function with made-up reports and without a database; we have never sent a game.
+**Why:** in the public server code (`app/views/populate_db.py` at `a4f442e`), a game with `Loaded from HUD: 1` is recorded as a result in `GameHistory`. The rows for the game, its players and its events are skipped. Both ways answer `OK`, so the client cannot see the difference. With Fast Reset, a league game would therefore have no player stats there. We ran only this function, with made-up reports and with one finished game of the prototype, on our own computer; we have never sent a game.
 
 **Works when:** a finished match from rosters has all 18 stat lines in a test database, and a game resumed after a crash is still marked as resumed.
 
