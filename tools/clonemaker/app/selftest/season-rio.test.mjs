@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {sampleSeason,changePlayer} from "../ui/season-match.mjs";
 import {captainSlots} from "../ui/rio-roster.mjs";
 import {profileKey} from "../ui/season-art.mjs";
-import {rioRoster,clubLooks} from "../ui/season-rio.mjs";
+import {rioRoster,clubLooks,readRioRoster} from "../ui/season-rio.mjs";
 
 const book=sampleSeason(),team=book.teams[1],id=team.league.teamId;
 const png="iVBORw0KGgo=";
@@ -59,4 +59,76 @@ test("looks follow the player and split only where home and away differ",()=>{
   const row=r.Players.find(p=>p["Player ID"]===dk.playerId);
   assert.equal(row.Look,both);
   assert.ok(!Object.hasOwn(row,"Away Look"));
+});
+
+const file=(change=()=>{},b=book)=>{
+  const doc=JSON.parse(JSON.stringify(rioRoster(b,id,{logo:9})));
+  change(doc);
+  return doc;
+};
+
+test("an unchanged roster comes back without a change",()=>{
+  const r=readRioRoster(book,file());
+  assert.equal(r.teamId,id);
+  assert.deepEqual(r.changes,[]);
+  assert.deepEqual(r.book,book);
+});
+
+test("Rio decides order, positions, hands, captain and Superstars, and nothing else",()=>{
+  const r=readRioRoster(book,file(d=>{
+    const p=d.Players;
+    p.splice(0,0,p.splice(8,1)[0]);
+    [p[1]["Fielding Position"],p[2]["Fielding Position"]]=[p[2]["Fielding Position"],p[1]["Fielding Position"]];
+    p[3]["Batting Hand"]=1-p[3]["Batting Hand"];
+    p[4].Superstar=1;
+    p[5]["Player Name"]="Changed";
+    p[5]["Jersey Number"]="99";
+    d.Name="Other name";
+  }));
+  const next=r.book.teams.find(t=>t.league.teamId===id);
+  assert.deepEqual(next.rows.map(x=>x.playerId),[8,0,1,2,3,4,5,6,7].map(i=>team.rows[i].playerId));
+  assert.deepEqual([next.rows[1].pos,next.rows[2].pos],[team.rows[1].pos,team.rows[0].pos]);
+  assert.equal(next.rows[4].star,true);
+  const third=next.rows[3].playerId;
+  assert.equal(r.book.hands[third].bat,1-book.hands[third].bat);
+  assert.deepEqual(next.league,team.league);
+  assert.deepEqual(next.rows.map(x=>[x.label,x.number]).sort(),team.rows.map(x=>[x.label,x.number]).sort());
+  assert.ok(r.changes.length>=9);
+  assert.deepEqual(rioRoster(r.book,id).Players.map(p=>p["Player ID"]),next.rows.map(x=>x.playerId));
+});
+
+test("the reserve can come in for a player",()=>{
+  const reserve=book.reserves[id];
+  const r=readRioRoster(book,file(d=>{
+    const [bench]=d.Bench;
+    const out=d.Players[8];
+    d.Players[8]={...bench,"Fielding Position":out["Fielding Position"],Superstar:0,Captain:0};
+  }));
+  assert.equal(r.book.teams.find(t=>t.league.teamId===id).rows[8].playerId,reserve.playerId);
+  assert.equal(r.book.reserves[id].playerId,team.rows[8].playerId);
+  assert.deepEqual(r.changes.map(c=>c[1]).filter(c=>/bench/.test(c)),["comes in from the bench","goes to the bench"]);
+});
+
+test("refuses rosters that would mix up players",()=>{
+  const bad=(change,match)=>assert.throws(()=>readRioRoster(book,file(change)),match);
+  bad(d=>{d["Roster Format"]=2;},/newer Rio/);
+  bad(d=>{d.ID="0".repeat(32);},/does not belong/);
+  bad(d=>{d.Players.pop();},/nine batters/);
+  bad(d=>{d.Players[2].CharID=10;},/keeps the old player ID/);
+  bad(d=>{d.Players[2]["Player ID"]=book.teams[0].rows[0].playerId;},/not on Harbor Lights/);
+  bad(d=>{d.Players[2]["Player ID"]=d.Players[1]["Player ID"];d.Players[2].CharID=d.Players[1].CharID;},/twice/);
+  bad(d=>{d.Players[2]["Fielding Position"]=d.Players[1]["Fielding Position"];},/same fielding position/);
+  bad(d=>{delete d.Players[2]["Fielding Position"];},/no fielding position/);
+  bad(d=>{delete d.Players[2]["Batting Hand"];},/both hands/);
+  bad(d=>{d.Players.forEach(p=>{p.Captain=0;});},/one captain/);
+  bad(d=>{d.Players[2].Superstar="1";},/wrong value/);
+  for (const doc of [null,[],{},{"Roster Format":1},{"Roster Format":1,ID:3,Players:[]}])
+    assert.throws(()=>readRioRoster(book,doc),/Rosters folder/);
+});
+
+test("without player IDs only characters that are unique on the club are found",()=>{
+  const single=book.teams[1].rows.findIndex(r=>r.source===4);
+  assert.deepEqual(readRioRoster(book,file(d=>{delete d.Players[single]["Player ID"];})).changes,[]);
+  const twins=team.rows.map((r,i)=>[r.source,i]).filter(([s])=>s===2).map(([,i])=>i);
+  assert.throws(()=>readRioRoster(book,file(d=>{for (const i of twins) delete d.Players[i]["Player ID"];})),/more than one DK/);
 });

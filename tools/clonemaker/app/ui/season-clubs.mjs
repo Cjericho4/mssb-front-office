@@ -1,5 +1,5 @@
 import {bookExport} from "./season-book.mjs";
-import {rioExport} from "./season-rio.mjs";
+import {rioExport,rioImport} from "./season-rio.mjs";
 import {newId} from "./league.mjs";
 import {captainSlots,positions} from "./rio-roster.mjs";
 import {club,lockSeason,rotateReserve,saveClub,setHands,setReserve,setVenue,stadiums,validateBook} from "./league-book.mjs";
@@ -108,7 +108,7 @@ export function drawClubs(ctx) {
     });
   }
   page.append(group("lm-row",group("lm-actions",crest(team.league),field("Club",select),
-    group("sd-info",tag("b",team.player || "No Rio name"),tag("small",venueLabel(v)))),group("lm-actions",rioExport(ctx,key),button("Club details",details))));
+    group("sd-info",tag("b",team.player || "No Rio name"),tag("small",venueLabel(v)))),group("lm-actions",rioExport(ctx,key),rioImport(ctx),button("Club details",details))));
   function edit(r,i) {
     const active=i<9;
     const current=r?.source!=null ? r : null;
