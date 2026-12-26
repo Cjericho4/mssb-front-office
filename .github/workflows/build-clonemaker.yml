@@ -5,18 +5,12 @@ name: Build Clone Maker (Tauri, Windows)
 # the exe's own --selftest (every widget and feature, the narrow layout, a timed resize).
 # Download it from the run's "Artifacts" section.
 
+# Private repository: started by hand only, because its minutes are limited.
 on:
-  push:
-    branches: [main, 'tauri-*']
-    tags: ['v*']   # a v1.2.3 tag also attaches the build to that GitHub release
-    paths:
-      - tools/clonemaker/**
-      - tools/datamap/**
-      - .github/workflows/build-clonemaker.yml
   workflow_dispatch:
 
 permissions:
-  contents: write   # create the release on a tag
+  contents: read
 
 jobs:
   build:
