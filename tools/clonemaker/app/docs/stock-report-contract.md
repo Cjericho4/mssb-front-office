@@ -12,6 +12,8 @@ Use this procedure with Project Rio 2.3.0. Keep all files private. Confirm an ap
 
 ## Capture the start
 
+There are two ways, and they check different things. A **streamer** watches the Rio folder before the first pitch. The **organizer** can link a saved opening file in a practice game. A saved file does not test the watcher.
+
 On each streaming computer select **Open matchup… → Capture opening… → Watch first pitch…**. For local practice only, an organizer who plays from the schedule can instead select **Link live game… → Watch first pitch…**. Choose the Rio user folder before the first pitch. Wait for verification. League Desk compares the complete installed texture set with the confirmed hash. It checks either the starting HUD or the menu lineup. Check the active pack order in Rio separately.
 
 The watcher waits up to 15 minutes. It accepts a new game ID at event `0a`. Rio creates that event on the first pitch or pickoff. See `MSB_StatTracker.cpp` lines 306–325. The watch rejects a later event. It ignores the game that was in the decoded file when you started the watch. Use **Stop watching** to cancel.

@@ -39,7 +39,7 @@ Back up the season after the draft and after each accepted transaction or result
 2. Use **Export templates…** with a clean USA revision 0 ISO. Keep the templates private. Check the correct body texture for that character. The game uses different layouts for different models.
 3. Draw original uniform shapes on a separate transparent layer. Export only that layer as a static PNG. Preserve the template name and aspect ratio. Use the scale choices shown by the app. Put a personal number on the individual layer.
 4. Choose **Original overlay → Add PNGs…** and review the selection. Save the changes. The player layer goes on top of the club layer. A **Private replacement** can replace the whole texture. Keep replacements on the local computer.
-5. Back up each artwork selection separately. The local artwork library is separate from the season backup. Copies that share player or club IDs also use the same local artwork library.
+5. Back up each artwork selection separately. The local artwork library is separate from the season backup. A season backup carries only close-up pictures in their original size, so it cannot show that a pack will build. Larger and distant pictures are in the artwork backup. Copies that share player or club IDs also use the same local artwork library.
 
 ### Check both camera views
 
@@ -71,7 +71,7 @@ A shirt number in the roster labels the player. It does not paint a number on th
 | Rio menus · pilot | Local pack and matchup. No starting HUD. | Confirm native duplicates, model fixes and slot tags in the approved mode. Enter all 18 rows after the game sorts the draft. Set Stars with Y. Check hands, captain and logos. |
 | Rio rosters · private test | A matchup file with one fingerprint. No pack, disc, texture code or HUD. | Needs a test version of Rio that starts a new game from two rosters and writes player IDs. See [a game from rosters](rio-rosters.md#play-a-game-from-rosters). |
 
-1. Select the exact Rio display names and lobby controller numbers. P1 means controller 1. Treat hosting, batting first and park ownership as separate decisions. Use **Offline rehearsal** for a private local practice. An official match needs the approved numeric mode. A tagged human game can post data after the first event. Get an approved private test route before play.
+1. Select the exact Rio display names and lobby controller numbers. P1 means controller 1. Treat hosting, batting first and park ownership as separate decisions. **Host** in the schedule is the club that should open the lobby by the league's plan. League Desk does not check who really did, and Rio's files do not say. Use **Offline rehearsal** for a private local practice. An official match needs the approved numeric mode. A tagged human game can post data after the first event. Get an approved private test route before play.
 2. Check the park, settings and start method. Review both teams. Confirm each duplicate by name, number, player ID and batting row. A later change requires a new confirmation and pack.
 3. Select **Build pack…**. Choose your own clean USA ISO and an output folder. Check the coverage report. A review export with identical duplicate looks cannot be linked or installed. Correct the art first.
 4. If all artwork layers are original and you can share them, select **Save matchup with original designs…**. Send the resulting file privately to both streamers. Otherwise use **Matchup.json**. Each participant must have matching local artwork. Do not send the compiled pack, replacements or ISO.

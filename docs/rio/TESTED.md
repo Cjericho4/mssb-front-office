@@ -1,6 +1,6 @@
 # What was tested, and where
 
-State of 26 December 2026, 06:00 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. One exception: the tests of the new match from rosters were so far run by the side that built it. They say so, and the tester's own run is still open. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
+State of 26 December 2026, 06:30 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. One exception: the tests of the new match from rosters were so far run by the side that built it. They say so, and the tester's own run is still open. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
 
 **In one sentence:** ready for a supervised demonstration of rosters; not ready for league games that need player statistics on Rio Web.
 
@@ -16,7 +16,7 @@ State of 26 December 2026, 06:00 Mountain time. The tester keeps the full record
 | Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
 | Prototype: looks by roster spot | Built, automatic tests only | Four one-inning games | The same games. The older build crashed after two of three stops. The build with the fix: ten of ten stops clean, five from each side. The Mac was always the host |
 | Prototype: a new match from two rosters | Built, automatic tests only | Not tested | By the builders: two league games between two programs on one computer, 12-6 after nine innings and 20-8 by the mercy rule, without a picture. Two more matches with a picture, offline |
-| Labels for batter, pitcher, runners | Not tested | In a browser with made-up data: two views of one game | Also with replayed data on real Stream Helper servers |
+| Labels for batter, pitcher, runners | Not tested | **In a live NetPlay game** with a new match from rosters, League Desk `515c123` and the official Stream Helper 2.1.0. The page was open in a browser, not in OBS | Also with replayed data on real Stream Helper servers |
 | Official Stream Helper 2.1.0 beside a live game, its data and not a stream in OBS | Not tested | Two innings. Batter, pitcher and bases right in 129 of 130 updates | The same innings, the same one update late |
 | Two streams in OBS at the same time | Not tested | Not tested | Not tested |
 
@@ -30,9 +30,10 @@ State of 26 December 2026, 06:00 Mountain time. The tester keeps the full record
 | Can a whole league game start from two rosters? | Yes, on one computer. Nine innings, a swap of two outfielders and a new pitcher. Both sides' stat files had the same values, 223 plays, `Loaded from HUD: 0`. League Desk linked all 18 stat lines to the right people, and refused the same result with a changed score, a missing side or two exchanged IDs. It was recorded as a practice game, so it does not count in the standings | By the builders, 26 December, Linux, two programs, scripts on both controllers. League Desk's functions were called from a script, not clicked in its window |
 | Do the looks show in a match from rosters? | Yes. Five looks on the right players in two matches, also after pitcher and catcher swapped. After going back to the menus, a normal match shows normal characters | By the builders, 26 December, Linux with Vulkan, offline. The game's portraits and icons never change |
 | Does a wrong lineup or a missing pack cause a desync? | No. A different lineup is refused. A missing looks folder only changes that player's own screen | Prototype, one try each |
-| Are runners shown with their own names? | Yes in League Desk's label page, but not yet in a live game. Stream Helper's own board says DK, Toad, DK; Rio's file has the right roster spots | Replayed data on real servers, 25 December. The live board, 26 December |
+| Are runners shown with their own names? | Yes, in a live game. With the bases full, the label page showed Bravo, Xray and Alpha; Bravo and Alpha are both DK. Stream Helper's own board says DK, Toad, DK; Rio's file has the right roster spots | Live on the Mac, 26 December. Before that, replayed data on real servers |
+| Does the label name the right pitcher after a swap? | Yes, from the first update. The official Stream Helper still had the old pitcher in that update. The label page hides for a moment while its sources disagree | One swap of two DKs, pitcher and first base, live on the Mac, 26 December |
 | Do two copies keep their pitching stats apart after a change on the mound? | Yes. One DK kept two pitches, the other got seven pitches and three strikeouts, on both computers | One online inning, 26 December |
-| Is the live file always consistent? | No. In the first update after a position swap, Rio's HUD still had the old field map (two of two swaps), once together with the new pitcher. The next update was right. Stream Helper's board showed the old pitcher for that moment. League Desk's labels are built to take the new pitcher from Rio's direct field and to hide when anything else disagrees; that part was tested with made-up data, not in this game. The cause is found and [fixed in our fork](fixes/hud-positions-after-swap.md) | Both computers, 26 December |
+| Is the live file always consistent? | No. In the first update after a position swap, Rio's HUD still had the old field map (two of two swaps), once together with the new pitcher. The next update was right. Stream Helper's board showed the old pitcher for that moment. League Desk's labels take the new pitcher from Rio's direct field, and that worked in a live game too. The cause is found and [fixed in our fork](fixes/hud-positions-after-swap.md) | Both computers, 26 December |
 | Does League Desk notice two exchanged copies, if Rio writes player IDs? | Yes, in both streamers' result files and in the live labels. The first version did not: it dropped the IDs before the check. If neither side has IDs, nothing can show an exchange | 56 checks each on Mac and Linux, 26 December, commit `74360a9`, with made-up files |
 | Can each streamer record a game from rosters in League Desk? | Yes with the new start method *Rio rosters*. Before it, **Watch first pitch…** demanded League Desk's own pack, which such a game does not have, so the streamers were stuck. We found that while preparing the test, not in a game | By the builders, 26 December, Linux: the whole way through the page in a browser with the files of the two real league games, from the setup to **Compare both results…**. The part that watches Rio's folder was replaced by the saved files |
 | Do games without IDs still read as before? | Yes. 14 real nine-inning games against the CPU have none; 11 of them went through a full import | Linux, recordings of 22 December |
@@ -45,7 +46,7 @@ State of 26 December 2026, 06:00 Mountain time. The tester keeps the full record
 - Superstars online with League Desk.
 - Two people running a whole league evening. All recorded games were driven by scripts or by an agent.
 - Windows with anything of League Desk. The PC was not available in the night of 26 December.
-- Runner labels in a live game after the fix, and labels on two streams at once.
+- Labels in OBS itself, and labels on two streams at once.
 
 ## How a test is written down
 System and version, exact build or commit, date, number of tries, what was seen, the exact message of each error, clean-up, and what was not covered. A failure stays in the record after its fix, with a link to the retest.
