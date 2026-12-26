@@ -47,8 +47,9 @@ export function checkLiveStart(l,hud) {
     hud["Star Skills On"]===Number(l.starSkills),"Choose the live decoded HUD after this matchup starts in Rio.");
   check(hud.Inning===1 && hud["Half Inning"]===0 && hud["Away Score"]===0 && hud["Home Score"]===0 &&
     hud["Event Num"]==="0a","Link the live decoded HUD before the first play.");
-  checkOpening(l,hud);
+  // First the IDs: they say most clearly that Rio started another game than the one from the rosters.
   checkPlayerIds(l,hud,"opening HUD");
+  checkOpening(l,hud);
   for (const side of sides) {
     const expected=l[side];
     const label=side==="away" ? "Away" : "Home";

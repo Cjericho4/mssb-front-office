@@ -142,6 +142,11 @@ test("a game from rosters has one fingerprint, its lineup, and no pack",()=>{
   assert.throws(()=>validateLineup({...lineup,startMethod:"other"}),/start method/);
 });
 
+test("a game from the menus instead of the rosters is named as such, whatever else differs",()=>{
+  const {matchup:{lineup},opening}=fixture({rosters:true});
+  assert.throws(()=>checkLiveStart(lineup,{...opening,"Batter Roster Loc":4,"Pitcher Roster Loc":8}),/did not start this game from the two rosters/);
+});
+
 test("rosters can have any copy as the captain, the menus only the last one",()=>{
   const lineup=structuredClone(fixture({rosters:true}).matchup.lineup),{players}=lineup.home;
   const [first]=twins(lineup).map(k=>+k.at(-1));
