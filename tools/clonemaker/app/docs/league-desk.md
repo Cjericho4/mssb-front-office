@@ -31,6 +31,7 @@ Back up the season after the draft and after each accepted transaction or result
 - In **Trades**, add the participating clubs. List each player or stadium and the receiving club. Keep ten players and one stadium per club. Review the proposal. Record consent and the effective date outside the app. Execute only on the agreed date or veto the proposal. Until execution, ownership stays unchanged.
 - Use **Close trades** on the commissioner’s deadline. It closes this copy permanently. Keep the backup.
 - Select **Club details** to check fixed, Wild Card or Flex rights. A Wild Card locks one choice. Its new owner can switch once after a trade. A Flex owner chooses a park per game. Use the agreed choice or the Rio draw when both clubs share the Game 3 stadium.
+- Select **Rio roster…** to save the club for Rio's coming Rosters window. See [Rio rosters and player looks](rio-rosters.md).
 
 ## Prepare the uniforms
 

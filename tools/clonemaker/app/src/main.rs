@@ -13,6 +13,7 @@ mod season_feed;
 mod season_files;
 mod season_overlay;
 mod season_reports;
+mod season_rio;
 mod selftest;
 mod tournament;
 mod tournament_files;
@@ -241,6 +242,7 @@ fn main() {
             season_overlay::save_league_final,
             season_files::save_stock_art,
             season_files::save_draft_template,
+            season_rio::save_rio_club,
             season_files::save_league_result,
             season_credit::write_league_credit,
             season_files::stock_templates,

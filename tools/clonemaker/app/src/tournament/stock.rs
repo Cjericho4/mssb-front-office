@@ -34,7 +34,7 @@ pub(crate) struct Input {
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct Art {
+pub(crate) struct Art {
     kit: BTreeMap<String, String>,
     individual: BTreeMap<String, String>,
     kit_overlay: BTreeMap<String, String>,
@@ -276,50 +276,66 @@ impl Lineup {
     }
 }
 
-fn appearances(l: &Lineup, mut art: BTreeMap<String, Art>) -> Result<Vec<Appearance>, String> {
+/// Check and decode the art of one player. `total` counts all the art of one export.
+pub(crate) fn appearance(
+    character: usize,
+    tag: u8,
+    art: Art,
+    total: &mut usize,
+) -> Result<Appearance, String> {
     const MIB: usize = 1024 * 1024;
+    let mut size = 0;
+    let mut decode =
+        |files: BTreeMap<String, String>| -> Result<BTreeMap<String, Vec<u8>>, String> {
+            let mut result = BTreeMap::new();
+            for (key, encoded) in files {
+                if encoded.len() > ((16 * MIB).div_ceil(3) * 4)
+                    || stock_pack::template_key(&key).is_none()
+                {
+                    return Err("Choose a template PNG up to 16 MiB.".into());
+                }
+                let bytes = STANDARD.decode(encoded).map_err(message)?;
+                size += bytes.len();
+                *total += bytes.len();
+                if bytes.len() > 16 * MIB || size > 64 * MIB || *total > 256 * MIB {
+                    return Err(
+                        "Limit PNGs to 16 MiB each, 64 MiB per player and 256 MiB per game.".into(),
+                    );
+                }
+                if bytes.len() < 24
+                    || bytes[16..24]
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .any(|x| u32::from_be_bytes(*x) > 4096)
+                {
+                    return Err("Use a PNG at most 4096 pixels on either side.".into());
+                }
+                result.insert(key, bytes);
+            }
+            Ok(result)
+        };
+    Ok(Appearance {
+        character,
+        tag,
+        kit: decode(art.kit)?,
+        individual: decode(art.individual)?,
+        kit_overlay: decode(art.kit_overlay)?,
+        player_overlay: decode(art.player_overlay)?,
+    })
+}
+
+fn appearances(l: &Lineup, mut art: BTreeMap<String, Art>) -> Result<Vec<Appearance>, String> {
     let mut total = 0;
     let mut out = Vec::new();
     for side in [&l.away, &l.home] {
         for (slot, p) in side.players.iter().enumerate() {
-            let a = art.remove(&p.player_id).unwrap_or_default();
-            let mut size = 0;
-            let mut decode =
-                |files: BTreeMap<String, String>| -> Result<BTreeMap<String, Vec<u8>>, String> {
-                    let mut result = BTreeMap::new();
-                    for (key, encoded) in files {
-                        if encoded.len() > ((16 * MIB).div_ceil(3) * 4)
-                            || stock_pack::template_key(&key).is_none()
-                        {
-                            return Err("Choose a template PNG up to 16 MiB.".into());
-                        }
-                        let bytes = STANDARD.decode(encoded).map_err(message)?;
-                        size += bytes.len();
-                        total += bytes.len();
-                        if bytes.len() > 16 * MIB || size > 64 * MIB || total > 256 * MIB {
-                            return Err("Limit PNGs to 16 MiB each, 64 MiB per player and 256 MiB per game.".into());
-                        }
-                        if bytes.len() < 24
-                            || bytes[16..24]
-                                .as_chunks::<4>()
-                                .0
-                                .iter()
-                                .any(|x| u32::from_be_bytes(*x) > 4096)
-                        {
-                            return Err("Use a PNG at most 4096 pixels on either side.".into());
-                        }
-                        result.insert(key, bytes);
-                    }
-                    Ok(result)
-                };
-            out.push(Appearance {
-                character: p.source_char_id,
-                tag: 0x10 + 9 * u8::from(side.port != 0) + slot as u8,
-                kit: decode(a.kit)?,
-                individual: decode(a.individual)?,
-                kit_overlay: decode(a.kit_overlay)?,
-                player_overlay: decode(a.player_overlay)?,
-            });
+            out.push(appearance(
+                p.source_char_id,
+                0x10 + 9 * u8::from(side.port != 0) + slot as u8,
+                art.remove(&p.player_id).unwrap_or_default(),
+                &mut total,
+            )?);
         }
     }
     if !art.is_empty() {
@@ -349,7 +365,7 @@ pub(crate) fn fingerprint(
     Ok(format!("{:x}", hash.finalize()))
 }
 
-fn save(path: &Path, data: &[u8]) -> Result<(), String> {
+pub(crate) fn save(path: &Path, data: &[u8]) -> Result<(), String> {
     let mut f = File::create_new(path).map_err(message)?;
     f.write_all(data).map_err(message)?;
     f.sync_all().map_err(message)
@@ -378,9 +394,37 @@ pub(crate) fn write(input: Input, base: &Path, output: &Path) -> Result<Summary,
     build(input, base, Destination::Export(output))
 }
 
+const NOT_A_FILE: &str = "Choose a regular USA ISO file.";
+
+/// Read the verified disc and make sure that it stayed the same until the work was done.
+pub(crate) fn with_clean_disc<T>(
+    base: &Path,
+    work: impl FnOnce(&Disc, &Dol) -> Result<T, String>,
+) -> Result<T, String> {
+    if !fs::symlink_metadata(base).map_err(message)?.is_file() {
+        return Err(NOT_A_FILE.into());
+    }
+    let mut game = File::open(base).map_err(message)?;
+    let initial = game.metadata().map_err(message)?;
+    if hash(&mut game)? != BASE_SHA256 {
+        return Err("Choose a clean GYQE01 revision 0 USA ISO.".into());
+    }
+    let disc = Disc::iso(base).map_err(message)?;
+    let dol = Dol::new(disc.system("main.dol").map_err(message)?).map_err(message)?;
+    let result = work(&disc, &dol)?;
+    let current = fs::symlink_metadata(base).map_err(message)?;
+    if !current.is_file()
+        || initial.len() != current.len()
+        || initial.modified().ok() != current.modified().ok()
+    {
+        return Err("The ISO changed during export.".into());
+    }
+    Ok(result)
+}
+
 fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summary, String> {
     if !fs::symlink_metadata(base).map_err(message)?.is_file() {
-        return Err("Choose a regular USA ISO file.".into());
+        return Err(NOT_A_FILE.into());
     }
     let l = input.lineup;
     let lineup = serde_json::to_value(&l).map_err(message)?;
@@ -426,21 +470,9 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
         (hud, digest, String::new())
     };
     let players = appearances(&l, input.art)?;
-    let mut game = File::open(base).map_err(message)?;
-    let initial = game.metadata().map_err(message)?;
-    if hash(&mut game)? != BASE_SHA256 {
-        return Err("Choose a clean GYQE01 revision 0 USA ISO.".into());
-    }
-    let disc = Disc::iso(base).map_err(message)?;
-    let dol = Dol::new(disc.system("main.dol").map_err(message)?).map_err(message)?;
-    let pack = stock_pack::build_low_bits(&disc, &dol, &players).map_err(message)?;
-    let current = fs::symlink_metadata(base).map_err(message)?;
-    if !current.is_file()
-        || initial.len() != current.len()
-        || initial.modified().ok() != current.modified().ok()
-    {
-        return Err("The ISO changed during export.".into());
-    }
+    let pack = with_clean_disc(base, |disc, dol| {
+        stock_pack::build_low_bits(disc, dol, &players).map_err(message)
+    })?;
 
     let pack_sha256 = fingerprint(&lineup, &hud, &pack.files)?;
     if input

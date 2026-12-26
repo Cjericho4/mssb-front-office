@@ -9,7 +9,7 @@ use std::{
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 
-fn original(app: &AppHandle) -> Result<Option<PathBuf>, String> {
+pub(crate) fn original(app: &AppHandle) -> Result<Option<PathBuf>, String> {
     app.dialog()
         .file()
         .set_title("Select a clean USA Mario Superstar Baseball ISO")
@@ -19,7 +19,7 @@ fn original(app: &AppHandle) -> Result<Option<PathBuf>, String> {
         .transpose()
 }
 
-fn destination(app: &AppHandle, title: &str) -> Result<Option<PathBuf>, String> {
+pub(crate) fn destination(app: &AppHandle, title: &str) -> Result<Option<PathBuf>, String> {
     app.dialog()
         .file()
         .set_title(title)
@@ -28,7 +28,7 @@ fn destination(app: &AppHandle, title: &str) -> Result<Option<PathBuf>, String> 
         .transpose()
 }
 
-fn fresh(parent: &Path, stem: &str) -> Result<PathBuf, String> {
+pub(crate) fn fresh(parent: &Path, stem: &str) -> Result<PathBuf, String> {
     for i in 1..=9999 {
         let name = if i == 1 {
             stem.to_owned()

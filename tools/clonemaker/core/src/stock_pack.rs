@@ -88,6 +88,7 @@ const ROW_MARKS: [u32; 18] = [
 
 #[derive(Clone, Copy)]
 enum Mark {
+    None,
     Byte(u8),
     LowBits(usize),
 }
@@ -98,6 +99,7 @@ impl Mark {
             .get_mut(..32)
             .ok_or_else(|| Error::new("Truncated tagged texture".into()))?;
         match self {
+            Mark::None => {}
             Mark::Byte(value) => tile[7] = value,
             // Rio samples the first eight bytes before full replacement lookup.
             Mark::LowBits(row) if fmt == 14 => {
@@ -427,6 +429,36 @@ pub fn build_low_bits(disc: &Disc, dol: &Dol, players: &[Appearance]) -> Result<
     build_marked(disc, dol, players, 0x10, Scheme::LowBits)
 }
 
+/// One look for a roster file: only the painted textures of one character, under the names Rio
+/// computes for the untouched disc. A client that knows the lineup can match them to a marked slot.
+/// The PNGs can contain retail pixels below an overlay, so they stay private like every other pack.
+pub fn build_look(disc: &Disc, dol: &Dol, look: &Appearance) -> Result<BTreeMap<String, Vec<u8>>> {
+    let near = body(disc, dol, look.character)?;
+    let far = Gpc::new(disc.load_subfile(dol, look.character * 19 + 1)?)?;
+    let (selected, distant) = views::select(look, &near, &far)?;
+    let mut pack = Pack::default();
+    let models = [(&near, &selected), (&far, &distant)];
+    for (model, edits) in models {
+        for t in &model.textures {
+            if let Some(surface) = edits.get(&t.index) {
+                let key = marked_name(model, t, Mark::None)?;
+                insert(&mut pack, key, &resolve(look, surface, model, t)?.0)?;
+            }
+        }
+    }
+    // An unpainted texture with the same pixels has the same name, so it would change too.
+    for (model, edits) in models {
+        for t in &model.textures {
+            let key = marked_name(model, t, Mark::None)?;
+            if !edits.contains_key(&t.index) && pack.files.contains_key(&key) {
+                let original = custom_textures::rgba_png(t.w, t.h, &clean_pixels(model, t)?)?;
+                insert(&mut pack, key, &original)?;
+            }
+        }
+    }
+    Ok(pack.files)
+}
+
 #[derive(Clone, Copy)]
 enum Scheme<'a> {
     Slot,
@@ -568,6 +600,8 @@ fn build_marked(
     }
     Ok(pack)
 }
+#[cfg(test)]
+mod look_tests;
 #[cfg(test)]
 mod uniform_tests;
 #[cfg(test)]

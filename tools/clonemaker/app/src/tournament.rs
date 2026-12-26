@@ -472,12 +472,12 @@ pub(crate) fn encode_rio_matchup(mut doc: Value) -> Result<String, String> {
 // Publish both files together. A simultaneous build or a user-created empty directory
 // at the destination must win without being replaced.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-fn publish(stage: &Path, output: &Path) -> Result<(), String> {
+pub(crate) fn publish(stage: &Path, output: &Path) -> Result<(), String> {
     use rustix::fs::{renameat_with, RenameFlags, CWD};
     renameat_with(CWD, stage, CWD, output, RenameFlags::NOREPLACE).map_err(message)
 }
 #[cfg(windows)]
-fn publish(stage: &Path, output: &Path) -> Result<(), String> {
+pub(crate) fn publish(stage: &Path, output: &Path) -> Result<(), String> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::MoveFileW;
 
@@ -508,7 +508,7 @@ fn publish(stage: &Path, output: &Path) -> Result<(), String> {
 }
 
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-fn publish(stage: &Path, output: &Path) -> Result<(), String> {
+pub(crate) fn publish(stage: &Path, output: &Path) -> Result<(), String> {
     fs::rename(stage, output).map_err(message)
 }
 

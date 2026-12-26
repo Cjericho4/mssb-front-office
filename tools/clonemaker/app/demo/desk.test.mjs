@@ -44,6 +44,10 @@ await pg.addInitScript(({chars,logos,positions,textureCode})=>{
       return {folder:"test",packName:"Test",files:268,hookSha256:"d".repeat(64),rehearsalCode:arg.input.lineup.rehearsal?textureCode:null,duplicateLooks:!!window.duplicate,packSha256:"b".repeat(64),
         ...(arg.input.lineup.startMethod==="menu" ? {lineupSha256:"c".repeat(64)} : {hudSha256:"a".repeat(64)}),warnings:[],coverage:Array.from({length:18},()=>({near:1,far:1,fallback_near:0,fallback_far:0}))};
     }
+    if (op==="save_rio_club") {
+      window.rioClub=arg.club;
+      return {path:"/private/Summit Pines for Rio",looks:Object.keys(arg.club.looks).length,pictures:2};
+    }
     if (op==="save_stream_book") {window.exportedBook=arg.input;return "Practice.prsh-book.zip";}
     if (op==="write_league_credit") {
       const created=!window.credit;
@@ -103,6 +107,13 @@ try {
     assert.equal(Buffer.from(o.pixels,"base64").length,256*256*4);
   }
   if (process.env.PRSH_BOOK_INPUT) await fs.writeFile(process.env.PRSH_BOOK_INPUT,JSON.stringify(shared),{flag:"wx",mode:0o600});
+  await click("Rio roster…");
+  assert.match(await desk.locator(".lm-form").innerText(),/Rio 2\.3\.0 does not have it yet[\s\S]*no player looks/);
+  await desk.getByLabel("Team logo").selectOption({label:stockLogos[5]});
+  await click("Save roster…");
+  const club=await pg.evaluate(()=>window.rioClub);
+  assert.deepEqual([club.roster.Name,club.roster.Logo,club.roster.Players.length,club.roster.Bench.length],["Summit Pines",5,9,1]);
+  assert.deepEqual(club.looks,{});
   assert.equal(await desk.locator(".sd-entry tbody tr").count(),9);
   const cedar=desk.getByRole("button",{name:"#24 · Cedar",exact:true}).first();
   const playerId=await cedar.getAttribute("title");
@@ -146,7 +157,37 @@ try {
   assert.equal(await pg.evaluate(()=>window.obs),null);
   await click("Game aborted");
   await click("Confirm abort");
-  await click("Artwork");
+  const cedarArt=async()=>{
+    await click("Artwork");
+    await desk.getByLabel("Apply to").selectOption("player");
+    await desk.getByLabel("Character or player").selectOption(playerId);
+  };
+  await cedarArt();
+  await desk.getByRole("button",{name:"Add PNGs…"}).waitFor();
+  const design=await pg.evaluate(()=>{
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=64;
+    canvas.getContext("2d").fillRect(9,9,30,30);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await desk.locator(".lm-file").filter({hasText:"Add PNGs"}).locator("input").setInputFiles({
+    name:"far_t03_64x64.png",mimeType:"image/png",buffer:Buffer.from(design,"base64")});
+  await click("Save changes");
+  await desk.getByText("1 saved PNG",{exact:true}).waitFor();
+  await click("Clubs");
+  await click("Rio roster…");
+  await desk.getByRole("checkbox",{name:/Include 1 player look\./}).waitFor();
+  assert.notEqual(await desk.getByLabel("Team logo").inputValue(),"");
+  if (process.env.RIO_SHOT) await pg.screenshot({path:process.env.RIO_SHOT});
+  await click("Save roster…");
+  const dressed=await pg.evaluate(()=>window.rioClub);
+  const wearer=dressed.roster.Players.find(p=>p["Player ID"]===playerId);
+  assert.match(wearer.Look,/^cedar-24-[0-9a-f]{4}$/);
+  assert.deepEqual(dressed.looks,{[wearer.Look]:{character:2,art:{kit:{},individual:{},playerOverlay:{"far_t03_64x64.png":design}}}});
+  await cedarArt();
+  await desk.getByRole("button",{name:"Clear selection"}).click();
+  await click("Save changes");
+  await desk.getByText("0 saved PNGs",{exact:true}).waitFor();
   await click("Trades");
   await click("Standings");
   await click("Season stats");

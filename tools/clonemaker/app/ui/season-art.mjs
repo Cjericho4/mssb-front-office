@@ -127,33 +127,50 @@ function roster(book,team) {
   return bench ? [...team.rows,bench] : team.rows;
 }
 
+function playerArt({p,side,keys:[shared,specific,personal]},team,row,profiles) {
+  const kitFor = kit => team?.uniforms?.find(u=>u.source===p.sourceCharId && u.kit===kit)?.textures;
+  const kit = {...kitFor("shared"),...kitFor(side),...profiles.get(shared),...profiles.get(specific)};
+  const individual = {...row?.textures,...profiles.get(personal)};
+  const kitOverlay = {...profiles.get("overlay:"+shared),...profiles.get("overlay:"+specific)};
+  const playerOverlay = profiles.get("overlay:"+personal) ?? {};
+  const merged = {...kit,...individual,...kitOverlay,...playerOverlay};
+  const slots = new Set();
+  for (const name of Object.keys(merged)) {
+    const {slot} = template(name);
+    check(!slots.has(slot),"Conflicting dimensions for "+name+". Check the kit and player art.");
+    slots.add(slot);
+  }
+  const bytes = [kit,individual,kitOverlay,playerOverlay].flatMap(Object.values).reduce((n,v)=>
+    n+v.length/4*3-(v.endsWith("==") ? 2 : Number(v.endsWith("="))),0);
+  check(bytes<=64*MiB,"Keep the club and player artwork together within 64 MiB for "+p.displayName+".");
+  return {kit,individual,...(Object.keys(kitOverlay).length ? {kitOverlay} : {}),
+    ...(Object.keys(playerOverlay).length ? {playerOverlay} : {})};
+}
+
 export function resolveStockArt(lineup,book,profiles) {
   const clubs = book?.teams ?? [];
   const rows = clubs.flatMap(team=>roster(book,team));
   const result = {};
-  for (const {p,teamId,side,keys:[shared,specific,personal]} of assignments(lineup)) {
-    const team = clubs.find(t=>t.league.teamId===teamId);
-    const kitFor = kit => team?.uniforms?.find(u=>u.source===p.sourceCharId && u.kit===kit)?.textures;
-    const row = rows.find(r=>r.playerId===p.playerId && r.source===p.sourceCharId);
-    const kit = {...kitFor("shared"),...kitFor(side),...profiles.get(shared),...profiles.get(specific)};
-    const individual = {...row?.textures,...profiles.get(personal)};
-    const kitOverlay = {...profiles.get("overlay:"+shared),...profiles.get("overlay:"+specific)};
-    const playerOverlay = profiles.get("overlay:"+personal) ?? {};
-    const merged = {...kit,...individual,...kitOverlay,...playerOverlay};
-    const slots = new Set();
-    for (const name of Object.keys(merged)) {
-      const {slot} = template(name);
-      check(!slots.has(slot),"Conflicting dimensions for "+name+". Check the kit and player art.");
-      slots.add(slot);
-    }
-    const bytes = [kit,individual,kitOverlay,playerOverlay].flatMap(Object.values).reduce((n,v)=>
-      n+v.length/4*3-(v.endsWith("==") ? 2 : Number(v.endsWith("="))),0);
-    check(bytes<=64*MiB,"Keep the club and player artwork together within 64 MiB for "+p.displayName+".");
-    result[p.playerId] = {kit,individual,...(Object.keys(kitOverlay).length ? {kitOverlay} : {}),
-      ...(Object.keys(playerOverlay).length ? {playerOverlay} : {})};
+  for (const entry of assignments(lineup)) {
+    const {p,teamId} = entry;
+    result[p.playerId] = playerArt(entry,clubs.find(t=>t.league.teamId===teamId),
+      rows.find(r=>r.playerId===p.playerId && r.source===p.sourceCharId),profiles);
   }
   check(JSON.stringify(result).length<=128*MiB,"Artwork exceeds 128 MiB. Reduce the PNG scale before building.");
   return result;
+}
+
+function clubRows(book,team,side) {
+  const teamId = team.league.teamId;
+  return roster(book,team).filter(r=>r.source!=null).map(row=>{
+    const p = {playerId:row.playerId,sourceCharId:row.source,displayName:row.label || stockCharacters[row.source]};
+    return {row,p,side,keys:keys(side,teamId,p)};
+  });
+}
+
+// The art of one club on one side, reserve included. It does not need a scheduled game.
+export function clubArt(book,team,side,profiles) {
+  return Object.fromEntries(clubRows(book,team,side).map(r=>[r.p.playerId,playerArt(r,team,r.row,profiles)]));
 }
 
 async function openLibrary() {
@@ -201,10 +218,17 @@ async function writeProfile(key,textures,revision) {
   });
 }
 
-export async function loadStockArt(lineup,book) {
-  const profiles = await readProfiles(assignments(lineup).flatMap(r=>[...r.keys,...r.keys.map(k=>"overlay:"+k)]));
-  return resolveStockArt(lineup,book,new Map([...profiles].map(([key,r])=>[key,r.textures])));
+async function profilesFor(rows) {
+  const profiles = await readProfiles(rows.flatMap(r=>[...r.keys,...r.keys.map(k=>"overlay:"+k)]));
+  return new Map([...profiles].map(([key,r])=>[key,r.textures]));
 }
+
+export async function loadStockArt(lineup,book) {
+  return resolveStockArt(lineup,book,await profilesFor(assignments(lineup)));
+}
+
+export const loadClubArt = (book,team) =>
+  profilesFor(["home","away"].flatMap(side=>clubRows(book,team,side)));
 
 export async function restoreProfile(doc,key,decode=decodeImage) {
   check(doc?.format===format && doc.key===key && record(doc.textures) && Object.keys(doc.textures).length,

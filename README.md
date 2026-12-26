@@ -56,7 +56,7 @@ These are the places that need a decision or help from others:
 
 ### Fit with Rio's coming roster manager
 
-On 24 December 2026 a [roster manager](https://github.com/ProjectRio/client/tree/roster-manager) appeared on a branch of the Rio client. It is not released yet. It saves a team of nine as a JSON file in Rio's own folder. **League Desk should read and write those files, so players can use Rio's screen for their lineup.** We have not built this yet, but the two formats already line up:
+On 24 December 2026 a [roster manager](https://github.com/ProjectRio/client/tree/roster-manager) appeared on a branch of the Rio client. It is not released yet. It saves a team of nine as a JSON file in Rio's own folder. **League Desk can save a club in that format: Clubs → Rio roster….** It can also save the artwork of each player as a named look. Reading those files back is not built. The two formats line up:
 
 | Rio roster file | League Desk | Same values? |
 |---|---|---|
@@ -66,8 +66,10 @@ On 24 December 2026 a [roster manager](https://github.com/ProjectRio/client/tree
 | `Batting Hand`, `Fielding Hand` | `hands` | Yes, 0 right and 1 left |
 | `Captain`, `Superstar` | `captain`, `star` | Yes, as 0 or 1 |
 | `Logo`, 0 to 47 | Chosen for each game | Yes |
-| `ID`, one per roster | `teamId` | Would need a link |
-| Unknown fields are kept | `playerId`, `label`, `number`, the reserve | Could travel along as extra fields |
+| `ID`, one per roster | `teamId` | Yes, without dashes |
+| Unknown fields are kept | `playerId`, `label`, `number`, the reserve, looks | Saved as extra fields. The names are a proposal |
+
+Rio does not use the looks yet. [Rio rosters and player looks](tools/clonemaker/app/docs/rio-rosters.md) explains the files and how the client could match a look to a roster spot.
 
 ## How a game works
 
@@ -323,7 +325,7 @@ This version is built for one league format: 14 clubs, ten players each, three-g
 3. Is there a way to run a private test in a real game mode without posting to public stats?
 4. Would an optional league player ID in Rio's HUD and reports be useful to anyone else?
 5. Should Fast Reset apply Superstars, or is leaving them out intended?
-6. Can the roster manager's files carry a permanent player ID, a name, a number and a tenth player? Which field names should we use?
+6. Which field names should the roster files use for the player ID, name, number, look and reserve? League Desk writes [these](tools/clonemaker/app/docs/rio-rosters.md) for now.
 
 ## Build and test
 

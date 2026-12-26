@@ -31,7 +31,7 @@ fn library(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 // Keep filenames portable, within filesystem byte limits, and recognizable in the picker.
-fn safe_name(name: &str) -> String {
+pub(crate) fn safe_name(name: &str) -> String {
     let mut result = String::new();
     for c in name.trim().chars() {
         if result.len() + c.len_utf8() > 90 {
