@@ -114,6 +114,24 @@ try {
   const club=await pg.evaluate(()=>window.rioClub);
   assert.deepEqual([club.roster.Name,club.roster.Logo,club.roster.Players.length,club.roster.Bench.length],["Summit Pines",5,9,1]);
   assert.deepEqual(club.looks,{});
+  const back=structuredClone(club.roster);
+  [back.Players[0]["Fielding Position"],back.Players[1]["Fielding Position"]]=[back.Players[1]["Fielding Position"],back.Players[0]["Fielding Position"]];
+  back.Players[3].Superstar=1;
+  const give=doc=>desk.locator(".lm-file").filter({hasText:"Read a Rio roster"}).locator("input").setInputFiles({
+    name:"Summit Pines.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(doc))});
+  await give(back);
+  await desk.getByText("Use the lineup from Rio for Summit Pines?").waitFor();
+  assert.equal(await desk.locator(".lm-form tbody tr").count(),3);
+  if (process.env.RIO_READ_SHOT) await pg.screenshot({path:process.env.RIO_READ_SHOT});
+  await click("Use this lineup");
+  assert.deepEqual(await desk.locator(".sd-entry tbody tr td:nth-child(3) select").evaluateAll(l=>l.slice(0,2).map(x=>+x.value)),
+    back.Players.slice(0,2).map(p=>p["Fielding Position"]));
+  await give(club.roster);
+  await click("Use this lineup");
+  const mixed=structuredClone(club.roster);
+  mixed.Players[0].CharID=10;
+  await give(mixed);
+  assert.match(await desk.locator(".lm-error").first().innerText(),/keeps the old player ID/);
   assert.equal(await desk.locator(".sd-entry tbody tr").count(),9);
   const cedar=desk.getByRole("button",{name:"#24 · Cedar",exact:true}).first();
   const playerId=await cedar.getAttribute("title");

@@ -11,7 +11,22 @@ League Desk can save a club for the **Rosters** window that Project Rio is build
 
 When your Rio has the window: close the window, copy the `.json` file into the `Rosters` folder of your Rio user folder, and open the window again.
 
-Saving again makes a new copy of what League Desk has. It does not read changes made in Rio.
+Saving again makes a new copy of what League Desk has.
+
+## Read a lineup back
+
+Change the lineup in Rio's Rosters window, save it there, then select **Read a Rio roster…** in **Clubs** and choose the file. League Desk lists every change and asks before it uses them. Games that you already confirmed keep their lineup.
+
+| Rio decides | League Desk decides |
+|---|---|
+| Batting order, positions, hands, captain, Superstars, who sits on the bench | Who is on the club, names, numbers, permanent IDs |
+
+League Desk finds each player by `Player ID`. Without an ID it accepts a player only if the club has exactly one free player with that character. It refuses the file, and says why, if:
+
+- the club is not in this season, or a player is not on the club (trades happen in League Desk);
+- the character of a spot does not fit its player ID (see the trap below);
+- somebody is in the lineup twice, a position or a hand is missing, or there is not exactly one captain;
+- the file comes from a newer roster format.
 
 ## The file
 
