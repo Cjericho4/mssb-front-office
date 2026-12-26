@@ -1,0 +1,25 @@
+# Fixes and prototypes, 26 December 2026
+
+Every page has the same seven sections: problem, cause, change, how to test it, tested, not tested, where it is.
+
+## Fixes for Rio (on the official `master` 7e5b6a54, version 2.3.0)
+
+| Page | Branch | In short |
+|---|---|---|
+| [linux-stop-crash](linux-stop-crash.md) | [`fix/linux-stop-crash`](https://github.com/Cjericho4/ProjectRio/tree/fix/linux-stop-crash) | Rio crashes on Linux when a game is stopped |
+| [mac-stop-question-crash](mac-stop-question-crash.md) | [`fix/mac-stop-question-crash`](https://github.com/Cjericho4/ProjectRio/tree/fix/mac-stop-question-crash) | Rio closes itself when the game ends while the stop question is open |
+| [last-batter-fielding](last-batter-fielding.md) | [`fix/last-batter-fielding`](https://github.com/Cjericho4/ProjectRio/tree/fix/last-batter-fielding) | The last batter is missing in "Batters Per Position" |
+| [texture-monitor-freeze](texture-monitor-freeze.md) | [`fix/texture-monitor-freeze`](https://github.com/Cjericho4/ProjectRio/tree/fix/texture-monitor-freeze) | The game freezes with custom textures on |
+| [unchanged-textures-reload](unchanged-textures-reload.md) | [`fix/unchanged-textures-reload`](https://github.com/Cjericho4/ProjectRio/tree/fix/unchanged-textures-reload) | Unchanged textures are loaded again and again |
+| [texture-packs-searched-twice](texture-packs-searched-twice.md) | [`fix/texture-packs-searched-twice`](https://github.com/Cjericho4/ProjectRio/tree/fix/texture-packs-searched-twice) | False "already inserted" message, deleted textures stay |
+| [fast-reset-superstars](fast-reset-superstars.md) | [`fix/fast-reset-superstars`](https://github.com/Cjericho4/ProjectRio/tree/fix/fast-reset-superstars) | Superstars are lost after a Fast Reset |
+
+Each branch has one commit and works alone. They are in our public fork, together in [`fixes/all`](https://github.com/Cjericho4/ProjectRio/tree/fixes/all). Nothing has been sent as a pull request. They change no field of the stat or HUD files. `fix/last-batter-fielding` corrects numbers in the stat file.
+
+## Other projects
+
+| Page | Project | In short |
+|---|---|---|
+| [runner-roster-slots](runner-roster-slots.md) | ProjectRioStreamHelper, [`fix/runner-roster-slots`](https://github.com/Cjericho4/ProjectRioStreamHelper/tree/fix/runner-roster-slots) | The roster slot of every runner on the board |
+| [boot-to-match-new-match](boot-to-match-new-match.md) | ProjectRio-Modding | Chemistry stars and superstars when a new match is booted |
+| [player-looks](player-looks.md) | Rio and ProjectRio-Modding | Prototype: custom looks that follow the players on a roster |

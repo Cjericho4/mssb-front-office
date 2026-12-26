@@ -14,6 +14,7 @@ How the parts work:
 |---|---|
 | Roster files: writing them, reading them back, the extra keys, the looks folder | [rio-rosters.md](../../tools/clonemaker/app/docs/rio-rosters.md) |
 | The whole of League Desk: data, IDs, a game from draft to standings | [README of the repository](../../README.md) |
+| The fixes and prototypes, one page each | [fixes](fixes/README.md) |
 | Labels for batter, pitcher and runners on stream | [stock-overlay.md](../../tools/clonemaker/app/docs/stock-overlay.md) |
 
 **How to read the claims.** *Official Rio* means the released 2.3.0. *Private build* means 2.3.0 with our changes, playing over a direct connection without the public service. *Prototype* means it works in a private build and nobody outside has reviewed it. If something is not in TESTED.md, treat it as untested.

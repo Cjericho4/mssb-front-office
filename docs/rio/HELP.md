@@ -8,8 +8,8 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 | 2 | Chemistry stars in Boot To Match (Q1) | gecko | Patch, tested offline |
 | 3 | New match from rosters, player ID in the files | client | Prototype in work |
 | 4 | Looks that follow a player | gecko and client | Prototype, tested online for one inning in two lineups |
-| 5 | Fixes for Rio 2.3.0 | client | One branch per fix in work |
-| 6 | Runner spots in Stream Helper | Stream Helper | One commit, tested with replayed games |
+| 5 | Seven fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
+| 6 | Runner spots in Stream Helper | Stream Helper | One commit in our public fork, all their tests pass |
 | 7 | Testing on three systems | all | Windows, macOS and Linux |
 | 8 | Draft sheet to rosters (phase 1b) | leagues | Works in League Desk, from CSV |
 
@@ -25,6 +25,8 @@ This answers Q1: yes, the game can set them. The draft screen fills `chemWCaptai
 In work: a client that starts a new match from two roster files (inning 1, 0-0, `Loaded from HUD: 0`, new Game ID, Superstars and chemistry stars) and copies `Player ID` into the HUD and the stat files. It has its own document when it is tested.
 
 ## 4. Looks that follow a player
+Page with all details: [player-looks](fixes/player-looks.md).
+
 **The idea:** a roster names a look for each player. One folder holds the pictures of each look, with the normal texture names. The client knows the final lineup, gives each of the 18 roster spots a marker, and finds the pictures by itself. One folder lasts a whole season, whatever the batting order, the port or the side.
 
 **What exists:** VicklessFalcon's code from pull request 26 with an 18-spot table (94 lines instead of 79; with an empty table it behaves exactly as before), and a client that fills the table, checks the looks and matches the pictures.
@@ -36,18 +38,22 @@ In work: a client that starts a new match from two roster files (inning 1, 0-0, 
 **The other way:** the client could note which roster spot each model's memory belongs to and let the texture cache use that. Then no game memory changes and no code is needed. It touches Dolphin's texture cache, so it is your call. We have only read the source for this.
 
 ## 5. Fixes for Rio 2.3.0
-Each gets a branch with one commit on the official code and a document with problem, cause, change and tests:
+Seven branches in our public fork, each with one commit on the official `master` 7e5b6a54, so any of them can become a pull request alone. Official 2.3.0 has all seven faults. Each has a page with problem, cause, change, how to test it, what was tested and what was not: [fixes](fixes/README.md).
 
-| Problem | System | State of the fix |
+| Problem | System | How sure is the fix |
 |---|---|---|
-| Rio crashes after a game is stopped (Vulkan) | Linux | In work |
-| Rio crashes if the "stop the game?" question is open when the game ends | macOS | Written, unit tests only |
-| The last batter is missing in the fielding counts of the final defense | All | Written, unit tests only |
-| Game freezes with texture packs because unchanged textures are loaded again | Linux, seen online and offline | Written, unit tests only. Probably not needed on the new base |
-| Superstars lost in a Fast Reset | All | Same bug as number 1, fixed in the client |
+| [Rio crashes after a game is stopped](fixes/linux-stop-crash.md) (Vulkan) | Linux, NVIDIA | 4 crashes in 40 stops before, 0 in 100 after |
+| [Rio closes itself if the "stop?" question is open when the game ends](fixes/mac-stop-question-crash.md) | macOS | 8 of 16 window cases failed before, none after, in a test on Linux. Not run on a Mac |
+| [The last batter is missing in the fielders' counts](fixes/last-batter-fielding.md) | All | New tests fail without it. No complete game yet |
+| [Superstars are lost in a Fast Reset](fixes/fast-reset-superstars.md) | All | All 18 roster rows equal to the menu, offline |
+| [The game freezes with custom textures](fixes/texture-monitor-freeze.md) | Seen on Linux | Tests only |
+| [Unchanged textures are loaded again and again](fixes/unchanged-textures-reload.md) | All | Test fails without it |
+| [False "already inserted" message, deleted textures stay active](fixes/texture-packs-searched-twice.md) | All | Seen before, gone after |
+
+The stop crash is also in Dolphin's current `master` and in the 2612 branch, by reading.
 
 ## 6. Runner spots in Stream Helper
-One commit adds `runner1_roster_index` to `runner3_roster_index` beside the names. Existing layouts stay as they are. Tested with replayed games in both scoreboard orientations.
+One commit adds `runner1_roster_index` to `runner3_roster_index` beside the names. Existing layouts stay as they are, and no layout uses the new fields yet. Tested with replayed frames in both scoreboard orientations. Page: [runner-roster-slots](fixes/runner-roster-slots.md).
 
 ## 7. Testing on three systems
 We can play a build on Windows, macOS and Linux against each other in private sessions, with scripted and with manual input, and compare the stat files of both sides event by event. For each test we write down the build, the systems, the number of tries and what was not covered. If you have a build that needs this, send it.
