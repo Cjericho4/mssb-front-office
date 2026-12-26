@@ -23,7 +23,7 @@ State of 26 December 2026, 00:36 Mountain time. The tester keeps the full record
 |---|---|---|
 | Do identities survive edits and trades? | Yes in the files. Two clubs, five DKs, order, positions, hands, a Superstar and a trade. Six broken and two outdated files were refused | File test, 26 December. Rio's own reader and writer, with stand-ins for its file and table helpers. **Not** the window in Rio |
 | Do five DKs keep their stats apart in a real game? | Yes. Both final reports had the same 18 rows and 181 events after number formatting | One nine-inning private game, 25 December, club texture code. Fixed batting order |
-| Do looks follow the player? | Yes in what was seen: two lineups, ports and sides changed, both screens | Prototype, one inning each. No runners on base in those online innings |
+| Do looks follow the player? | Yes in what was seen, on both screens: two lineups with another batting order and the clubs on the other side. Online the Mac was always on port 1 and Linux on port 2 | Prototype, one inning each. No runners on base in those online innings |
 | Does a wrong lineup or a missing pack cause a desync? | No. A different lineup is refused. A missing looks folder only changes that player's own screen | Prototype, one try each |
 | Are runners shown with their own names? | Yes in League Desk's label page. Stream Helper's own layouts still show the character | Replayed data on real servers, 25 December |
 | Is a second copy of a result refused? | Yes, and a wrong game and a crashed game too | After the nine-inning game |
@@ -32,8 +32,9 @@ State of 26 December 2026, 00:36 Mountain time. The tester keeps the full record
 - A new match from rosters, because it does not exist in Rio yet.
 - An upload to Rio Web. We never send test games to the live service.
 - Superstars online with League Desk.
-- Two people running a whole league evening. Every game so far was driven by scripts or by an agent.
-- Windows with anything of League Desk. This is next.
+- Two people running a whole league evening. All recorded games were driven by scripts or by an agent.
+- Windows with anything of League Desk. The PC was not available in the night of 26 December.
+- Runner labels in a live game after the fix, and labels on two streams at once.
 
 ## How a test is written down
 System and version, exact build or commit, date, number of tries, what was seen, the exact message of each error, clean-up, and what was not covered. A failure stays in the record after its fix, with a link to the retest.
