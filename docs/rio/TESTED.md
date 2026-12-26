@@ -31,7 +31,7 @@ State of 26 December 2026, 00:36 Mountain time. The tester keeps the full record
 
 ## Not tested at all
 - A new match from rosters, because it does not exist in Rio yet.
-- An upload to Rio Web. We never send test games to the live service.
+- An upload to Rio Web. We never send test games to the live service. Only the function that reads a report was run, on Linux with made-up reports and without a database: a new game with five DKs gave 18 separate player rows, a resumed one only a result.
 - Superstars online with League Desk.
 - Two people running a whole league evening. All recorded games were driven by scripts or by an agent.
 - Windows with anything of League Desk. The PC was not available in the night of 26 December.

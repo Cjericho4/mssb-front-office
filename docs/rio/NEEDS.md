@@ -5,7 +5,7 @@ Sorted by importance for a league night. Each entry says what we need, why, and 
 ## 1. A match from rosters that counts as a new game
 **Need:** the lobby starts a match from two saved rosters. The match has a new Game ID and `"Loaded from HUD": 0` in the HUD and the stat files.
 
-**Why:** Rio Web takes only the result of a game with `Loaded from HUD: 1` (`app/views/populate_db.py`, "Resumed games (loaded from HUD) have unreliable character/event data"). With Fast Reset, a league game can never have player stats there.
+**Why:** in the public server code (`app/views/populate_db.py` at `a4f442e`), a game with `Loaded from HUD: 1` is recorded as a result in `GameHistory`. The rows for the game, its players and its events are skipped. Both ways answer `OK`, so the client cannot see the difference. With Fast Reset, a league game would therefore have no player stats there. We ran only this function with made-up reports and without a database; we have never sent a game.
 
 **Works when:** a finished match from rosters has all 18 stat lines in a test database, and a game resumed after a crash is still marked as resumed.
 
@@ -30,10 +30,12 @@ Sorted by importance for a league night. Each entry says what we need, why, and 
 
 **Works when:** a file written by League Desk, opened, changed and saved in Rio comes back with the same IDs on the same people.
 
-## 3. The player ID in HUD, stat files and database
+## 3. The player ID in HUD, stat files and database (later, together)
+Your phase 1 keeps the stat file as it is, and that is fine for us: League Desk can join the roster spot to its own ID, as it does today. This point is for the step after it.
+
 **Need:** the field from point 2 copied to each `Away Roster N` and `Home Roster N`, in the HUD, the decoded HUD and the final files. In the database, one nullable column on `character_game_summary`.
 
-**Why:** the position in the roster never changes during a game, so the client can copy the ID straight from the loaded roster. Every batting, pitching, fielding and event row on Rio Web already links to `character_game_summary`.
+**Why:** the position in the roster never changes during a game, so the client can copy the ID straight from the loaded roster. Every batting, pitching, fielding and event row on Rio Web already links to `character_game_summary`. An extra key in the report does no harm today: in our test with the function above, a `Player ID` in the report was simply not used.
 
 **Decisions:**
 - What happens if the ID is missing? We suggest: the game counts as before, without a league player.
@@ -56,7 +58,7 @@ Sorted by importance for a league night. Each entry says what we need, why, and 
 **Decision:** a texture code with a table for the 18 roster spots, which works in a prototype, or no code at all, with the texture cache telling the players apart by memory address, which we have only read about in the source.
 
 ## 6. Stream Helper: who is on base
-**Need:** the roster spot of each runner in the scoreboard state, next to the character name. This is for matt-gree.
+**Need:** nothing that blocks us. A wish for matt-gree: the roster spot of each runner in the scoreboard state, next to the character name.
 
 **Why:** Rio's HUD has the spot of every runner. Stream Helper reads it, looks up the character and drops the spot, so three DKs on base are three times "DK". League Desk can work around this for its own labels by reading the HUD. Every other layout can not.
 
@@ -64,3 +66,14 @@ Sorted by importance for a league night. Each entry says what we need, why, and 
 
 ## 7. Timing
 **Decisions:** will phase 1 come on 2.3 or on the new Dolphin base (2612)? Which release should a league wait for? Our changes exist for 2.3.0. Texture loading was rewritten on the new base, so the looks need a port.
+
+## Your seven questions
+| Question | Our answer today | Still yours to decide |
+|---|---|---|
+| Q1. Can a new match set chemistry stars? | Yes. Shown offline with a small patch, 5 and 2 stars as in the menus instead of 0 and 0 | Whether to take the patch |
+| Q2. Fast setup for local games? | Yes, please. It is the easiest way to practise and to test | When |
+| Q3. Which leagues test phase 1? | We can test with a made-up season of 14 clubs at once. A real league needs its commissioner's word | The league, its mode and its rules |
+| Q4. Which release? | Rosters do not touch NetPlay, so they could go first. The lobby part fits the new base better, because that changes the NetPlay packets | The release |
+| Q5. Who hosts texture packs? | Start without hosting: a look name, a hash, and a warning if the pack is missing. Accept only PNG files with known texture names | Host, approval, size limit |
+| Q6. The same logo on both teams? | Giving one team another slot works for the picture. The logo also decides the team name in the files, so save the team name separately | The rule for who moves |
+| Q7. Roster loading in Rio Web's phase 4? | One roster format for both | Matt |
