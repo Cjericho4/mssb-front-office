@@ -1,6 +1,6 @@
 # What was tested, and where
 
-State of 26 December 2026, 02:05 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
+State of 26 December 2026, 02:10 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
 
 **In one sentence:** ready for a supervised demonstration of rosters; not ready for league games that need player statistics on Rio Web.
 
@@ -14,7 +14,7 @@ State of 26 December 2026, 02:05 Mountain time. The tester keeps the full record
 | League Desk in its window | Automatic self-test on GitHub's Windows computer, without a game | Not tested by hand | Automatic test in a browser |
 | Official Rio 2.3.0, private sessions with set lineups | Not tested | Three short sessions, stopped on purpose | The same sessions. Rio failed on stopping |
 | Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
-| Prototype: looks by roster spot | Built, automatic tests only | Four one-inning games | The same games. The older build crashed after two of three stops. The build with the fix: ten of ten stops clean, five from each side |
+| Prototype: looks by roster spot | Built, automatic tests only | Four one-inning games | The same games. The older build crashed after two of three stops. The build with the fix: ten of ten stops clean, five from each side. The Mac was always the host |
 | Labels for batter, pitcher, runners | Not tested | In a browser with made-up data: two views of one game | Also with replayed data on real Stream Helper servers |
 | Official Stream Helper 2.1.0 beside a live game | Not tested | One inning | The same inning |
 | Two streams in OBS at the same time | Not tested | Not tested | Not tested |
