@@ -64,7 +64,7 @@ Eight branches in our public fork, each with one commit on the official `master`
 | [Rio crashes after a game is stopped](fixes/linux-stop-crash.md) (Vulkan) | Linux, NVIDIA | 4 crashes in 40 stops before, 0 in 100 after. In NetPlay 0 in 10 |
 | [Rio closes itself if the "stop?" question is open when the game ends](fixes/mac-stop-question-crash.md) | macOS | 8 of 16 window cases failed before, none after, in the same test on Linux and on a Mac. Not yet with the full program on a Mac |
 | [The last batter is missing in the fielders' counts](fixes/last-batter-fielding.md) | All | New tests fail without it. No complete game yet |
-| [The live file shows the old positions right after a swap](fixes/hud-positions-after-swap.md) | All | 3 of 3 swaps wrong before, none after, offline. Its tests fail without it. NetPlay not run with it |
+| [The live file shows the old positions right after a swap](fixes/hud-positions-after-swap.md) | All | 3 of 3 swaps wrong before, none after, offline. In NetPlay all four swaps right on both sides, two programs on one computer. Its tests fail without it |
 | [Superstars are lost in a Fast Reset](fixes/fast-reset-superstars.md) | All | All 18 roster rows equal to the menu, offline |
 | [The game freezes with custom textures](fixes/texture-monitor-freeze.md) | Seen on Linux | Tests only |
 | [Unchanged textures are loaded again and again](fixes/unchanged-textures-reload.md) | All | Test fails without it |

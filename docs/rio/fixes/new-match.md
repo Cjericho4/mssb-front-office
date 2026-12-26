@@ -167,7 +167,7 @@ The game's portraits, icons and the Swap Positions screen show the normal charac
 | Start with nobody on player 2's port | 1 | Refused, and the chat says why |
 | The guest is killed, once after a swap of positions. It joins again, the host turns on Fast Reset | 2 | "Loaded from HUD" 1, the same new Game ID, order, positions and IDs on both sides. The looks are there again (log only) |
 
-**Several matches in one lobby**, the same setup, without video output. The log counts the textures that came from a look, on both sides:
+**Several matches in one lobby**, the same setup, without video output unless the row says otherwise. The log counts the textures that came from a look, on both sides:
 
 | Test | Before the fix | With the fix |
 |---|---|---|
@@ -176,6 +176,8 @@ The game's portraits, icons and the Swap Positions screen show the normal charac
 | Then no match on both sides, and one set up in the menus with a DK and a Toad | not run | 0 |
 | After that, a match from rosters again | not run | 10 |
 | Stop during a match, then Fast Reset | not run | 10, "Loaded from HUD" 1 |
+| The same steps with a picture on both programs, up to the menu match | not run | The right looks on both screens in every match from rosters, a normal DK in the menu match |
+| The guest is killed after a swap, then Fast Reset, with a picture | not run | The looks are back on both screens, same score, positions and IDs |
 
 All 44 unit test programs pass. A new test runs the tracker on made-up game memory and fails without the fix.
 
@@ -185,7 +187,7 @@ Not tested:
 
 - NetPlay between two computers, through a traversal server, with spectators or with more than two players.
 - Windows and macOS. The Visual Studio project files were changed but not built.
-- Pictures with Direct3D, Metal or OpenGL, and pictures during NetPlay.
+- Pictures with Direct3D, Metal or OpenGL.
 - Player 2 on port 3 or 4. The payload and the check of the ports have unit tests, a match does not.
 - A game mode. In a game mode every client makes the codes itself, so the check matters even more.
 - A new match without the test file, because there is no lobby. That a waiting match is forgotten when somebody leaves the lobby was read, and tested as a function.
