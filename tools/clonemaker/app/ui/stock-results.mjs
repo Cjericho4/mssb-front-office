@@ -40,7 +40,7 @@ export function checkPack(lineup,pack) {
 // Released versions write no IDs, so none at all is fine. A part of them, or a wrong one, is not.
 export function checkPlayerIds(lineup,rows,file="Rio file") {
   const name=p=>(p.number ? "#"+p.number+" " : "")+(p.displayName || p.character);
-  const all=sides.flatMap(side=>lineup[side].players.map((p,i)=>
+  const all=["away","home"].flatMap(side=>lineup[side].players.map((p,i)=>
     ({p,id:rows?.[(side==="away" ? "Away" : "Home")+" Roster "+i]?.["Player ID"],
       spot:(lineup[side].displayName || "The "+side+" club")+", batter "+(i+1)})));
   if (all.every(r=>r.id===undefined)) return false;
