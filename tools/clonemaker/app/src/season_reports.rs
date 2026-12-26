@@ -642,23 +642,22 @@ mod tests {
 
     #[test]
     fn a_game_from_rosters_needs_a_real_rio_folder_but_no_earlier_game() {
-        let dir = TempDir::new().unwrap();
-        let error = check_rio_folder(dir.path()).unwrap_err();
+        let tmp = TempDir::new().unwrap();
+        // macOS reaches its temporary folder through a link, and links are refused.
+        let dir = tmp.path().canonicalize().unwrap();
+        let error = check_rio_folder(&dir).unwrap_err();
         assert!(error.contains("Missing: Config, HudFiles, StatFiles"));
         // A plain Dolphin has a Config folder too.
-        fs::create_dir(dir.path().join("Config")).unwrap();
-        fs::write(dir.path().join("StatFiles"), "").unwrap();
-        fs::create_dir(dir.path().join("HudFiles")).unwrap();
-        assert!(check_rio_folder(dir.path())
+        fs::create_dir(dir.join("Config")).unwrap();
+        fs::write(dir.join("StatFiles"), "").unwrap();
+        fs::create_dir(dir.join("HudFiles")).unwrap();
+        assert!(check_rio_folder(&dir)
             .unwrap_err()
             .contains("Missing: StatFiles."));
-        fs::remove_file(dir.path().join("StatFiles")).unwrap();
-        fs::create_dir(dir.path().join("StatFiles")).unwrap();
-        assert!(check_rio_folder(dir.path()).is_ok());
-        assert!(Armed::new(dir.path().into(), None)
-            .unwrap()
-            .previous
-            .is_none());
+        fs::remove_file(dir.join("StatFiles")).unwrap();
+        fs::create_dir(dir.join("StatFiles")).unwrap();
+        assert!(check_rio_folder(&dir).is_ok());
+        assert!(Armed::new(dir, None).unwrap().previous.is_none());
     }
 
     #[test]
