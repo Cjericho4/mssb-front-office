@@ -1,6 +1,6 @@
 import {checkMatchup,sides,validateSnapshots} from "./season-match.mjs";
 import {checkLiveStart,linkGame} from "./season-live.mjs";
-import {checkPack,readStockEvidence,recordEvidence} from "./stock-results.mjs";
+import {checkPack,checkPlayerIds,readStockEvidence,recordEvidence} from "./stock-results.mjs";
 import {positions} from "./rio-roster.mjs";
 import {validateBook} from "./league-book.mjs";
 import {newId,uuid} from "./league.mjs";
@@ -51,7 +51,14 @@ function gameData(source) {
 }
 
 function player(row) {
-  return fields(row,["Team","CharID","Batting Hand","Fielding Hand"],["RosterID","Captain","Superstar"]);
+  const result=fields(row,["Team","CharID","Batting Hand","Fielding Hand"],["RosterID","Captain","Superstar"]);
+  // Released Rio versions have no player IDs. If the key is there, its value must be one, and it must reach every check.
+  if (Object.hasOwn(row,"Player ID")) {
+    const id=row["Player ID"];
+    check(typeof id==="string" && uuid.test(id.toLowerCase()),"Check the decoded Player ID.");
+    result["Player ID"]=id.toLowerCase();
+  }
+  return result;
 }
 
 function frame(hud) {
@@ -107,6 +114,9 @@ function evidence(lineup,pack,side,opening,{hud,report},capture) {
   check(sides.includes(side) && lineup[side].player!=="CPU","Choose the human side that supplied this result.");
   const doc={format,side,bookId,gameId,packSha256:pack.packSha256,[key]:pack[key],
     opening:cleanOpening(lineup,opening),hud:frame(hud),report:gameReport(report)};
+  const ids=[doc.opening,doc.hud,doc.report["Character Game Stats"]].map(source=>checkPlayerIds(lineup,source));
+  check(ids.every(found=>found===ids[0]),
+    "Only some of the opening, the final HUD and the report have player IDs. Use three files of the same game.");
   if (!needsProof(lineup)) return doc;
   check(typeof capture==="string" && uuid.test(capture),"Check the capture ID in this result.");
   checkStartingFile(lineup,pack);
@@ -180,6 +190,9 @@ export function creditStatement(book,game,docs) {
   const {shared,captures}=agreed(game,docs);
   check(sha256(encodeRio(shared))===proof.evidenceSha256 && captures.every((id,i)=>id===proof.captures[i]),
     "These are not the two results that were recorded for this game.");
+  // Stream Helper compares this report with its own fixed list of fields, which has no player IDs.
+  const report=structuredClone(shared.report);
+  for (const row of Object.values(report["Character Game Stats"])) delete row["Player ID"];
   return {format:creditFormat,creditId:proof.creditId,bookId:book.id,scheduledGameId:game.id,gameId:game.result.gameId,
-    hudSha256:proof.hudSha256,packSha256:proof.packSha256,rehearsal:false,finish:proof.finish,report:shared.report};
+    hudSha256:proof.hudSha256,packSha256:proof.packSha256,rehearsal:false,finish:proof.finish,report};
 }

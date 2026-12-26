@@ -49,7 +49,9 @@ A private prototype of Rio copies `Player ID` into each `Away Roster N` and `Hom
 
 - **No IDs at all:** as before. It trusts the confirmed batting order.
 - **All 18 IDs:** each must belong to the player whom the confirmed lineup has in that spot. If not, League Desk names both players and stops, when you link the live game and when you import the result. This is the only way to notice that two copies of a character with the same hands changed places before the game.
-- **Only some IDs, a foreign one, or IDs in only one of the two files:** it stops.
+- **Only some IDs, a foreign one, or IDs in only one of the files:** it stops.
+
+The private result files of the two streamers keep the IDs, in lower case. The opening, the last HUD, the report and both streamers must all have them or all lack them. The live labels follow the same rule. The statement for Stream Helper leaves them out, because Stream Helper compares a fixed list of fields.
 
 ## The looks folder
 

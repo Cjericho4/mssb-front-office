@@ -244,6 +244,8 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
         return None;
     }
     let mut diamond = None;
+    // Released Rio versions write no player IDs. If one row has an ID, all 18 must fit the lineup.
+    let mut ids = None;
     for (team, (key, label)) in [("away", "Away"), ("home", "Home")].iter().enumerate() {
         let side = &lineup[*key];
         let port = if side["player"] == "CPU" {
@@ -270,6 +272,18 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
                 || row["Superstar"] != u8::from(player["superstar"].as_bool()?)
             {
                 return None;
+            }
+            let id = row.get("Player ID");
+            if *ids.get_or_insert(id.is_some()) != id.is_some() {
+                return None;
+            }
+            if let Some(id) = id {
+                if !id
+                    .as_str()?
+                    .eq_ignore_ascii_case(player["playerId"].as_str()?)
+                {
+                    return None;
+                }
             }
             let position = row["Fielding Position"].as_str()?;
             let index = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"]
@@ -621,6 +635,37 @@ mod tests {
         hud["Runner 2B"]["Runner Roster Loc"] = json!(1);
         hud["Runner 2B"]["Runner Initial Base"] = json!(3);
         assert!(runners(&hud).is_null());
+    }
+
+    #[test]
+    fn live_projection_needs_all_player_ids_or_none() {
+        let (mut hud, mut lineup) = pair();
+        for (key, label) in [("away", "Away"), ("home", "Home")] {
+            for i in 0..9 {
+                lineup[key]["players"][i]["playerId"] = json!(format!("{key}-{i}"));
+            }
+            assert!(project_frame(&hud, &lineup, "abc").is_some() == (key == "away"));
+            for i in 0..9 {
+                hud[format!("{label} Roster {i}")]["Player ID"] =
+                    json!(format!("{key}-{i}").to_uppercase());
+            }
+        }
+        assert!(project_frame(&hud, &lineup, "abc").is_some());
+        let swapped = {
+            let mut hud = hud.clone();
+            hud["Home Roster 2"]["Player ID"] = json!("home-3");
+            hud["Home Roster 3"]["Player ID"] = json!("home-2");
+            hud
+        };
+        assert!(project_frame(&swapped, &lineup, "abc").is_none());
+        for wrong in [Value::Null, json!(3), json!("")] {
+            let mut hud = hud.clone();
+            hud["Away Roster 4"]["Player ID"] = wrong;
+            assert!(project_frame(&hud, &lineup, "abc").is_none());
+        }
+        let row = hud["Home Roster 8"].as_object_mut().unwrap();
+        row.remove("Player ID");
+        assert!(project_frame(&hud, &lineup, "abc").is_none());
     }
 
     #[test]

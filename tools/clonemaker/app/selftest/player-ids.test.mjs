@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {fixture} from "./proof-fixture.mjs";
 import {checkPlayerIds,recordEvidence} from "../ui/stock-results.mjs";
 import {checkLiveStart} from "../ui/season-live.mjs";
+import {cleanOpening,creditStatement,makeProof,reconcileProofs} from "../ui/season-proof.mjs";
 
 // A prototype of Rio writes "Player ID" into every row of a game that was started from two rosters.
 function withIds(f,change=()=>{}) {
@@ -60,4 +61,66 @@ test("a missing, foreign or one-sided ID stops the import",()=>{
   const half=withIds(fixture({menu:true,cpu:true}));
   for (const r of Object.values(half.report["Character Game Stats"])) delete r["Player ID"];
   assert.throws(()=>finish(half),/Only one of the two files/);
+});
+
+// The way of a real result: each streamer saves a file, and the organizer opens both.
+const games=[["a new game from rosters",{menu:true}],["Fast Reset",{}]];
+const sources=f=>[f.opening,f.hud,f.report["Character Game Stats"]];
+const result=(f,side)=>makeProof(f.matchup,side,f.opening,f);
+const admit=f=>reconcileProofs(f.book,f.book.games[0],[result(f,"away"),result(f,"home")]);
+const everyId=rows=>Object.values(rows).map(r=>r?.["Player ID"]).filter(Boolean);
+
+for (const [name,options] of games) {
+  test("both result files keep all IDs in lower case: "+name,()=>{
+    const f=withIds(fixture(options),rows=>{
+      for (const r of Object.values(rows)) if (r?.["Player ID"]) r["Player ID"]=r["Player ID"].toUpperCase();
+    });
+    const expected=["away","home"].flatMap(side=>f.matchup.lineup[side].players.map(p=>p.playerId));
+    assert.deepEqual(everyId(cleanOpening(f.matchup.lineup,f.opening)),expected);
+    for (const side of ["away","home"]) for (const rows of sources(result(f,side))) assert.deepEqual(everyId(rows),expected);
+    assert.equal(admit(f).games[0].result.lines.length,18);
+  });
+
+  test("two exchanged copies stop at the first file, whoever has them: "+name,()=>{
+    const good=withIds(fixture(options));
+    const bad=structuredClone(good);
+    for (const rows of sources(bad)) swap(rows,bad.matchup.lineup);
+    assert.throws(()=>cleanOpening(bad.matchup.lineup,bad.opening),/another roster/);
+    assert.throws(()=>result(bad,"home"),/another roster/);
+    // A file that was made or changed by something else must not pass at the organizer either.
+    const docs=[result(good,"away"),result(good,"home")];
+    for (const rows of sources(docs[1])) swap(rows,good.matchup.lineup);
+    assert.throws(()=>reconcileProofs(good.book,good.book.games[0],docs),/another roster/);
+  });
+
+  test("the opening, the last HUD, the report and both streamers need the same coverage: "+name,()=>{
+    for (const part of [0,1,2]) {
+      const f=withIds(fixture(options));
+      for (const r of Object.values(sources(f)[part])) if (r && typeof r==="object") delete r["Player ID"];
+      assert.throws(()=>result(f,"away"),/Only some of the opening/);
+      const one=withIds(fixture(options));
+      delete sources(one)[part]["Home Roster 3"]["Player ID"];
+      assert.throws(()=>result(one,"home"),/none at Home Roster 3/);
+      for (const wrong of [null,7,"","DK",{}]) {
+        const broken=withIds(fixture(options));
+        sources(broken)[part]["Home Roster 3"]["Player ID"]=wrong;
+        assert.throws(()=>result(broken,"home"),/Check the decoded Player ID/);
+      }
+    }
+    const f=fixture(options),withId=withIds(structuredClone(f));
+    assert.throws(()=>reconcileProofs(f.book,f.book.games[0],[result(withId,"away"),result(f,"home")]),/disagree/);
+    const plain=[result(f,"away"),result(f,"home")];
+    assert.equal(JSON.stringify(plain).includes("Player ID"),false);
+    assert.equal(admit(f).games[0].result.lines.length,18);
+  });
+}
+
+test("the statement for Stream Helper has the fields that it compares, without IDs",()=>{
+  const plain=fixture(),f=withIds(structuredClone(plain));
+  const statement=x=>{
+    const docs=[result(x,"away"),result(x,"home")];
+    const book=reconcileProofs(x.book,x.book.games[0],docs);
+    return creditStatement(book,book.games[0],docs);
+  };
+  assert.deepEqual(statement(f).report,statement(plain).report);
 });
