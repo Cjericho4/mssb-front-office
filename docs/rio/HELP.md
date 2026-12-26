@@ -8,7 +8,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 | 2 | Chemistry stars in Boot To Match (Q1) | gecko | Patch, tested offline |
 | 3 | New match from rosters, player ID in the files | client | Prototype, works offline on Linux. NetPlay not tried |
 | 4 | Looks that follow a player | gecko and client | Prototype, tested online between Mac and Linux: two lineups, four innings |
-| 5 | Seven fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
+| 5 | Eight fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
 | 6 | Runner spots in Stream Helper | Stream Helper | One commit in our public fork, all their tests pass |
 | 7 | Testing on three systems | all | Windows, macOS and Linux |
 | 8 | Draft sheet to rosters (phase 1b) | leagues | Works in League Desk, from CSV |
@@ -52,13 +52,14 @@ Page with all details: [player-looks](fixes/player-looks.md).
 **The other way:** the client could note which roster spot each model's memory belongs to and let the texture cache use that. Then no game memory changes and no code is needed. It touches Dolphin's texture cache, so it is your call. We have only read the source for this.
 
 ## 5. Fixes for Rio 2.3.0
-Seven branches in our public fork, each with one commit on the official `master` 7e5b6a54, so any of them can become a pull request alone. Official 2.3.0 has all seven faults. Each has a page with problem, cause, change, how to test it, what was tested and what was not: [fixes](fixes/README.md).
+Eight branches in our public fork, each with one commit on the official `master` 7e5b6a54, so any of them can become a pull request alone. Official 2.3.0 has all eight faults. Each has a page with problem, cause, change, how to test it, what was tested and what was not: [fixes](fixes/README.md).
 
 | Problem | System | How sure is the fix |
 |---|---|---|
 | [Rio crashes after a game is stopped](fixes/linux-stop-crash.md) (Vulkan) | Linux, NVIDIA | 4 crashes in 40 stops before, 0 in 100 after. In NetPlay 0 in 10 |
 | [Rio closes itself if the "stop?" question is open when the game ends](fixes/mac-stop-question-crash.md) | macOS | 8 of 16 window cases failed before, none after, in a test on Linux. Not run on a Mac |
 | [The last batter is missing in the fielders' counts](fixes/last-batter-fielding.md) | All | New tests fail without it. No complete game yet |
+| [The live file shows the old positions right after a swap](fixes/hud-positions-after-swap.md) | All | 3 of 3 swaps wrong before, none after, offline. Its tests fail without it. NetPlay not run with it |
 | [Superstars are lost in a Fast Reset](fixes/fast-reset-superstars.md) | All | All 18 roster rows equal to the menu, offline |
 | [The game freezes with custom textures](fixes/texture-monitor-freeze.md) | Seen on Linux | Tests only |
 | [Unchanged textures are loaded again and again](fixes/unchanged-textures-reload.md) | All | Test fails without it |

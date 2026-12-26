@@ -54,15 +54,18 @@ RTX 2070 SUPER, driver 610.57, X11 without a real screen (Xvfb), offline, 26 Dec
 | Official source 7e5b6a54 with the change | 100 | **0** |
 | The looks prototype with the change, fc471ab2 | 60 | **0** |
 | `fix/linux-stop-crash`, unit tests | 1 | 34 of 34 programs pass |
+| The same prototype in NetPlay, see below | 10 | **0** |
 
 Four more starts (one with the prototype without the change, three with the changed official source) ended before the game ran, with exit code 134 and a Qt message that it had no display. They have no stop and are not counted above. The tester checked the logs of all four rows independently.
+
+The NetPlay test, also on 26 December 2026: a Mac was the host (Metal), the Linux computer was the guest (Vulkan). Five games were stopped from the Mac and five from Linux. Every time Rio went back to the lobby on both sides, and the Linux system log had no new entry. All 130 HUD updates were the same on both computers.
 
 Before that, the crash was seen in NetPlay games on 22, 23, 24 and 25 December 2026.
 
 ## 6. Not tested, and open questions
 
 - A real screen, AMD and Intel cards, and Windows with Vulkan.
-- NetPlay with the change.
+- NetPlay with Linux as the host, or between two Linux computers.
 - The same fault is in Dolphin. Dolphin only takes changes from people who understand and stand behind them, so somebody at Rio would have to decide whether to report it there.
 - In the 2612 branch, Rio's rules ask for a `// Project Rio:` comment and an entry in `Tools/dolphin-files.txt` for each changed Dolphin file. This branch is for the 2.3 line and does not have them.
 

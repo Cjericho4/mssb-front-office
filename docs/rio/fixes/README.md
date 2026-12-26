@@ -12,6 +12,7 @@ Every page has the same seven sections: problem, cause, change, how to test it, 
 | [texture-monitor-freeze](texture-monitor-freeze.md) | [`fix/texture-monitor-freeze`](https://github.com/Cjericho4/ProjectRio/tree/fix/texture-monitor-freeze) | The game freezes with custom textures on |
 | [unchanged-textures-reload](unchanged-textures-reload.md) | [`fix/unchanged-textures-reload`](https://github.com/Cjericho4/ProjectRio/tree/fix/unchanged-textures-reload) | Unchanged textures are loaded again and again |
 | [texture-packs-searched-twice](texture-packs-searched-twice.md) | [`fix/texture-packs-searched-twice`](https://github.com/Cjericho4/ProjectRio/tree/fix/texture-packs-searched-twice) | False "already inserted" message, deleted textures stay |
+| [hud-positions-after-swap](hud-positions-after-swap.md) | [`fix/hud-positions-after-swap`](https://github.com/Cjericho4/ProjectRio/tree/fix/hud-positions-after-swap) | The first HUD update after a swap has the old positions |
 | [fast-reset-superstars](fast-reset-superstars.md) | [`fix/fast-reset-superstars`](https://github.com/Cjericho4/ProjectRio/tree/fix/fast-reset-superstars) | Superstars are lost after a Fast Reset |
 
 Each branch has one commit and works alone. They are in our public fork, together in [`fixes/all`](https://github.com/Cjericho4/ProjectRio/tree/fixes/all). Nothing has been sent as a pull request. They change no field of the stat or HUD files. `fix/last-batter-fielding` corrects numbers in the stat file.
