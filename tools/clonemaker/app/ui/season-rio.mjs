@@ -113,8 +113,8 @@ export function readRioRoster(book,doc) {
   const next=rows.map((r,i)=>{
     const old=before.get(r.person.playerId),was=book.hands[r.person.playerId] ?? {bat:0,field:0},what=[];
     if (!old) what.push("comes in from the bench");
-    if (old && old.order!==i) what.push("bats "+(i+1)+", was "+(old.order+1));
-    if (old && old.pos!==r.pos) what.push(positions[r.pos]+", was "+positions[old.pos]);
+    if (old && old.order!==i) what.push("bats in spot "+(i+1)+" instead of "+(old.order+1));
+    if (old && old.pos!==r.pos) what.push("plays "+positions[r.pos]+" instead of "+positions[old.pos]);
     if (was.bat!==r.hands.bat) what.push("bats "+(r.hands.bat ? "left" : "right"));
     if (was.field!==r.hands.field) what.push("throws "+(r.hands.field ? "left" : "right"));
     if (r.captain!==Boolean(old?.captain)) what.push(r.captain ? "is captain" : "is no longer captain");
