@@ -1,6 +1,6 @@
 # How we can help
 
-Everything here exists. Each entry says in what state, how to test it, and what is missing. Nothing has been sent as a pull request. If something is useful, tell us in which form you want it: an issue, a small pull request, or only the notes.
+Each entry says in what state it is, how to test it, and what is missing. "In work" means that it cannot be tried yet. Nothing has been sent as a pull request. If something is useful, tell us in which form you want it: an issue, a small pull request, or only the notes.
 
 | # | What | For | State |
 |---|---|---|---|
