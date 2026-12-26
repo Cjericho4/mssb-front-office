@@ -10,7 +10,7 @@ State of 26 December 2026, 00:36 Mountain time. The tester keeps the full record
 |---|---|---|---|
 | League Desk: season rules, 173 checks | Not tested | Pass | Pass |
 | Roster files, written and read back with Rio's reader | Not tested | Pass, 2 runs | Pass, 1 run |
-| Rio's own roster window, prototype build, without the game | Not tested | Pass, 2 runs, controlled by a test program | Not tested |
+| Rio's own roster window, private build | Not tested | Pass: once in the running program with mouse and keyboard, twice with a test program. Two clubs changed, one cancel, saved, reopened, read back | Not tested |
 | League Desk in its window | Automatic self-test on GitHub's Windows computer, without a game | Not tested by hand | Automatic test in a browser |
 | Official Rio 2.3.0, private sessions with set lineups | Not tested | Three short sessions, stopped on purpose | The same sessions. Rio failed on stopping |
 | Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
