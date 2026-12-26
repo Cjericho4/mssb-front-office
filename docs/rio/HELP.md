@@ -12,6 +12,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 | 6 | Runner spots in Stream Helper | Stream Helper | One commit in our public fork, all their tests pass |
 | 7 | Testing on three systems | all | Windows, macOS and Linux |
 | 8 | Draft sheet to rosters (phase 1b) | leagues | Works in League Desk, from CSV |
+| 9 | Two improvements for the roster window | client, `roster-manager` | One commit each in our public fork, tested on Linux without a display |
 
 ## 1. Superstars in Boot To Match
 Today the superstar setting goes to `stats.UnusedBytes[0]`, which nothing reads. The patch calls the game's own `transferStatsToInMemRoster` once per starred player, as Instant Randoms does. Five Superstars on two teams gave the same flags and the same 18 roster rows as a match from the menus. The payload keeps its layout. The template inside the client has to be refreshed.
@@ -60,3 +61,11 @@ We can play a build on Windows, macOS and Linux against each other in private se
 
 ## 8. Draft sheet to rosters
 League Desk reads a draft from CSV (club, ten players, hands, numbers, stadium) and writes one roster file per club. That is close to phase 1b. We can turn the same export into a script for the Google Sheet template.
+
+## 9. Two improvements for the roster window
+For nuche17's branch `roster-manager`, one commit each:
+
+- [`roster/clear-player-keys`](fixes/roster-clear-player-keys.md): another character no longer takes over the old player's ID, name and look. Picking the first character again before saving brings them back. **Take this one first.**
+- [`roster/show-player-names`](fixes/roster-show-player-names.md): shows name and number beside the character, in the table and on the diamond. Rosters without these keys look exactly as before.
+
+![The roster window with three DKs who have names and numbers](fixes/roster-show-player-names.png)

@@ -24,9 +24,9 @@ Sorted by importance for a league night. Each entry says what we need, why, and 
 
 **Why:** the reader keeps unknown keys, which is excellent. But two tools with different names for the same thing would be worse than none.
 
-**One bug to fix with it:** in the roster window, `SetCharacter` keeps the unknown keys when another character is picked for a spot. The new character then has the ID and look of the old player. League Desk notices this when it reads the file back and refuses it, but other tools will not. Clearing the keys, or asking, solves it. In our test this happened every time (four of four), and League Desk refused all four files.
+**One bug to fix with it:** in the roster window, `SetCharacter` keeps the unknown keys when another character is picked for a spot. The new character then has the ID and look of the old player. League Desk notices this when it reads the file back and refuses it, but other tools will not. Clearing the keys, or asking, solves it. In our test this happened every time (four of four), and League Desk refused all four files. A small branch with a solution is ready: [`roster/clear-player-keys`](fixes/roster-clear-player-keys.md).
 
-**One wish for the window:** show `Player Name` and `Jersey Number` beside the character. With three DKs in a club the window shows "DK" three times, and after a swap nobody can see who is who.
+**One wish for the window:** show `Player Name` and `Jersey Number` beside the character. With three DKs in a club the window shows "DK" three times, and after a swap nobody can see who is who. This is ready too: [`roster/show-player-names`](fixes/roster-show-player-names.md).
 
 **Works when:** a file written by League Desk, opened, changed and saved in Rio comes back with the same IDs on the same people.
 

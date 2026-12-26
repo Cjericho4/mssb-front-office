@@ -16,6 +16,15 @@ Every page has the same seven sections: problem, cause, change, how to test it, 
 
 Each branch has one commit and works alone. They are in our public fork, together in [`fixes/all`](https://github.com/Cjericho4/ProjectRio/tree/fixes/all). Nothing has been sent as a pull request. They change no field of the stat or HUD files. `fix/last-batter-fielding` corrects numbers in the stat file.
 
+## For the roster window (on Rio's branch `roster-manager` 97f49f67, not released)
+
+| Page | Branch | In short |
+|---|---|---|
+| [roster-clear-player-keys](roster-clear-player-keys.md) | [`roster/clear-player-keys`](https://github.com/Cjericho4/ProjectRio/tree/roster/clear-player-keys) | A new character gets the old player's ID and look |
+| [roster-show-player-names](roster-show-player-names.md) | [`roster/show-player-names`](https://github.com/Cjericho4/ProjectRio/tree/roster/show-player-names) | Shows names and numbers, so that three DKs can be told apart |
+
+Each branch has one commit and works alone. They merge without conflicts.
+
 ## Other projects
 
 | Page | Project | In short |
