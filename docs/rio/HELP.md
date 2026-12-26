@@ -9,7 +9,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 | 3 | New match from rosters, player ID in the files | client | Prototype. Works offline, and in NetPlay between two programs on one Linux computer |
 | 4 | Looks that follow a player | gecko and client | Prototype, tested online between Mac and Linux: two lineups, four innings |
 | 5 | Eight fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
-| 6 | Runner spots in Stream Helper | Stream Helper | One commit in our public fork, all their tests pass |
+| 6 | Runner spots and the pitcher after a swap | Stream Helper | Two branches with one commit each in our public fork, all their tests pass |
 | 7 | Testing on three systems | all | Windows, macOS and Linux |
 | 8 | Draft sheet to rosters (phase 1b) | leagues | Works in League Desk, from CSV |
 | 9 | Two improvements for the roster window | client, `roster-manager` | One commit each in our public fork, tested on Linux without a display |
@@ -72,6 +72,8 @@ The stop crash is also in Dolphin's current `master` and in the 2612 branch, by 
 
 ## 6. Runner spots in Stream Helper
 One commit adds `runner1_roster_index` to `runner3_roster_index` beside the names. Existing layouts stay as they are, and no layout uses the new fields yet. Tested with replayed frames in both scoreboard orientations. Page: [runner-roster-slots](fixes/runner-roster-slots.md).
+
+A second branch, `fix/pitcher-after-swap`, shows the right pitcher in the first update after a swap. Rio 2.3.0 names two different pitchers there, and Stream Helper takes the wrong one. In a recorded game of 138 updates only the two after a pitching change are different, and both are right now. After several swaps in one pause, the old pitcher's new place can be wrong for that one pitch. Page: [pitcher-after-swap](fixes/pitcher-after-swap.md).
 
 ## 7. Testing on three systems
 We can play a build on Windows, macOS and Linux against each other in private sessions, with scripted and with manual input, and compare the stat files of both sides event by event. For each test we write down the build, the systems, the number of tries and what was not covered. If you have a build that needs this, send it.

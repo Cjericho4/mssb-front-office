@@ -182,6 +182,24 @@ test("the first event after a swap uses Rio's direct pitcher even when both copi
   assert.equal(bottom.batter.playerId,"HBR1");
 });
 
+// Stream Helper with fix/pitcher-after-swap seats the new pitcher itself while Rio's own map is one update late.
+test("a board that already has the new pitcher keeps its labels while Rio's map is late",()=>{
+  const {lineup,score,liveId}=fixture();
+  const p=lineup.home.players,rows=score.player[2].character,old=score.pitcher_roster_index,slot=old===1 ? 2 : 1;
+  [rows[slot].position,rows[old].position]=["P",rows[slot].position];
+  score.pitcher_roster_index=slot;
+  score.pitcher=p[slot].character;
+  const board=overlayState(lineup,score,liveId);
+  assert.equal(board?.pitcher.playerId,p[slot].playerId);
+  const frame={game:liveId,event:"24a",inning:board.inning,half:0,batter:board.batter.slot,pitcher:slot,diamond:old,
+    away:board.away.score,home:board.home.score};
+  assert.equal(verifiedLabels(board,frame)?.pitcher.playerId,p[slot].playerId);
+  assert.equal(verifiedLabels(board,{...frame,diamond:slot})?.pitcher.playerId,p[slot].playerId);
+  const third=[0,3,4,5].find(i=>i!==slot && i!==old);
+  assert.equal(verifiedLabels(board,{...frame,pitcher:old}),null);
+  assert.equal(verifiedLabels(board,{...frame,pitcher:third,diamond:old}),null);
+});
+
 // Our Stream Helper fork reports Rio's direct slot and blanks the fielding side until the map agrees.
 test("a hidden field map keeps the direct pitcher on both halves and with two identical players",()=>{
   for (const half of [0,1]) for (const same of [false,true]) {

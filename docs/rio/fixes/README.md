@@ -31,6 +31,7 @@ Each branch has one commit and works alone. They merge without conflicts.
 | Page | Project | In short |
 |---|---|---|
 | [runner-roster-slots](runner-roster-slots.md) | ProjectRioStreamHelper, [`fix/runner-roster-slots`](https://github.com/Cjericho4/ProjectRioStreamHelper/tree/fix/runner-roster-slots) | The roster slot of every runner on the board |
+| [pitcher-after-swap](pitcher-after-swap.md) | ProjectRioStreamHelper, [`fix/pitcher-after-swap`](https://github.com/Cjericho4/ProjectRioStreamHelper/tree/fix/pitcher-after-swap) | The right pitcher in the first update after a swap, also with released Rio versions |
 | [boot-to-match-new-match](boot-to-match-new-match.md) | ProjectRio-Modding | Chemistry stars and superstars when a new match is booted |
 | [new-match](new-match.md) | Rio and ProjectRio-Modding | Prototype: starts a new match from two roster files |
 | [player-id](player-id.md) | Rio | Prototype: a permanent player ID in the HUD and stat files |

@@ -118,9 +118,11 @@ export function verifiedLabels(board,frame) {
       frame.batter!==board.batter.slot || !integer(frame.pitcher,0,8) || !integer(frame.diamond,0,8) ||
       frame.away!==board.away.score || frame.home!==board.home.score) return null;
   const fielding=frame.half===0 ? board.home : board.away;
-  // A full map must name the same pitcher as Rio's map. A hidden map must name Rio's direct pitcher.
+  // The board names Rio's direct pitcher, or with released versions of Stream Helper the one in Rio's late map.
+  // A hidden map must name the direct pitcher. The label always shows the direct one.
   const player=fielding.players[frame.pitcher];
-  if (!player || board.pitcher.slot!==(fielding.fieldHidden ? frame.pitcher : frame.diamond)) return null;
+  if (!player || (board.pitcher.slot!==frame.pitcher &&
+      (fielding.fieldHidden || board.pitcher.slot!==frame.diamond))) return null;
   return {away:board.away,home:board.home,batter:board.batter,pitcher:{...player,position:"P"},
     runners:verifiedRunners(board,frame.runners)};
 }
