@@ -37,16 +37,7 @@ pub(crate) fn render(mut lineup: Value, live_id: &str) -> Result<String, String>
     if bytes.len() > 96 * 1024 {
         return Err("The confirmed lineup is too large.".into());
     }
-    let socket = include_str!("../overlay/socket.io-4.7.5.min.js")
-        .split("//# sourceMappingURL=")
-        .next()
-        .unwrap();
     Ok(include_str!("../overlay/cards.html")
-        .replace(
-            "__SOCKET_LICENSE__",
-            include_str!("../overlay/LICENSE.socket.io-client.txt"),
-        )
-        .replace("__SOCKET_CLIENT__", socket)
         .replace("__STATE_MODULE__", include_str!("../ui/season-overlay.mjs"))
         .replace("__CONFIG__", &STANDARD.encode(bytes)))
 }
@@ -176,9 +167,9 @@ mod tests {
         }
         let page = render(l.clone(), "b2").unwrap();
         assert!(!page.contains(bad));
-        assert_eq!(page.matches("</script>").count(), 2);
-        assert!(page.contains("connect-src 'self' ws://127.0.0.1:5260"));
-        assert!(page.contains("v1.state.get") && page.contains("The MIT License"));
+        assert_eq!(page.matches("</script>").count(), 1);
+        assert!(page.contains("connect-src 'self';"));
+        assert!(!page.contains("127.0.0.1:5260") && !page.contains("WebSocket"));
         assert!(!page.contains("sourceMappingURL="));
         l["home"]["players"] = json!([]);
         assert!(render(l, "2").is_err());

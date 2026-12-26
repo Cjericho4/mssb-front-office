@@ -18,30 +18,53 @@ A commissioner who does not run Rio cannot read the opening event from a remote 
 
 A large lead can cause [early game-over flags](early-final.md) even with mercy disabled. A hidden label cannot establish that play has stopped. Follow the [book and final score guide](stock-book.md). The final HUD can show an earlier score on a walk-off. Hide the live sources immediately at the finish. Do not wait for the timeout.
 
+## Runners
+
+Use the same browser source for the batter, pitcher and runners. Keep the size at 880 × 130.
+When a base is occupied, check its label and number. Empty bases have no label.
+If a name already ends in the uniform number, the label shows the number once.
+
+Confirm the batting order before you link a game. The verified lineup maps a batting club and roster slot to a league player.
+The page uses local slot IDs. It does not receive permanent league IDs.
+A field change does not change the roster slot. A new batting order needs a new confirmed lineup.
+
 ## Data and limits
 
-The page uses a Socket.IO client at `http://127.0.0.1:5260` with WebSocket transport.
-It requests [v1.state.get](https://github.com/matt-gree/ProjectRioStreamHelper/blob/535b3e2669c539cf453319915944834ef3392e0d/server/api/v1/state.py#L53-L62) for `score.1`.
-State events trigger a new read. The page also checks every three seconds.
-It sends no roster edits or scoreboard updates.
+Keep PRSH on port 5260. Use Scoreboard 1 for the local game.
+The native app reads only `GET http://127.0.0.1:5260/api/v1/state?key=score.1`.
+It does not follow redirects or use a network proxy. It accepts up to 512 KiB per reply.
+The read timeout is 650 ms. PRSH 2.1 blocks a browser socket from a different port.
+Leave its origin checks and LAN settings in place.
 
-The app listens only on IPv4 loopback. It chooses a free port and a new random path. It serves the label page and a minimal JSON frame. It rejects other paths, foreign origins and writes. The URL does not give access to the folder. The page replaces permanent player IDs with local side and slot labels.
+The page requests one local frame about every 200 ms.
+The app checks the game, settings and both rosters in Rio's decoded HUD.
+It sends the HUD slots and selected scoreboard fields in one reply.
+The page compares the game ID, mode, inning, half, score, batter, pitcher and team information.
+PRSH 2.1 uses a decimal game ID and null for No Game Mode. Rio 2.3.0 uses hexadecimal and -1.
+Only a verified practice lineup accepts No Game Mode.
 
-The browser requests a frame about every 200 milliseconds while a board is available. League Desk checks the official HUD against the confirmed lineup. The frame includes the game and event IDs, inning, half, scores and three roster indices. These are the batter, direct pitcher and pitcher from the position map.
+Use the HUD runner slots from first to third. Slot 0 is valid. An empty base uses -1.
+Compare each base with PRSH occupancy and the native character.
+If the helper supplies runner slots, require all three to match.
+If the sources disagree, hide the runner row. Never infer a slot from a character name.
+The pitcher label uses the direct slot while the field map changes.
 
-`watchVerified` compares these fields with Stream Helper. Use the direct pitcher for the label. Keep the names hidden if the inputs conflict. A field change can move a player without changing the roster index. Identical native players cannot establish their own identity. Both participants must verify the original batting order before play.
-
-The display clears on a disconnect, request timeout, restored board, ended game, matching result file, invalid frame or mismatch. A transient write can briefly clear the names. The local request timeout is 1.5 seconds. The Stream Helper request timeout is four seconds.
-A board can retain its last state when the HUD stops updating.
-Start PRSH before play. If PRSH starts during play, wait for a new pitch.
-Do not copy an old HUD file into the watched folder. PRSH can treat an identical rewrite as a live event.
-The page hides the labels after 90 seconds without a change to the displayed state, pitch count or outs.
-A long pause can trigger this safeguard. Wait for a new play.
+Stop the source at the end of a game. A disconnect, a stale or restored board, a conflicting lineup, a final file or an invalid HUD clears the display.
+The page also hides after 90 seconds with no change. Resume play to refresh it.
+Save the result before you clear the PRSH board. Clear removes the postgame capture too.
 
 ## Verification
 
-Run `node --test selftest/season-overlay.test.mjs` in the app directory.
-The tests use synthetic identities and a mock socket. The [browser tests](../demo/README.md) also exercise the local page and native feed. The separate Stream Helper checks below test the board connection by itself.
+Run `cargo test --locked` and `node --test selftest/season-overlay.test.mjs` in the app directory.
+Run `npm run test:cards` and `npm run test:two-feeds` in [demo](../demo/README.md).
+
+A private replay used the compiled native feed, Chromium at 880 × 130, official PRSH v2.1.0 at d2c6475 and the runner branch based on fda66c2.
+Both servers read the same synthetic Rio 2.3.0 frames. The two loaded-base images matched byte for byte.
+Both showed Yellow 84 at first, Blue 51 at second and Red 19 at third.
+Both showed White 63 and Purple 27 after the side change. A partial HUD and a result file each hid the cards.
+This check covers the browser source. Check the full OBS scenes on both PCs before a broadcast.
+
+## Earlier checks with the retired browser socket
 
 A separate offline check used PRSH revision `535b3e2` and its pinned [pyrio parser](https://github.com/matt-gree/pyrio/blob/16284ca2d8c6794af7ffedc074357a3fe523289c/stat_file_parser.py#L2101-L2162).
 A disposable container had no network access.

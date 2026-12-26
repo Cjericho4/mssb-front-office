@@ -1,6 +1,5 @@
 // Two streamers on one computer, each with its own Stream Helper, label feed and game.
-// Production uses 127.0.0.1:5260. This test moves each page to its own port and changes nothing else.
-import {Server} from "socket.io";
+// Use separate loopback ports for the two simulated desktops.
 import {createServer} from "node:http";
 import {chromium} from "playwright-core";
 import {fileURLToPath} from "node:url";
@@ -27,30 +26,33 @@ async function streamer(browser,book,liveId,batter) {
     batter:lineup.away.players[batter].character,pitcher:lineup.home.players[start].character,
     batter_roster_index:batter,pitcher_roster_index:start,player:{1:board(lineup.away),2:board(lineup.home)}};
   me.startHelper=async()=>{
-    me.io=new Server(createServer(),{transports:["websocket"]});
-    me.io.on("connection",s=>s.on("v1.state.get",(msg,reply)=>{
-      assert.deepEqual(msg,{key:"score.1"});
+    me.helper=createServer((req,res)=>{
+      assert.equal(req.method,"GET");
+      assert.equal(req.url,"/api/v1/state?key=score.1");
       me.gets++;
-      reply(score);
-    }));
-    await listen(me.io.httpServer,me.port ?? 0);
-    me.port=me.io.httpServer.address().port;
+      res.writeHead(200,{"Content-Type":"application/json"}).end(JSON.stringify(score));
+    });
+    await listen(me.helper,me.port ?? 0);
+    me.port=me.helper.address().port;
   };
-  me.stopHelper=()=>me.io.close();
-  me.set=change=>{Object.assign(score,change);me.io.emit("v1.state.set",{key:"score.1",value:score});};
+  me.stopHelper=()=>new Promise(ok=>{me.helper.close(ok);me.helper.closeAllConnections();});
+  me.set=change=>Object.assign(score,change);
   await me.startHelper();
-  const source=read("overlay/cards.html").replace("__SOCKET_LICENSE__",read("overlay/LICENSE.socket.io-client.txt"))
-    .replace("__SOCKET_CLIENT__",()=>read("overlay/socket.io-4.7.5.min.js").split("//# sourceMappingURL=")[0])
+  const html=read("overlay/cards.html")
     .replace("__STATE_MODULE__",()=>read("ui/season-overlay.mjs"))
     .replace("__CONFIG__",Buffer.from(JSON.stringify({lineup,liveId})).toString("base64"));
-  assert.equal(source.split("//127.0.0.1:5260").length,3);
-  const html=source.replaceAll("//127.0.0.1:5260","//127.0.0.1:"+me.port);
   me.frame=()=>({game:liveId,event:"47a",inning:score.inning,half:0,batter:score.batter_roster_index,
     pitcher:score.pitcher_roster_index,diamond:score.pitcher_roster_index,away:score.score_left,home:score.score_right,...me.direct});
   me.startFeed=async()=>{
-    me.feed=createServer((req,res)=>{
+    me.feed=createServer(async(req,res)=>{
       if (req.url==="/feed/") res.writeHead(200,{"Content-Type":"text/html"}).end(html);
-      else if (req.url==="/feed/frame") res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify(me.frame()));
+      else if (req.url==="/feed/frame") {
+        try {
+          const reply=await fetch("http://127.0.0.1:"+me.port+"/api/v1/state?key=score.1");
+          const score=await reply.json();
+          res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify({...me.frame(),score}));
+        } catch {res.writeHead(503).end();}
+      }
       else res.writeHead(404).end();
     });
     await listen(me.feed,me.feedPort ?? 0);
@@ -74,7 +76,7 @@ async function streamer(browser,book,liveId,batter) {
   // Two later answers must leave the labels hidden. One answer could still be in flight.
   me.staysHidden=async()=>{
     await me.hides();
-    for (const seen=me.gets;me.gets<seen+2;) {me.set({});await new Promise(ok=>setTimeout(ok,50));}
+    for (const seen=me.gets;me.gets<seen+2;) {await new Promise(ok=>setTimeout(ok,50));}
     await new Promise(ok=>setTimeout(ok,400));
     assert.equal(await page.locator("#players").isVisible(),false);
   };
@@ -109,7 +111,7 @@ async function interrupt(a,b) {
   await a.staysHidden();
   a.set({balls:a.score.balls+1});await a.shows();
   // One dropped connection, then a full restart. A restored board is not live.
-  a.io.disconnectSockets(true);await a.hides();await a.shows();
+  await a.stopHelper();await a.hides();await a.startHelper();await a.shows();
   await a.stopHelper();await a.hides();
   a.score.restored=true;
   await a.startHelper();await a.staysHidden();
@@ -152,8 +154,8 @@ try {
   one.set({game_completed:true});await one.staysHidden();
   two.set({strikes:1});await two.shows();
   for (const s of open) assert.deepEqual(s.errors,[]);
-  console.log("PASS two streams: stale reports, 90 s freeze, socket drop, restart, feed restart and hidden field map in each direction");
+  console.log("PASS two streams: stale reports, 90 s freeze, helper drop, restart, feed restart and hidden field map in each direction");
 } finally {
   await browser.close();
-  for (const s of open) {await s.io.close();s.feed.close();s.feed.closeAllConnections();}
+  for (const s of open) {await s.stopHelper();s.feed.close();s.feed.closeAllConnections();}
 }

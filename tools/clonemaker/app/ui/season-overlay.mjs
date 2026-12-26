@@ -37,14 +37,59 @@ function teamState(side,board,runs,ids,fielding) {
     player:side.player,score:runs,players,...(hidden ? {fieldHidden:true} : {})};
 }
 
+// Official Stream Helper publishes names and occupancy. The fork also publishes all three slots.
+function baseState(score) {
+  const bases=[1,2,3];
+  const indexed=bases.some(n=>Object.hasOwn(score,`runner${n}_roster_index`));
+  const result=[];
+  for (const n of bases) {
+    const occupied=score[`cbRioRunnerOn${n}`],name=score[`runner${n}Name`];
+    const slot=indexed ? score[`runner${n}_roster_index`] : null;
+    if (typeof occupied!=="boolean" || (occupied ? !text(name) : name!=="") ||
+        (indexed && (occupied ? !integer(slot,0,8) : slot!==-1))) return null;
+    result.push(occupied ? {name,slot} : null);
+  }
+  return result;
+}
+
+function verifiedRunners(board,slots) {
+  if (!board.bases || !Array.isArray(slots) || slots.length!==3) return null;
+  const batting=board.half==="Top" ? board.away : board.home;
+  const used=new Set([board.batter.slot]),runners=[];
+  for (const [i,base] of board.bases.entries()) {
+    const slot=slots[i];
+    if (!base) {
+      if (slot!==-1) return null;
+      runners.push(null);
+      continue;
+    }
+    if (!integer(slot,0,8) || used.has(slot) || (base.slot!==null && base.slot!==slot)) return null;
+    const player=batting.players[slot];
+    if (player.character!==base.name) return null;
+    used.add(slot);
+    runners.push(player);
+  }
+  return runners;
+}
+
+// PRSH 2.1 live boards use pyrio's decimal game ID and null for No Game Mode.
+// Select one wire format so an all-digit hex ID cannot match another game's decimal ID.
+function sameGame(score,liveId,tag) {
+  if (Object.hasOwn(score,"live_following")) {
+    return score.live_following===true && score.game_id===BigInt("0x"+liveId).toString() &&
+      score.tag_set===(tag===-1 ? null : tag);
+  }
+  return score.game_id===liveId && score.tag_set===tag;
+}
+
 export function overlayState(lineup,score,liveId) {
-  if (!gameId(liveId) || score?.game_id!==liveId || score.restored!==false ||
+  if (!gameId(liveId) || score?.restored!==false ||
       score.game_over!==false || score.game_completed!==false ||
       lineup?.format!=="mssb-stock-lineup-v1" || lineup.confirmed!==true || lineup.version!=="2.3.0" ||
       !gameId(lineup.startGameId) || lineup.startGameId===liveId ||
       !lineup.home || !lineup.away || lineup.home.teamId===lineup.away.teamId ||
       lineup.home.player===lineup.away.player || (lineup.home.port===0)===(lineup.away.port===0) ||
-      typeof lineup.rehearsal!=="boolean" || score.tag_set!==lineup.tagSetId ||
+      typeof lineup.rehearsal!=="boolean" || !sameGame(score,liveId,lineup.tagSetId) ||
       (lineup.rehearsal ? lineup.tagSetId!==-1 : !integer(lineup.tagSetId,1,2147483647)) ||
       score.innings_selected!==9 || !parks.includes(lineup.stadium) ||
       score.stadium!==lineup.stadium.toLowerCase().replace(" ","_") ||
@@ -63,74 +108,8 @@ export function overlayState(lineup,score,liveId) {
   const defense=top ? home : away;
   const pitcher=defense.players[score.pitcher_roster_index];
   if ((!defense.fieldHidden && pitcher.position!=="P") || batter.character!==score.batter || pitcher.character!==score.pitcher) return null;
-  return {liveId,inning:score.inning,half:score.half_inning,away,home,batter,pitcher};
+  return {liveId,inning:score.inning,half:score.half_inning,away,home,batter,pitcher,bases:baseState(score)};
 }
-
-export function watchOverlay(io,lineup,liveId,publish) {
-  publish(null);
-  if (!gameId(liveId) || liveId===lineup?.startGameId || typeof io!=="function") return ()=>{};
-  const socket=io("http://127.0.0.1:5260",{transports:["websocket"],autoConnect:false,forceNew:true});
-  let stopped=false,serial=0,pending=false,dirty=false,lastFrame="",changedAt=0;
-  function clear() {
-    serial++;
-    pending=false;
-    dirty=false;
-    publish(null);
-  }
-  function request() {
-    if (stopped || pending) return;
-    if (!socket.connected) {
-      // The client retries a lost connection. It does not retry when the server ends the session.
-      if (!socket.active) socket.connect();
-      return;
-    }
-    pending=true;
-    const serialAtRequest=++serial;
-    socket.timeout(4000).emit("v1.state.get",{key:"score.1"},(err,score)=>{
-      if (stopped || serial!==serialAtRequest || !socket.connected) return;
-      pending=false;
-      if (err) return clear();
-      if (dirty) {
-        dirty=false;
-        request();
-        return;
-      }
-      const state=overlayState(lineup,score,liveId);
-      if (!state) return publish(null);
-      const frame=JSON.stringify([state,score.balls,score.strikes,score.outs]);
-      if (frame!==lastFrame) {
-        lastFrame=frame;
-        changedAt=Date.now();
-      }
-      publish(Date.now()-changedAt<90000 ? state : null);
-    });
-  }
-  function changed(msg) {
-    const items=msg?.items===undefined ? [msg] : msg.items;
-    const extra=msg?.augmented===undefined ? [] : msg.augmented;
-    if (!Array.isArray(items) || !Array.isArray(extra)) return clear();
-    const updates=items.concat(extra);
-    if (updates.some(x=>typeof x?.key!=="string")) return clear();
-    if (!updates.some(x=>x.key==="score" || x.key==="score.1" || x.key.startsWith("score.1."))) return;
-    if (pending) dirty=true;
-    else request();
-  }
-  socket.on("connect",request);
-  socket.on("disconnect",clear);
-  socket.on("connect_error",clear);
-  for (const event of ["set","set_batch","unset","unset_batch"]) socket.on("v1.state."+event,changed);
-  const timer=setInterval(request,3000);
-  socket.connect();
-  return ()=>{
-    if (stopped) return;
-    stopped=true;
-    clearInterval(timer);
-    socket.removeAllListeners();
-    socket.disconnect();
-    clear();
-  };
-}
-
 
 // Rio writes the direct pitcher slot before updating the position map for the first pitch after a swap.
 export function verifiedLabels(board,frame) {
@@ -142,42 +121,43 @@ export function verifiedLabels(board,frame) {
   // A full map must name the same pitcher as Rio's map. A hidden map must name Rio's direct pitcher.
   const player=fielding.players[frame.pitcher];
   if (!player || board.pitcher.slot!==(fielding.fieldHidden ? frame.pitcher : frame.diamond)) return null;
-  return {away:board.away,home:board.home,batter:board.batter,pitcher:{...player,position:"P"}};
+  return {away:board.away,home:board.home,batter:board.batter,pitcher:{...player,position:"P"},
+    runners:verifiedRunners(board,frame.runners)};
 }
 
-export function watchVerified(io,lineup,liveId,publish,read=signal=>fetch("frame",{signal,cache:"no-store",redirect:"error"})) {
-  let stopped=false,board=null,serial=0,next,active;
+export function watchVerified(lineup,liveId,publish,read=signal=>fetch("frame",{signal,cache:"no-store",redirect:"error"})) {
+  let stopped=false,next,active,lastFrame="",changedAt=0;
+  publish(null);
   const update=async()=>{
     if (stopped) return;
-    const ticket=++serial;
-    clearTimeout(next);
-    active?.abort();
-    if (!board) {publish(null);return;}
     const request=active=new AbortController();
     const timeout=setTimeout(()=>request.abort(),1500);
     try {
       const reply=await read(request.signal);
       const frame=reply.ok ? await reply.json() : null;
-      if (ticket===serial && !stopped) publish(verifiedLabels(board,frame));
+      if (stopped || request.signal.aborted) return;
+      const score=frame?.score;
+      const board=overlayState(lineup,score,liveId);
+      const labels=verifiedLabels(board,frame);
+      if (!labels) {publish(null);return;}
+      const signature=JSON.stringify([board,frame.event,frame.runners,score.balls,score.strikes,score.outs]);
+      if (signature!==lastFrame) {
+        lastFrame=signature;
+        changedAt=Date.now();
+      }
+      publish(Date.now()-changedAt<90000 ? labels : null);
     } catch {
-      if (ticket===serial && !stopped) publish(null);
+      if (!stopped) publish(null);
     } finally {
       clearTimeout(timeout);
-      if (ticket===serial && !stopped) next=setTimeout(update,200);
+      if (!stopped) next=setTimeout(update,200);
     }
   };
-  const off=watchOverlay(io,lineup,liveId,state=>{
-    if (board && state && (state.half!==board.half || state.inning!==board.inning ||
-        state.batter.slot!==board.batter.slot || state.pitcher.slot!==board.pitcher.slot)) publish(null);
-    board=state;
-    update();
-  });
+  update();
   return ()=>{
     stopped=true;
-    serial++;
     clearTimeout(next);
     active?.abort();
-    off();
     publish(null);
   };
 }
