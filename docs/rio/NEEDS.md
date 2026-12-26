@@ -72,8 +72,8 @@ Your phase 1 keeps the stat file as it is, and that is fine for us: League Desk 
 |---|---|---|
 | Q1. Can a new match set chemistry stars? | Yes. Shown offline with a small patch, 5 and 2 stars as in the menus instead of 0 and 0 | Whether to take the patch |
 | Q2. Fast setup for local games? | Yes, please. It is the easiest way to practise and to test | When |
-| Q3. Which leagues test phase 1? | We can test with a made-up season of 14 clubs at once. A real league needs its commissioner's word | The league, its mode and its rules |
+| Q3. Which leagues test phase 1? | We can test with a made-up season of 14 clubs at once. A real league needs its commissioner's word | The league and its mode. For each rule that only the menu knows today: does the lobby check it, or refuse the mode? |
 | Q4. Which release? | Rosters do not touch NetPlay, so they could go first. The lobby part fits the new base better, because that changes the NetPlay packets | The release |
 | Q5. Who hosts texture packs? | Start without hosting: a look name, a hash, and a warning if the pack is missing. Accept only PNG files with known texture names | Host, approval, size limit |
-| Q6. The same logo on both teams? | Giving one team another slot works for the picture. The logo also decides the team name in the files, so save the team name separately | The rule for who moves |
-| Q7. Roster loading in Rio Web's phase 4? | One roster format for both | Matt |
+| Q6. The same logo on both teams? | Our proposal: give one team another slot, and save the team name separately, because the logo also decides the name in the files. Not seen in a game yet; we only tested that two rosters with the same logo are saved correctly | The rule for who moves |
+| Q7. Roster loading in Rio Web's phase 4? | One roster format for both | Matt: is the fetch still planned for phase 4, who owns the shared format, and does loading a file without the server stay possible? |

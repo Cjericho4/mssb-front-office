@@ -28,7 +28,7 @@ Dolphin has the same order in its current `master` (read on 26 December 2026), a
 
 `Shutdown` waits for the submission thread before it does anything else. Five lines.
 
-It cannot make a stop hang that did not hang before: the old code waits for the same thread a few lines later.
+The old code waits for the same thread a few lines later, so we expect no new way to hang. In 160 stops with the change nothing hung. That is no proof for every driver.
 
 Considered:
 
@@ -54,6 +54,8 @@ RTX 2070 SUPER, driver 610.57, X11 without a real screen (Xvfb), offline, 26 Dec
 | Official source 7e5b6a54 with the change | 100 | **0** |
 | The looks prototype with the change, fc471ab2 | 60 | **0** |
 | `fix/linux-stop-crash`, unit tests | 1 | 34 of 34 programs pass |
+
+Four more starts (one with the prototype without the change, three with the changed official source) ended before the game ran, with exit code 134 and a Qt message that it had no display. They have no stop and are not counted above. The tester checked the logs of all four rows independently.
 
 Before that, the crash was seen in NetPlay games on 22, 23, 24 and 25 December 2026.
 
