@@ -1,6 +1,6 @@
 # What was tested, and where
 
-State of 26 December 2026, 05:45 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. One exception: the tests of the new match from rosters were so far run by the side that built it. They say so, and the tester's own run is still open. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
+State of 26 December 2026, 05:35 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. One exception: the tests of the new match from rosters were so far run by the side that built it. They say so, and the tester's own run is still open. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
 
 **In one sentence:** ready for a supervised demonstration of rosters; not ready for league games that need player statistics on Rio Web.
 
