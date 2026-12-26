@@ -55,7 +55,7 @@ function player(row) {
   // Released Rio versions have no player IDs. If the key is there, its value must be one, and it must reach every check.
   if (Object.hasOwn(row,"Player ID")) {
     const id=row["Player ID"];
-    check(typeof id==="string" && uuid.test(id.toLowerCase()),"Check the decoded Player ID.");
+    check(typeof id==="string" && uuid.test(id.toLowerCase()),"Check the decoded Player ID of "+row.CharID+", batter "+(row.RosterID+1)+" of team "+(row.Team==="0" ? "away" : "home")+". Compare the original Rio files.");
     result["Player ID"]=id.toLowerCase();
   }
   return result;
