@@ -29,7 +29,7 @@ State of 26 December 2026, 02:10 Mountain time. The tester keeps the full record
 | Does a wrong lineup or a missing pack cause a desync? | No. A different lineup is refused. A missing looks folder only changes that player's own screen | Prototype, one try each |
 | Are runners shown with their own names? | Yes in League Desk's label page, but not yet in a live game. Stream Helper's own board says DK, Toad, DK; Rio's file has the right roster spots | Replayed data on real servers, 25 December. The live board, 26 December |
 | Do two copies keep their pitching stats apart after a change on the mound? | Yes. One DK kept two pitches, the other got seven pitches and three strikeouts, on both computers | One online inning, 26 December |
-| Is the live file always consistent? | No. In the first update after a position swap, Rio's HUD still had the old field map (two of two swaps), once together with the new pitcher. The next update was right. League Desk hides its labels while the sources disagree; Stream Helper's board showed the old pitcher for that moment | Both computers, 26 December |
+| Is the live file always consistent? | No. In the first update after a position swap, Rio's HUD still had the old field map (two of two swaps), once together with the new pitcher. The next update was right. Stream Helper's board showed the old pitcher for that moment. League Desk's labels are built to take the new pitcher from Rio's direct field and to hide when anything else disagrees; that part was tested with made-up data, not in this game | Both computers, 26 December |
 | Is a second copy of a result refused? | Yes, and a wrong game and a crashed game too | After the nine-inning game |
 
 ## Not tested at all

@@ -49,13 +49,13 @@ test("a new game from rosters with the right IDs is accepted at the start and at
 
 test("two copies of a character that changed places are noticed, although all else is equal",()=>{
   const f=withIds(fixture({menu:true,cpu:true}),swap);
-  assert.throws(()=>start(f),/should be #19 Beacon, but Rio has #63 Jetty/);
-  assert.throws(()=>finish(f),/another roster/);
+  assert.throws(()=>start(f),/batter 2: the lineup has #19 Beacon, but the opening HUD has #63 Jetty\. Compare the original Rio files/);
+  assert.throws(()=>finish(f),/the lineup has #19 Beacon, but/);
 });
 
 test("a missing, foreign or one-sided ID stops the import",()=>{
   const gone=withIds(fixture({menu:true,cpu:true}),rows=>{delete rows["Away Roster 4"]["Player ID"];});
-  assert.throws(()=>start(gone),/none at Away Roster 4/);
+  assert.throws(()=>start(gone),/batter 5: the opening HUD has no player ID for/);
   const foreign=withIds(fixture({menu:true,cpu:true}),rows=>{rows["Away Roster 4"]["Player ID"]="00000000-0000-4000-8000-000000000001";});
   assert.throws(()=>start(foreign),/not in this lineup/);
   const half=withIds(fixture({menu:true,cpu:true}));
@@ -85,12 +85,12 @@ for (const [name,options] of games) {
     const good=withIds(fixture(options));
     const bad=structuredClone(good);
     for (const rows of sources(bad)) swap(rows,bad.matchup.lineup);
-    assert.throws(()=>cleanOpening(bad.matchup.lineup,bad.opening),/another roster/);
-    assert.throws(()=>result(bad,"home"),/another roster/);
+    assert.throws(()=>cleanOpening(bad.matchup.lineup,bad.opening),/the lineup has #19 Beacon, but/);
+    assert.throws(()=>result(bad,"home"),/the lineup has #19 Beacon, but/);
     // A file that was made or changed by something else must not pass at the organizer either.
     const docs=[result(good,"away"),result(good,"home")];
     for (const rows of sources(docs[1])) swap(rows,good.matchup.lineup);
-    assert.throws(()=>reconcileProofs(good.book,good.book.games[0],docs),/another roster/);
+    assert.throws(()=>reconcileProofs(good.book,good.book.games[0],docs),/the lineup has #19 Beacon, but/);
   });
 
   test("the opening, the last HUD, the report and both streamers need the same coverage: "+name,()=>{
@@ -100,7 +100,7 @@ for (const [name,options] of games) {
       assert.throws(()=>result(f,"away"),/Only some of the opening/);
       const one=withIds(fixture(options));
       delete sources(one)[part]["Home Roster 3"]["Player ID"];
-      assert.throws(()=>result(one,"home"),/none at Home Roster 3/);
+      assert.throws(()=>result(one,"home"),/batter 4: the .* has no player ID for/);
       for (const wrong of [null,7,"","DK",{}]) {
         const broken=withIds(fixture(options));
         sources(broken)[part]["Home Roster 3"]["Player ID"]=wrong;

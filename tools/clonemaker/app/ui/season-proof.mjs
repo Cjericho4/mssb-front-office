@@ -114,7 +114,8 @@ function evidence(lineup,pack,side,opening,{hud,report},capture) {
   check(sides.includes(side) && lineup[side].player!=="CPU","Choose the human side that supplied this result.");
   const doc={format,side,bookId,gameId,packSha256:pack.packSha256,[key]:pack[key],
     opening:cleanOpening(lineup,opening),hud:frame(hud),report:gameReport(report)};
-  const ids=[doc.opening,doc.hud,doc.report["Character Game Stats"]].map(source=>checkPlayerIds(lineup,source));
+  const ids=[[doc.opening,"opening HUD"],[doc.hud,"final HUD"],[doc.report["Character Game Stats"],"final report"]]
+    .map(([rows,file])=>checkPlayerIds(lineup,rows,file));
   check(ids.every(found=>found===ids[0]),
     "Only some of the opening, the final HUD and the report have player IDs. Use three files of the same game.");
   if (!needsProof(lineup)) return doc;

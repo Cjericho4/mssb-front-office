@@ -48,7 +48,7 @@ export function checkLiveStart(l,hud) {
   check(hud.Inning===1 && hud["Half Inning"]===0 && hud["Away Score"]===0 && hud["Home Score"]===0 &&
     hud["Event Num"]==="0a","Link the live decoded HUD before the first play.");
   checkOpening(l,hud);
-  checkPlayerIds(l,hud);
+  checkPlayerIds(l,hud,"opening HUD");
   for (const side of sides) {
     const expected=l[side];
     const label=side==="away" ? "Away" : "Home";
