@@ -51,7 +51,7 @@ Only with a test version of Rio that starts a new game from two rosters. Release
 2. Select **Save matchup…** and give the file to both streamers. There is no pack to build, so nobody needs the disc in League Desk.
 3. Save both clubs with **Clubs → Rio roster…** after the last change of the lineup, and give the rosters and looks to both streamers.
 4. In Rio, turn off League packs and the League texture code. The looks come from the rosters.
-5. Each streamer selects **Open matchup… → Capture opening… → Watch first pitch…** before the first pitch. After the game: **Save result for organizer…**.
+5. Each streamer selects **Open matchup… → Capture opening… → Watch first pitch…** before the first pitch, and chooses the folder that Rio opens with **File → Open User Folder**. Wait for **Rio folder found and lineup checked**. League Desk cannot see in advance whether Rio has the right rosters loaded. It checks that with the first pitch. After the game: **Save result for organizer…**.
 6. The organizer selects **Compare both results…**.
 
 | | Fast Reset | Rio menus | Rio rosters |

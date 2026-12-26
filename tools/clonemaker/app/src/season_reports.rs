@@ -357,6 +357,22 @@ pub(crate) struct VerifiedPack {
     hud: String,
 }
 
+/// Rio makes these folders at every start, also before the first game. A game from rosters has no
+/// pack in the folder that would show a wrong choice.
+fn check_rio_folder(root: &Path) -> Result<(), String> {
+    let missing: Vec<_> = ["Config", "HudFiles", "StatFiles"]
+        .into_iter()
+        .filter(|name| !safe_path(&root.join(name), true))
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "This is not the user folder of Project Rio. Missing: {}. Start Rio once, select File → Open User Folder there, and choose that folder.",
+        missing.join(", ")
+    ))
+}
+
 /// The page and this check must have the same confirmed lineup.
 fn verify_lineup(lineup: &Value, expected: &str) -> Result<(), String> {
     let bytes = crate::tournament::encode_rio_matchup(lineup.clone())?;
@@ -569,6 +585,7 @@ pub(crate) async fn watch_rio_start(
         // Rio takes a game from rosters from its own files. League Desk installs nothing for it.
         let verified = match (rosters, &pack_sha256) {
             (true, None) => {
+                check_rio_folder(&armed.root)?;
                 verify_lineup(&lineup, reference)?;
                 None
             }
@@ -621,6 +638,27 @@ mod tests {
             }
         }
         (hud, lineup)
+    }
+
+    #[test]
+    fn a_game_from_rosters_needs_a_real_rio_folder_but_no_earlier_game() {
+        let dir = TempDir::new().unwrap();
+        let error = check_rio_folder(dir.path()).unwrap_err();
+        assert!(error.contains("Missing: Config, HudFiles, StatFiles"));
+        // A plain Dolphin has a Config folder too.
+        fs::create_dir(dir.path().join("Config")).unwrap();
+        fs::write(dir.path().join("StatFiles"), "").unwrap();
+        fs::create_dir(dir.path().join("HudFiles")).unwrap();
+        assert!(check_rio_folder(dir.path())
+            .unwrap_err()
+            .contains("Missing: StatFiles."));
+        fs::remove_file(dir.path().join("StatFiles")).unwrap();
+        fs::create_dir(dir.path().join("StatFiles")).unwrap();
+        assert!(check_rio_folder(dir.path()).is_ok());
+        assert!(Armed::new(dir.path().into(), None)
+            .unwrap()
+            .previous
+            .is_none());
     }
 
     #[test]

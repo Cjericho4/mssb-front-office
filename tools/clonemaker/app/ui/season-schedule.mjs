@@ -224,7 +224,7 @@ async function watchStart(ctx,lineup,pack) {
   status.setAttribute("role","status");
   const onReady=new window.__TAURI__.core.Channel();
   onReady.onmessage=()=>{
-    if (!stopped) status.textContent="Files verified. Watching for the first pitch for 15 minutes. Play in Rio now.";
+    if (!stopped) status.textContent=(fromRosters(lineup) ? "Rio folder found and lineup checked." : "Files verified.")+" Watching for the first pitch for 15 minutes. Play in Rio now.";
   };
   form.replaceChildren(tag("h3","Watch for the first pitch"),status,
     tag("p",fromRosters(lineup) ? "Rio must start this game from the two rosters. Turn off League packs and the League texture code. Both streamers must compare the hash." :
