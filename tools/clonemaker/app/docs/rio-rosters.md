@@ -72,6 +72,8 @@ This is [gecko pull request 26](https://github.com/ProjectRio/ProjectRio-Modding
 - **Copy numbers are not enough.** 144 of the 494 character pictures belong to more than one character. The first DK and the first Toad of a team share a file, so they cannot differ there.
 - **Add the marker once.** Some models list one picture twice, and the pull request then adds the marker twice. With spot markers, that gives one picture the same name for two characters in different spots.
 
-`core/src/stock_pack/look_tests.rs` checks this on the real disc. All 494 pictures get a separate name in all 18 spots. In three different lineups the matched pictures are the same as in League Desk's own pack. It has not run in the game: the table, the changed code and the matching in the client do not exist yet.
+`core/src/stock_pack/look_tests.rs` checks the names on the real disc. All 494 pictures get a separate name in all 18 spots. In three different lineups the matched pictures are the same as in League Desk's own pack.
 
-Until then, **Build pack…** with the 65-line code stays the way to play with looks.
+**State on 26 December 2026.** A private prototype of the code and of the client part exists, on Rio's `roster-manager` branch. The same looks folder followed the players through two lineups, offline on Linux and for one inning each online between a Mac and a Linux PC. A different lineup was refused before the start. A missing looks folder only changed that player's own screen. Rio crashed on Linux after two of the three games were stopped; that is being worked on. Not tested: Windows, runners on base online, a full game. See [what was tested](../../../../docs/rio/TESTED.md). It is not part of any released Rio.
+
+With the released Rio, **Build pack…** with the 65-line code stays the way to play with looks.
