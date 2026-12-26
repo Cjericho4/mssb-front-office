@@ -1925,6 +1925,7 @@ dependencies = [
  "chrono",
  "mssb-clone-core",
  "png",
+ "reqwest",
  "rustix",
  "serde",
  "serde_json",

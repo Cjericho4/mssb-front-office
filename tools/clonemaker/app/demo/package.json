@@ -12,7 +12,6 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "playwright-core": "1.66.1",
-    "socket.io": "4.7.5"
+    "playwright-core": "1.66.1"
   }
 }

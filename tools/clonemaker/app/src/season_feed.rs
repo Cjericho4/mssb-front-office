@@ -85,6 +85,87 @@ impl Listener for LocalListener {
     }
 }
 
+const BOARD_URL: &str = "http://127.0.0.1:5260/api/v1/state?key=score.1";
+
+fn board_fields(board: &Value) -> Option<Value> {
+    // Scoreboard data can also contain broadcast configuration and player statistics.
+    fn fields(source: &Value, keys: &[&str]) -> Option<Value> {
+        let mut result = serde_json::json!({});
+        for key in keys {
+            if let Some(value) = source.get(*key) {
+                if value.is_object() || value.is_array() {
+                    return None;
+                }
+                result[*key] = value.clone();
+            }
+        }
+        Some(result)
+    }
+    let mut view = fields(
+        board,
+        &[
+            "game_id",
+            "tag_set",
+            "restored",
+            "game_completed",
+            "game_over",
+            "live_following",
+            "score_left",
+            "score_right",
+            "home_team",
+            "stadium",
+            "innings_selected",
+            "inning",
+            "half_inning",
+            "balls",
+            "strikes",
+            "outs",
+            "batter",
+            "pitcher",
+            "batter_roster_index",
+            "pitcher_roster_index",
+            "cbRioRunnerOn1",
+            "cbRioRunnerOn2",
+            "cbRioRunnerOn3",
+            "runner1Name",
+            "runner2Name",
+            "runner3Name",
+            "runner1_roster_index",
+            "runner2_roster_index",
+            "runner3_roster_index",
+        ],
+    )?;
+    for side in ["1", "2"] {
+        let team = &board["player"][side];
+        let mut player = fields(
+            team,
+            &["rioName", "rioName_override", "port", "rio_captainIndex"],
+        )?;
+        for key in ["batting_hands", "fielding_hands"] {
+            let hands = team[key].as_array()?;
+            if hands.len() != 9
+                || !hands
+                    .iter()
+                    .all(|hand| matches!(hand.as_u64(), Some(0 | 1)))
+            {
+                return None;
+            }
+            player[key] = team[key].clone();
+        }
+        let rows = team["character"].as_object()?;
+        if rows.len() != 9 {
+            return None;
+        }
+        for i in 0..9 {
+            let key = i.to_string();
+            let row = fields(rows.get(&key)?, &["name", "is_starred", "position"])?;
+            player["character"][key] = row;
+        }
+        view["player"][side] = player;
+    }
+    Some(view)
+}
+
 struct Source {
     host: String,
     origin: String,
@@ -92,6 +173,8 @@ struct Source {
     frame: String,
     html: String,
     read: ReadFrame,
+    client: reqwest::Client,
+    endpoint: String,
     gate: Arc<Semaphore>,
     stop: watch::Receiver<bool>,
 }
@@ -121,14 +204,32 @@ impl Source {
             && !*self.stop.borrow()
     }
 
+    async fn scoreboard(&self) -> Option<Value> {
+        let mut response = self.client.get(&self.endpoint).send().await.ok()?;
+        if response.status() != StatusCode::OK {
+            return None;
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.ok()? {
+            if bytes.len() + chunk.len() > 512 * 1024 {
+                return None;
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        board_fields(&serde_json::from_slice(&bytes).ok()?)
+    }
+
     async fn current(self: Arc<Self>) -> Option<Value> {
         let permit = self.gate.clone().try_acquire_owned().ok()?;
+        let score = self.scoreboard().await?;
         let task = tokio::task::spawn_blocking(move || {
             let _permit = permit;
             if *self.stop.borrow() {
                 return None;
             }
-            (self.read)().ok()
+            let mut frame = (self.read)().ok()?;
+            frame["score"] = score;
+            Some(frame)
         });
         timeout(Duration::from_secs(1), task).await.ok()?.ok()?
     }
@@ -163,6 +264,16 @@ async fn serve(State(source): State<Arc<Source>>, request: Request) -> Response 
 }
 
 async fn listen(html: String, read: ReadFrame) -> Result<Running, String> {
+    listen_at(html, read, BOARD_URL.to_owned()).await
+}
+
+async fn listen_at(html: String, read: ReadFrame, endpoint: String) -> Result<Running, String> {
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_millis(650))
+        .build()
+        .map_err(|_| FAILED)?;
     let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
         .await
         .map_err(|_| FAILED)?;
@@ -172,6 +283,8 @@ async fn listen(html: String, read: ReadFrame) -> Result<Running, String> {
     let url = format!("{origin}{page}");
     let (stop, rx) = watch::channel(false);
     let source = Source {
+        client,
+        endpoint,
         host,
         origin,
         frame: format!("{page}frame"),
@@ -291,11 +404,55 @@ mod tests {
         .unwrap()
     }
 
+    fn sample_board() -> Value {
+        use serde_json::json;
+        let mut team = json!({"rioName":"Example","stats":"sensitive","batting_hands":vec![0; 9],
+            "fielding_hands":vec![1; 9]});
+        for i in 0..9 {
+            team["character"][i.to_string()] = json!({"name":"DK","position":"CF",
+                "is_starred":false,"secret":"sensitive"});
+        }
+        json!({"game_id":"23","runner1_roster_index":0,"runner1Name":"DK",
+            "cbRioRunnerOn1":true, "clone_session":"sensitive",
+            "player":{"1":team,"2":team}})
+    }
+
+    #[test]
+    fn private_board_exposes_only_label_fields() {
+        let mut board = sample_board();
+        let projected = board_fields(&board).unwrap();
+        assert!(!projected.to_string().contains("sensitive"));
+        assert_eq!(projected["runner1_roster_index"], 0);
+        assert!(projected.get("runner2_roster_index").is_none());
+        assert_eq!(projected["player"]["1"]["character"]["0"]["name"], "DK");
+        board["player"]["1"]["rioName_override"] = serde_json::json!({"secret":"sensitive"});
+        assert!(board_fields(&board).is_none());
+        board = sample_board();
+        board["player"]["2"]["batting_hands"][2] = serde_json::json!(-1);
+        assert!(board_fields(&board).is_none());
+    }
+
+    async fn test_helper() -> (String, JoinHandle<()>) {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let url = format!(
+            "http://{}/api/v1/state?key=score.1",
+            listener.local_addr().unwrap()
+        );
+        let app = Router::new().fallback(|req: Request| async move {
+            assert_eq!(req.method(), Method::GET);
+            assert_eq!(req.uri().to_string(), "/api/v1/state?key=score.1");
+            Json(sample_board())
+        });
+        let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        (url, task)
+    }
+
     #[tokio::test]
     async fn serves_only_exact_private_routes_and_discards_failed_reads() {
         let calls = Arc::new(AtomicUsize::new(0));
         let reads = calls.clone();
-        let running = listen(
+        let (endpoint, helper) = test_helper().await;
+        let running = listen_at(
             "<main>Labels</main>".into(),
             Box::new(move || {
                 if reads.fetch_add(1, Ordering::SeqCst) == 0 {
@@ -304,6 +461,7 @@ mod tests {
                     Err("private game folder".into())
                 }
             }),
+            endpoint,
         )
         .await
         .unwrap();
@@ -364,10 +522,18 @@ mod tests {
         )
         .await;
         assert!(ok.starts_with("HTTP/1.1 200"));
-        assert!(ok.ends_with(r#"{"pitcher":3}"#));
+        let (_, body) = ok.split_once("\r\n\r\n").unwrap();
+        let snapshot: Value = serde_json::from_str(body).unwrap();
+        assert_eq!(snapshot["pitcher"], 3);
+        assert_eq!(snapshot["score"]["runner1_roster_index"], 0);
+        assert!(!body.contains("sensitive"));
         let failed = request(host, &frame, "").await;
         assert!(failed.starts_with("HTTP/1.1 503"));
         assert!(!failed.contains("pitcher") && !failed.contains("private"));
+        helper.abort();
+        let _ = helper.await;
+        let offline = request(host, &frame, "").await;
+        assert!(offline.starts_with("HTTP/1.1 503"));
     }
 
     #[tokio::test]
@@ -421,7 +587,7 @@ mod tests {
         }
     }
     #[tokio::test]
-    #[ignore = "needs a private practice receipt and a local browser with Socket.IO"]
+    #[ignore = "needs a private practice receipt and a local browser and mock scoreboard"]
     async fn browser_on_replayed_opening() {
         use std::{env, fs, path::Path, process::Command};
         let folder = env::var("MSSB_SAMPLE").unwrap();

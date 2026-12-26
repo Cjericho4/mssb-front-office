@@ -1,4 +1,3 @@
-import {Server} from "socket.io";
 import {createServer} from "node:http";
 import {chromium} from "playwright-core";
 import {resolve} from "node:path";
@@ -23,10 +22,11 @@ const score={game_id:hud.GameID,restored:false,game_over:false,game_completed:fa
   tag_set:lineup.tagSetId,stadium:lineup.stadium.toLowerCase().replace(" ","_"),outs:0,balls:0,strikes:0,
   batter:lineup.away.players[0].character,pitcher:lineup.home.players[0].character,
   batter_roster_index:0,pitcher_roster_index:0,player:{1:board(lineup.away),2:board(lineup.home)}};
-const server=createServer();
-const io=new Server(server,{transports:["websocket"]});
 const calls=[];
-io.on("connection",s=>s.on("v1.state.get",(msg,reply)=>{calls.push(msg);reply(score);}));
+const server=createServer((req,res)=>{
+  calls.push([req.method,req.url]);
+  res.writeHead(200,{"Content-Type":"application/json"}).end(JSON.stringify(score));
+});
 await new Promise((ok,no)=>{server.once("error",no);server.listen(5260,"127.0.0.1",ok);});
 let browser;
 try {
@@ -35,7 +35,9 @@ try {
   for (const id of [lineup.bookId,lineup.gameId,lineup.home.teamId,...lineup.away.players.map(p=>p.playerId)]) {
     assert(!JSON.stringify(data).includes(id));
   }
-  assert.deepEqual(await (await fetch(url+"frame")).json(),{game:hud.GameID,event:"0a",inning:1,half:0,
+  const {score:boardView,...projection}=await (await fetch(url+"frame")).json();
+  assert.equal(boardView.game_id,hud.GameID);
+  assert.deepEqual(projection,{game:hud.GameID,event:"0a",inning:1,half:0,runners:[-1,-1,-1],
     batter:0,pitcher:0,diamond:0,away:0,home:0});
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH || chromium.executablePath()});
   const page=await browser.newPage({viewport:{width:880,height:130}});
@@ -67,7 +69,6 @@ try {
     for(const j of [old,i])score.player[2].character[j].position=hud["Home Roster "+j][pos];
     score.pitcher_roster_index=i;
     score.pitcher="DK";
-    io.emit("v1.state.set",{key:"score.1",value:score});
     await show(i);
   }
   fs.writeFileSync(file,"{");await hide();flush();await show(copies[1]);
@@ -75,9 +76,9 @@ try {
   fs.mkdirSync(stat,{recursive:true});
   fs.writeFileSync(resolve(stat,"decoded.test_"+hud.GameID+".json"),"{}");
   await hide();
-  assert(calls.length>=3 && calls.every(item=>item.key==="score.1"));
+  assert(calls.length>=3 && calls.every(([method,url])=>method==="GET" && url==="/api/v1/state?key=score.1"));
   console.log("Native feed, opening, two simulated pitcher changes, stale map, partial HUD and report stop passed");
 }finally{
   await browser?.close();
-  await io.close();
+  server.close();
 }

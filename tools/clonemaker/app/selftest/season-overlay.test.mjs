@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {stockCharacters} from "../ui/stock-results.mjs";
-import {overlayState,watchOverlay,verifiedLabels} from "../ui/season-overlay.mjs";
+import {overlayState,watchVerified,verifiedLabels} from "../ui/season-overlay.mjs";
 
 // PRSH 535b3e2 tests/data/hud/game1_start.json, projected through provider.py and apply.py.
 // The account names, permanent IDs, uniform numbers and club labels here are synthetic.
@@ -97,121 +97,61 @@ test("missing, stale or ambiguous board data clears the display",()=>{
   }
 });
 
-function mock() {
-  const handlers=new Map(),requests=[];
-  const socket={
-    on:(name,fn)=>handlers.set(name,fn),
-    connect(){this.connected=true; handlers.get("connect")();},
-    disconnect(){this.connected=false; handlers.get("disconnect")?.();},
-    removeAllListeners:()=>handlers.clear(),
-    timeout(ms){assert.equal(ms,4000);return this;},
-    emit(event,data,callback) {
-      assert.equal(event,"v1.state.get");
-      assert.deepEqual(data,{key:"score.1"});
-      requests.push(callback);
+const flush=()=>new Promise(done=>setImmediate(done));
+
+test("the combined local feed clears failures and recovers without retaining an old runner",async t=>{
+  t.mock.timers.enable({apis:["Date","setTimeout"],now:1000});
+  const {lineup,score,frame}=loadedBoard(true,false,false);
+  const ok={ok:true,json:async()=>({...frame,score})};
+  let reply=ok,current;
+  const stop=watchVerified(lineup,frame.game,s=>current=s,async()=>{
+    if(reply instanceof Error) throw reply;
+    return reply;
+  });
+  const advance=async ms=>{t.mock.timers.tick(ms);await flush();};
+  try {
+    await flush();
+    assert.equal(current.runners[2].slot,0);
+    for (const bad of [{ok:false},new Error("offline"),{ok:true,json:async()=>null},
+                       {ok:true,json:async()=>frame},{ok:true,json:async()=>({...frame,score:{}})}]) {
+      reply=bad;await advance(200);
+      assert.equal(current,null);
+      reply=ok;await advance(200);
+      assert.equal(current.runners[2].slot,0);
     }
-  };
-  const io=(url,options)=>{
-    assert.equal(url,"http://127.0.0.1:5260");
-    assert.deepEqual(options.transports,["websocket"]);
-    return socket;
-  };
-  return {io,socket,requests,handlers};
-}
-
-test("read-only watcher rejects stale acknowledgements and clears on timeout, disconnect and cleanup",()=>{
-  const {lineup,score,liveId}=fixture();
-  const {io,socket,requests,handlers}=mock(),frames=[];
-  const stop=watchOverlay(io,lineup,liveId,s=>frames.push(s));
-  try {
-    assert.deepEqual(frames,[null]);
-    requests.shift()(null,score);
-    assert.equal(frames.at(-1).batter.slot,5);
-    handlers.get("v1.state.set")({key:"score.2"});
-    assert.equal(requests.length,0);
-    handlers.get("v1.state.set_batch")({items:[],augmented:[{key:"score.1.player.1"}]});
-    handlers.get("v1.state.unset_batch")({items:[{key:"score.1.game_id"}]});
-    requests.shift()(null,score);
-    assert.equal(frames.length,2);
-    requests.shift()(new Error("timed out"));
-    assert.equal(frames.at(-1),null);
-    handlers.get("v1.state.unset")({key:"score.1"});
-    socket.disconnect();
-    socket.connect();
-    requests.shift()(null,score);
-    assert.equal(frames.at(-1),null);
-    requests.shift()(null,score);
-    assert.equal(frames.at(-1).pitcher.slot,6);
-    handlers.get("v1.state.set")({key:"score.1"});
-    stop();
-    requests.shift()(null,score);
-    assert.equal(frames.at(-1),null);
-    assert.equal(handlers.size,0);
-    assert.equal(socket.connected,false);
-  } finally { stop(); }
-});
-
-test("a silent feed expires even when Socket.IO keeps acknowledging the same board",t=>{
-  t.mock.timers.enable({apis:["Date","setInterval"],now:1000});
-  const {lineup,score,liveId}=fixture();
-  const {io,requests}=mock();
-  let current;
-  const stop=watchOverlay(io,lineup,liveId,s=>current=s);
-  try {
-    requests.shift()(null,score);
-    assert.equal(current.liveId,liveId);
-    t.mock.timers.tick(90000);
-    requests.shift()(null,score);
+    await advance(90000);
     assert.equal(current,null);
-    t.mock.timers.tick(3000);
-    requests.shift()(null,{...score,balls:1});
-    assert.equal(current.liveId,liveId);
+    frame.event="55a";
+    await advance(200);
+    assert.equal(current.runners[0].slot,2);
   } finally {stop();}
+  assert.equal(current,null);
 });
 
-// Socket.IO does not reconnect by itself after the server ends the session. It sets active to false.
-test("the overlay reconnects at its own pace after the server ends the session",t=>{
-  t.mock.timers.enable({apis:["Date","setInterval"],now:1000});
-  const {lineup,score,liveId}=fixture();
-  const {io,socket,requests}=mock();
-  let current,calls=0;
-  const stop=watchOverlay(io,lineup,liveId,s=>current=s);
-  try {
-    requests.shift()(null,score);
-    const connect=socket.connect;
-    socket.connect=()=>{calls++;connect.call(socket);};
-    for (const active of [true,false]) {
-      socket.disconnect();
-      socket.active=active;
-      assert.equal(current,null);
-      assert.equal(calls,0);
-      t.mock.timers.tick(3000);
-      assert.equal(calls,active ? 0 : 1);
-      if (active) {connect.call(socket);requests.shift()(null,score);assert.equal(current.liveId,liveId);}
-    }
-    requests.shift()(null,score);
-    assert.equal(current.liveId,liveId);
-    stop();
-    t.mock.timers.tick(9000);
-    assert.equal(calls,1);
-  } finally {stop();}
-});
-
-test("malformed state broadcasts clear the board and invalidate outstanding acknowledgements",()=>{
-  const {lineup,score,liveId}=fixture();
-  const {io,handlers,requests}=mock();
+test("one read at a time, timeout, reconnect and no late labels after stop",async t=>{
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const {lineup,score,frame}=loadedBoard(false,true,true);
   let current;
-  const stop=watchOverlay(io,lineup,liveId,s=>current=s);
-  try {
-    requests.shift()(null,score);
-    for (const bad of [null,{items:null},{items:{}},{items:[null]},{items:[{key:1}]},{items:[],augmented:{}}]) {
-      handlers.get("v1.state.set")({key:"score.1"});
-      handlers.get("v1.state.set_batch")(bad);
-      assert.equal(current,null);
-      requests.shift()(null,score);
-      assert.equal(current,null);
-    }
-  } finally {stop();}
+  const reads=[];
+  const stop=watchVerified(lineup,frame.game,x=>current=x,signal=>new Promise((resolve,reject)=>{
+    signal.addEventListener("abort",()=>reject(new Error("cancelled")));
+    reads.push(()=>resolve({ok:true,json:async()=>({...frame,score})}));
+  }));
+  reads.shift()();await flush();
+  assert.ok(current);
+  t.mock.timers.tick(200);
+  t.mock.timers.tick(1200);
+  assert.equal(reads.length,1);
+  t.mock.timers.tick(300);await flush();
+  assert.equal(current,null);
+  t.mock.timers.tick(200);
+  reads[1]();await flush();
+  assert.ok(current);
+  t.mock.timers.tick(200);
+  reads[2]();stop();await flush();
+  assert.equal(current,null);
+  t.mock.timers.tick(3000);
+  assert.equal(reads.length,3);
 });
 
 test("the first event after a swap uses Rio's direct pitcher even when both copies have the same name",()=>{
@@ -270,4 +210,100 @@ test("a hidden field map keeps the direct pitcher on both halves and with two id
     for (const row of Object.values(score.player[3-n].character)) row.position="";
     assert.equal(overlayState(lineup,score,liveId),null,"batting side without positions");
   }
+});
+
+test("official 2.1 compares exact decimal IDs and keeps No Game Mode separate from scheduled play",()=>{
+  const {lineup,score}=fixture();
+  const liveId="500f0f64e0b76";
+  score.live_following=true;
+  score.game_id="1408409808014198";
+  assert.ok(overlayState(lineup,score,liveId));
+  assert.equal(overlayState(lineup,score,"500f0f64e0b77"),null);
+  score.tag_set=null;
+  assert.equal(overlayState(lineup,score,liveId),null);
+  Object.assign(lineup,{rehearsal:true,tagSetId:-1});
+  assert.ok(overlayState(lineup,score,liveId));
+  for (const wrong of [{game_id:liveId},{game_id:1408409808014198},{tag_set:undefined},{tag_set:0},
+    {tag_set:-1},{live_following:false},{game_over:true},{restored:true}]) {
+    assert.equal(overlayState(lineup,{...score,...wrong},liveId),null);
+  }
+  score.game_id="16";
+  assert.ok(overlayState(lineup,score,"10"));
+  assert.equal(overlayState(lineup,score,"16"),null);
+  delete score.live_following;
+  score.tag_set=-1;
+  assert.equal(overlayState(lineup,score,"10"),null);
+  assert.ok(overlayState(lineup,score,"16"));
+});
+
+function loadedBoard(bottom,swapped,indexed) {
+  const {lineup,score,liveId}=fixture();
+  for (const [side,index] of [["away",1],["home",2]]) {
+    for (let i=0;i<3;i++) {
+      Object.assign(lineup[side].players[i],{sourceCharId:2,character:"DK"});
+      score.player[index].character[i].name="DK";
+    }
+  }
+  if (bottom) Object.assign(score,{half_inning:"Bottom",batter:lineup.home.players[3].character,
+    batter_roster_index:3,pitcher:lineup.away.players[5].character,pitcher_roster_index:5});
+  if (swapped) {
+    score.player={1:score.player[2],2:score.player[1]};
+    score.home_team=1;
+  }
+  const frame={game:liveId,event:"54a",inning:1,half:+bottom,batter:score.batter_roster_index,
+    pitcher:score.pitcher_roster_index,diamond:score.pitcher_roster_index,away:0,home:0,runners:[2,1,0]};
+  for (const n of [1,2,3]) {
+    score["cbRioRunnerOn"+n]=true;
+    score["runner"+n+"Name"]="DK";
+    if (indexed) score["runner"+n+"_roster_index"]=3-n;
+  }
+  return {lineup,score,frame,labels:()=>verifiedLabels(overlayState(lineup,score,liveId),frame)};
+}
+
+test("runner identities follow the batting club on either board orientation with and without helper indices",()=>{
+  for(const bottom of [false,true]) for(const swapped of [false,true]) for(const indexed of [false,true]){
+    const {labels,frame,score,lineup}=loadedBoard(bottom,swapped,indexed);
+    const batting=bottom ? lineup.home : lineup.away;
+    assert.deepEqual(labels().runners.map(p=>p.playerId),[2,1,0].map(i=>batting.players[i].playerId));
+    [batting.players[2],batting.players[1]]=[batting.players[1],batting.players[2]];
+    // Roster positions carry the hands and captain flag in the matched scoreboard.
+    const side=score.player[bottom ? score.home_team : 3-score.home_team];
+    for(const k of ["fielding_hands","batting_hands"]) [side[k][1],side[k][2]]=[side[k][2],side[k][1]];
+    side.rio_captainIndex=batting.players.findIndex(p=>p.captain);
+    assert.deepEqual(labels().runners.map(p=>p.playerId),[2,1,0].map(i=>batting.players[i].playerId));
+    frame.runners=[-1,2,1];
+    assert.equal(labels().runners,null);
+    Object.assign(score,{cbRioRunnerOn1:false,runner1Name:""});
+    if(indexed) Object.assign(score,{runner1_roster_index:-1,runner2_roster_index:2,runner3_roster_index:1});
+    assert.deepEqual(labels().runners.map(p=>p?.playerId),[undefined,batting.players[2].playerId,batting.players[1].playerId]);
+    for(const n of [2,3]) {
+      score["cbRioRunnerOn"+n]=false;
+      score["runner"+n+"Name"]="";
+      if(indexed) score["runner"+n+"_roster_index"]=-1;
+    }
+    frame.runners=[-1,-1,-1];
+    assert.deepEqual(labels().runners,[null,null,null]);
+  }
+});
+
+test("missing, duplicate or conflicting runner evidence hides runners without inventing a label",()=>{
+  const {score,frame,labels}=loadedBoard(true,false,true);
+  for (const runners of [null,undefined,[],[0,1],[2,1,1],[2,1,3],[2,1,-1],[2,1,9],[2,1,"0"],[2,1,false],[1,2,0]]) {
+    frame.runners=runners;
+    assert.equal(labels().runners,null);
+    assert.ok(labels().batter);
+  }
+  frame.runners=[2,1,0];
+  for (const invalid of [undefined,null,0.5,false,-1,1,9]) {
+    score.runner3_roster_index=invalid;
+    assert.equal(labels().runners,null);
+  }
+  score.runner3_roster_index=0;
+  score.runner3Name="Boo";
+  assert.equal(labels().runners,null);
+  score.runner3Name="DK";
+  delete score.runner1_roster_index;
+  assert.equal(labels().runners,null);
+  frame.game="ff";
+  assert.equal(labels(),null);
 });

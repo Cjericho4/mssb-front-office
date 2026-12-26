@@ -196,6 +196,28 @@ fn report_present(root: &Path, live_id: &str) -> Result<bool, String> {
     Ok(false)
 }
 
+fn runner_slots(hud: &Value, batting: &Value, batter: u64) -> Option<[i8; 3]> {
+    let mut slots = [-1; 3];
+    let mut used = 1u16 << batter;
+    for (i, key) in ["Runner 1B", "Runner 2B", "Runner 3B"].iter().enumerate() {
+        let runner = &hud[*key];
+        if runner.is_null() {
+            continue;
+        }
+        let slot = runner["Runner Roster Loc"].as_u64()?;
+        if slot > 8
+            || used & (1 << slot) != 0
+            || runner["Runner Initial Base"] != i + 1
+            || runner["Runner Char Id"].as_str()? != batting[slot as usize]["character"].as_str()?
+        {
+            return None;
+        }
+        used |= 1 << slot;
+        slots[i] = slot as i8;
+    }
+    Some(slots)
+}
+
 fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
     let half = hud["Half Inning"].as_u64()?;
     let inning = hud["Inning"].as_u64()?;
@@ -262,8 +284,9 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
             return None;
         }
     }
+    let batting = &lineup[["away", "home"][half as usize]]["players"];
     Some(
-        serde_json::json!({"game":live_id,"event":event,"inning":inning,"half":half,
+        serde_json::json!({"runners":runner_slots(hud, batting, batter),"game":live_id,"event":event,"inning":inning,"half":half,
         "batter":batter,"pitcher":pitcher,"diamond":diamond?,
         "away":hud["Away Score"].as_u64()?,"home":hud["Home Score"].as_u64()?}),
     )
@@ -563,13 +586,51 @@ mod tests {
     }
 
     #[test]
+    fn runner_projection_uses_the_batting_club_and_clears_unsafe_labels() {
+        use serde_json::json;
+        let (mut hud, mut lineup) = pair();
+        hud["Batter Roster Loc"] = json!(3);
+        hud["Event Num"] = json!("54a");
+        for (base, slot) in [(1, 2), (2, 1), (3, 0)] {
+            hud[format!("Runner {base}B")] = json!({
+                "Runner Initial Base":base, "Runner Roster Loc":slot, "Runner Char Id":"DK"
+            });
+        }
+        lineup["away"]["players"][0]["character"] = json!("Boo");
+        hud["Away Roster 0"]["CharID"] = json!("Boo");
+        let runners = |hud: &Value| project_frame(hud, &lineup, "abc").unwrap()["runners"].clone();
+        assert_eq!(runners(&hud), json!([2, 1, 0]));
+        hud["Half Inning"] = json!(0);
+        assert!(runners(&hud).is_null());
+        hud["Runner 3B"]["Runner Char Id"] = json!("Boo");
+        assert_eq!(runners(&hud), json!([2, 1, 0]));
+        hud["Runner 3B"] = Value::Null;
+        assert_eq!(runners(&hud), json!([2, 1, -1]));
+        for invalid in [
+            json!(2),
+            json!(3),
+            json!(9),
+            json!(-1),
+            json!(false),
+            json!("1"),
+            Value::Null,
+        ] {
+            hud["Runner 2B"]["Runner Roster Loc"] = invalid;
+            assert!(runners(&hud).is_null());
+        }
+        hud["Runner 2B"]["Runner Roster Loc"] = json!(1);
+        hud["Runner 2B"]["Runner Initial Base"] = json!(3);
+        assert!(runners(&hud).is_null());
+    }
+
+    #[test]
     fn live_projection_uses_the_direct_slot_during_pitcher_change() {
         use serde_json::json;
         let (mut hud, lineup) = pair();
         let frame = project_frame(&hud, &lineup, "abc").unwrap();
         assert_eq!(
             frame,
-            json!({"game":"abc","event":"47a","inning":3,"half":1,"batter":2,"pitcher":5,"diamond":0,"away":0,"home":6})
+            json!({"runners":[-1,-1,-1],"game":"abc","event":"47a","inning":3,"half":1,"batter":2,"pitcher":5,"diamond":0,"away":0,"home":6})
         );
         assert!(project_frame(&hud, &lineup, "cde").is_none());
         hud["Away Roster 0"]["Fielding Position"] = json!("SS");
