@@ -10,7 +10,8 @@ State of 26 December 2026, 00:36 Mountain time. The tester keeps the full record
 |---|---|---|---|
 | League Desk: season rules, 173 checks | Not tested | Pass | Pass |
 | Roster files, written and read back with Rio's reader | Not tested | Pass, 2 runs | Pass, 1 run |
-| League Desk in its window | Not tested | Not tested by hand | Automatic test in a browser |
+| Rio's own roster window, prototype build, without the game | Not tested | Pass, 2 runs, controlled by a test program | Not tested |
+| League Desk in its window | Automatic self-test on GitHub's Windows computer, without a game | Not tested by hand | Automatic test in a browser |
 | Official Rio 2.3.0, private sessions with set lineups | Not tested | Three short sessions, stopped on purpose | The same sessions. Rio failed on stopping |
 | Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
 | Prototype: looks by roster spot | Not tested | Two one-inning games | The same games. Rio crashed after two of three stops |
@@ -21,7 +22,7 @@ State of 26 December 2026, 00:36 Mountain time. The tester keeps the full record
 
 | Question | Answer today | Evidence |
 |---|---|---|
-| Do identities survive edits and trades? | Yes in the files. Two clubs, five DKs, order, positions, hands, a Superstar and a trade. Six broken and two outdated files were refused | File test, 26 December. Rio's own reader and writer, with stand-ins for its file and table helpers. **Not** the window in Rio |
+| Do identities survive edits and trades? | Yes in the files. Two clubs, five DKs, order, positions, hands, a Superstar and a trade. Six broken and two outdated files were refused | File test, 26 December. Rio's own reader and writer, with stand-ins for its file and table helpers. On the Mac also through Rio's real roster window: all 20 IDs and looks survived changed positions, hands, order and a Superstar |
 | Do five DKs keep their stats apart in a real game? | Yes. Both final reports had the same 18 rows and 181 events after number formatting | One nine-inning private game, 25 December, club texture code. Fixed batting order |
 | Do looks follow the player? | Yes in what was seen, on both screens: two lineups with another batting order and the clubs on the other side. Online the Mac was always on port 1 and Linux on port 2 | Prototype, one inning each. No runners on base in those online innings |
 | Does a wrong lineup or a missing pack cause a desync? | No. A different lineup is refused. A missing looks folder only changes that player's own screen | Prototype, one try each |
