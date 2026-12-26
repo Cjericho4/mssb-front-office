@@ -3,7 +3,7 @@
 Sorted by importance for a league night. Each entry says what we need, why, and how we would both notice that it works. "Decision" means that we only need an answer, not code.
 
 ## 1. A match from rosters that counts as a new game
-*We have a private prototype of this. It finished a nine-inning game between two programs on one computer: [new-match](fixes/new-match.md). It shows that it can be done, and what is left to decide. It is not a finished feature.*
+*We have a private prototype of this. It finished a nine-inning NetPlay game between a Mac and a Linux computer: [new-match](fixes/new-match.md). It shows that it can be done, and what is left to decide. It is not a finished feature.*
 
 **Need:** the lobby starts a match from two saved rosters. The match has a new Game ID and `"Loaded from HUD": 0` in the HUD and the stat files.
 
