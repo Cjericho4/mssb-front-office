@@ -24,7 +24,10 @@ In `Source/Core/VideoCommon/HiresTextures.cpp`, the name of a texture is made fr
 - It checks the looks. Rosters and looks come from other players, so nothing in them is trusted: names can never be paths, only texture names are accepted, the character and the SHA-256 must match, and sizes are limited. If something is wrong, the player keeps the normal textures and the log says why.
 - `HiresTexture` finds the picture: it takes each active marker away again and looks for the name in that player's look.
 - A marked picture without a file in the look uses the normal texture pack.
+- The looks end when the game goes back to its menus or stops. Rio's stat tracker sees that the match's part of the game was unloaded.
 - NetPlay: the table only depends on the rosters, the batting order and who is away. Both clients run the host's code. If the lineups differ, the game does not start and the chat says why. A player without the looks folder sees normal textures and stays in sync.
+
+**A fault that was fixed on 26 December 2026.** If a game was stopped during a match or on its result screen, nobody wore a look in the next match of the same session. The tracker lives as long as the program. In the next game it still remembered the match that was stopped, saw no match on the first frame, and ended the looks that had just been set. Now it forgets what it saw when a game starts.
 
 Considered and rejected:
 
@@ -60,6 +63,10 @@ NetPlay: use the same files on both computers. With different lineups the game m
 | 6dca394f, NetPlay, different lineups | macOS with Linux | 25 Dec 2026 | 1 | refused, with the message |
 | 6dca394f, NetPlay, looks missing on one side | macOS with Linux | 25 Dec 2026 | 1, three batters | normal textures on that side, 19 of 19 updates equal |
 | fc471ab2 | Linux, Vulkan | 26 Dec 2026 | 2 lineups, 65 and 100 s | 45 of 45 model loads right, 38 of 38 test programs pass |
+| 0598dfcc, NetPlay, several matches in one lobby | Linux, no video output, log only | 26 Dec 2026 | four matches in a row, each stopped while it ran | looks on both sides in every match. Before the fix: none in the second match |
+| The same, stopped on the result screen | Linux, log only | 26 Dec 2026 | 1 before, 1 after | before: no looks in the next match. After: looks on both sides |
+| The same, Fast Reset after a stopped match | Linux, log only | 26 Dec 2026 | 1 | looks on both sides |
+| 0598dfcc, offline, with pictures | Linux, Vulkan | 26 Dec 2026 | 3 matches in one session, then 1 from the menus | right looks in all three, normal characters in the menu match |
 
 Cost: about 75 microseconds for each new texture with 5 looks, 0.7 milliseconds at most, about 50 times a second.
 
@@ -73,4 +80,4 @@ Cost: about 75 microseconds for each new texture with 5 looks, 0.7 milliseconds 
 
 ## 7. Where it is
 
-Branch `private/roster-looks`, on Rio's `roster-manager` 97f49f67. The prototype is commit a8bf873a and the build fix 6dca394f: 11 files in the client (630 lines added, 28 removed) and 402 lines of tests. The Gecko code is one commit on pull request 26 (40 lines added, 3 removed). The same branch also has commits that only our tests need.
+Branch `private/roster-looks`, on Rio's `roster-manager` 97f49f67. The prototype is commit a8bf873a and the build fix 6dca394f: 11 files in the client (630 lines added, 28 removed) and 402 lines of tests. The Gecko code is one commit on pull request 26 (40 lines added, 3 removed). The same branch also has commits that only our tests need. The fix for stopped games is `0598dfcc93` on `private/league-preview-fixes`.

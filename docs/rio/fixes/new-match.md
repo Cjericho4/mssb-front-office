@@ -48,6 +48,8 @@ One side without a match counts as a difference too. Missing pictures don't. The
 
 **Player looks** (the prototype for textures) start with the match and end when the game goes back to its menus. Otherwise the next match could show them on other players. After a Fast Reset they come back if the HUD has the same players in the same order.
 
+**A fault in the first preview build, fixed since:** if a game was stopped during a match or on its result screen, nobody wore a look in the next match of the same session. The lineup and the player IDs were right. The stat tracker ends the looks when the match's part of the game is unloaded. It lives as long as the program, so in the next game it still remembered the match that was stopped, and dropped the new looks on the first frame. Now it forgets that when a game starts. A stop in the menus never had this fault.
+
 **Boot To Match.** Three changes on top of pull request #24, which the 2.3.0 template has. The payload layout is the same.
 
 1. Superstars get their bonus, through the game's own function.
@@ -147,6 +149,8 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network. Wi
 | Pitcher and catcher swapped in the pause menu of that match | 1 | Both looks went with their players |
 | The other lineup in Bowser Castle, one inning, until the game was over | 1 | The visiting DK wears the other look of that player. The rest is right too |
 | Back to the menus after each of the two matches, then a match with a DK and a Toad that stand where players with looks stood | 2 | Nobody wears a look |
+| Three matches from rosters in one session, each stopped while it runs | Build before the fix: 2 matches. With the fix: 3 | Before: looks in the first match, normal characters in the second. With the fix: the same right looks in all three |
+| Then a match from the menus, with the DK and the Toad batting first and second, where players with looks batted before | 1, with the fix | Both are normal |
 
 The game's portraits, icons and the Swap Positions screen show the normal characters. The looks don't change those.
 
@@ -163,6 +167,18 @@ The game's portraits, icons and the Swap Positions screen show the normal charac
 | Start with nobody on player 2's port | 1 | Refused, and the chat says why |
 | The guest is killed, once after a swap of positions. It joins again, the host turns on Fast Reset | 2 | "Loaded from HUD" 1, the same new Game ID, order, positions and IDs on both sides. The looks are there again (log only) |
 
+**Several matches in one lobby**, the same setup, without video output. The log counts the textures that came from a look, on both sides:
+
+| Test | Before the fix | With the fix |
+|---|---|---|
+| Stop during the match, then the same match again | 10, then 0 | 10 in each of four matches in a row |
+| Stop on the result screen, then another match | 86, then 0 | The second match has 10 |
+| Then no match on both sides, and one set up in the menus with a DK and a Toad | not run | 0 |
+| After that, a match from rosters again | not run | 10 |
+| Stop during a match, then Fast Reset | not run | 10, "Loaded from HUD" 1 |
+
+All 44 unit test programs pass. A new test runs the tracker on made-up game memory and fails without the fix.
+
 ## Not tested and open questions for the Rio developers
 
 Not tested:
@@ -173,7 +189,7 @@ Not tested:
 - Player 2 on port 3 or 4. The payload and the check of the ports have unit tests, a match does not.
 - A game mode. In a game mode every client makes the codes itself, so the check matters even more.
 - A new match without the test file, because there is no lobby. That a waiting match is forgotten when somebody leaves the lobby was read, and tested as a function.
-- Emulation > Reset in a booted match. Then the boot may start the same match again, and nothing would mark that. Fast Reset has the same question.
+- Emulation > Reset in a booted match. Then the boot may start the same match again, and nothing would mark that. The looks probably end there, because the match is unloaded without a new start. Fast Reset has the same question.
 
 Questions:
 
@@ -195,6 +211,7 @@ Client: branch `private/new-match`, on `97f49f67`. Not pushed.
 - `705277d6ed` TEST ONLY: match.json and resume.json
 
 - NetPlay check and looks: branch `private/league-preview`, `56f35c13e7` and `b56eed0d14`. This branch also has the looks, the roster window changes and some fixes. It talks to a private server only.
+- After the first preview build: branch `private/league-preview-fixes`, `4d737548cd` positions after a swap and `0598dfcc93` looks after a stop.
 
 The comparison of old and new Fast Resets used `private/new-match-before`: the base plus the resume file. Line numbers are from `40e09f8333`.
 
