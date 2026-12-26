@@ -114,6 +114,13 @@ pub(crate) async fn save_stock_art(app: AppHandle, json: String) -> Result<Optio
             return Err("Select a smaller set of PNGs for the private backup.".into());
         }
         let value: serde_json::Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+        // A game from rosters has no build, so the page saves its matchup.
+        if value["format"] == "mssb-stock-matchup-v1" {
+            if value["lineup"]["startMethod"] != "rosters" || !value["lineupSha256"].is_string() {
+                return Err("Check the matchup file.".into());
+            }
+            return save_json_dialog(&app, json.as_bytes(), "Matchup.json");
+        }
         if value["format"] == "mssb-league-designs-v1" {
             if !value["designs"].is_object()
                 || value["matchup"]["format"] != "mssb-stock-matchup-v1"

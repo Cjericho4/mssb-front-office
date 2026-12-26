@@ -1,6 +1,6 @@
 # What was tested, and where
 
-State of 26 December 2026, 05:35 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. One exception: the tests of the new match from rosters were so far run by the side that built it. They say so, and the tester's own run is still open. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
+State of 26 December 2026, 06:00 Mountain time. The tester keeps the full record with evidence, not the person who wrote the code. This page is a summary of it. One exception: the tests of the new match from rosters were so far run by the side that built it. They say so, and the tester's own run is still open. A line is only here if there is a written result behind it. "Not tested" means just that: no claim either way.
 
 **In one sentence:** ready for a supervised demonstration of rosters; not ready for league games that need player statistics on Rio Web.
 
@@ -11,7 +11,7 @@ State of 26 December 2026, 05:35 Mountain time. The tester keeps the full record
 | League Desk: season rules, 173 checks | Not tested | Pass | Pass |
 | Roster files, written and read back with Rio's reader | Not tested | Pass, 2 runs | Pass, 1 run |
 | Rio's own roster window, private build | Not tested | Pass: once in the running program with mouse and keyboard, twice with a test program. Two clubs changed, one cancel, saved, reopened, read back | Not tested |
-| League Desk in its window | Automatic self-test on GitHub's Windows computer, without a game | Not tested by hand | Automatic test in a browser |
+| League Desk in its window | Automatic self-test on GitHub's Windows computer, without a game | Pass at `84539da`: a draft from CSV, artwork, four roster exports with looks, edits in Rio's roster window, read back and exported again. All 20 IDs and every picture stayed right. No game | Automatic test in a browser |
 | Official Rio 2.3.0, private sessions with set lineups | Not tested | Three short sessions, stopped on purpose | The same sessions. Rio failed on stopping |
 | Private 2.3.0 build, nine innings | Not tested | One game, 5-1 | The same game |
 | Prototype: looks by roster spot | Built, automatic tests only | Four one-inning games | The same games. The older build crashed after two of three stops. The build with the fix: ten of ten stops clean, five from each side. The Mac was always the host |
@@ -34,6 +34,7 @@ State of 26 December 2026, 05:35 Mountain time. The tester keeps the full record
 | Do two copies keep their pitching stats apart after a change on the mound? | Yes. One DK kept two pitches, the other got seven pitches and three strikeouts, on both computers | One online inning, 26 December |
 | Is the live file always consistent? | No. In the first update after a position swap, Rio's HUD still had the old field map (two of two swaps), once together with the new pitcher. The next update was right. Stream Helper's board showed the old pitcher for that moment. League Desk's labels are built to take the new pitcher from Rio's direct field and to hide when anything else disagrees; that part was tested with made-up data, not in this game. The cause is found and [fixed in our fork](fixes/hud-positions-after-swap.md) | Both computers, 26 December |
 | Does League Desk notice two exchanged copies, if Rio writes player IDs? | Yes, in both streamers' result files and in the live labels. The first version did not: it dropped the IDs before the check. If neither side has IDs, nothing can show an exchange | 56 checks each on Mac and Linux, 26 December, commit `74360a9`, with made-up files |
+| Can each streamer record a game from rosters in League Desk? | Yes with the new start method *Rio rosters*. Before it, **Watch first pitch…** demanded League Desk's own pack, which such a game does not have, so the streamers were stuck. We found that while preparing the test, not in a game | By the builders, 26 December, Linux: the whole way through the page in a browser with the files of the two real league games, from the setup to **Compare both results…**. The part that watches Rio's folder was replaced by the saved files |
 | Do games without IDs still read as before? | Yes. 14 real nine-inning games against the CPU have none; 11 of them went through a full import | Linux, recordings of 22 December |
 | Is a second copy of a result refused? | Yes, and a wrong game and a crashed game too | After the nine-inning game |
 

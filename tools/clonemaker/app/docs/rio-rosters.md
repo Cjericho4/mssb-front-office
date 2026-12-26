@@ -43,11 +43,31 @@ The extra key names are our proposal to the Rio developers. They can still chang
 
 **Known trap in Rio's branch:** changing the character of a spot keeps the extra keys. The new character then has the old player's ID and look. Move players instead, or save the club again from League Desk.
 
+## Play a game from rosters
+
+Only with a test version of Rio that starts a new game from two rosters. Released versions cannot do this.
+
+1. **Schedule → Set up game.** For **Start game** choose **Rio rosters · private test**. Check names, controllers, logos, stadium and settings.
+2. Select **Save matchup…** and give the file to both streamers. There is no pack to build, so nobody needs the disc in League Desk.
+3. Save both clubs with **Clubs → Rio roster…** after the last change of the lineup, and give the rosters and looks to both streamers.
+4. In Rio, turn off League packs and the League texture code. The looks come from the rosters.
+5. Each streamer selects **Open matchup… → Capture opening… → Watch first pitch…** before the first pitch. After the game: **Save result for organizer…**.
+6. The organizer selects **Compare both results…**.
+
+| | Fast Reset | Rio menus | Rio rosters |
+|---|---|---|---|
+| Rio's mark `Loaded from HUD` | 1 | 0 | 0 |
+| Fingerprints | Pack and starting HUD | Pack and lineup | Lineup |
+| Player IDs in Rio's files | If there are any, all must fit | The same | **Required.** Without them League Desk stops at the first file |
+| Captain, if the club has several copies | Any | The last copy in the batting order | Any |
+
+The fingerprint covers the confirmed lineup and the settings. It does not cover the pictures. Rio has to compare those itself, and the prototype does.
+
 ## Player IDs in Rio's files
 
 A private prototype of Rio copies `Player ID` into each `Away Roster N` and `Home Roster N` of the HUD and the final report. Released versions do not. League Desk accepts both:
 
-- **No IDs at all:** as before. It trusts the confirmed batting order.
+- **No IDs at all:** as before, except in a game from rosters, where League Desk stops. It trusts the confirmed batting order.
 - **All 18 IDs:** each must belong to the player whom the confirmed lineup has in that spot. If not, League Desk names both players and stops, when you link the live game and when you import the result. This is the only way to notice that two copies of a character with the same hands changed places before the game.
 - **Only some IDs, a foreign one, or IDs in only one of the files:** it stops.
 

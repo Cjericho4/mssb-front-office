@@ -230,7 +230,7 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
         || hud["Innings Selected"] != 9
         || hud["StadiumID"].as_str()? != lineup["stadium"].as_str()?
         || hud["TagSetID"].as_i64()? != lineup["tagSetId"].as_i64()?
-        || hud["Loaded from HUD"] != u8::from(lineup["startMethod"] != "menu")
+        || hud["Loaded from HUD"] != u8::from(lineup.get("startMethod").is_none())
         || hud["Star Skills On"] != u8::from(lineup["starSkills"].as_bool()?)
         || hud["Mercy On"] != u8::from(lineup["mercy"].as_bool()?)
         || half > 1
@@ -298,6 +298,10 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
             return None;
         }
     }
+    // A game from rosters always has them.
+    if lineup["startMethod"] == "rosters" && ids != Some(true) {
+        return None;
+    }
     let batting = &lineup[["away", "home"][half as usize]]["players"];
     Some(
         serde_json::json!({"runners":runner_slots(hud, batting, batter),"game":live_id,"event":event,"inning":inning,"half":half,
@@ -353,20 +357,24 @@ pub(crate) struct VerifiedPack {
     hud: String,
 }
 
+/// The page and this check must have the same confirmed lineup.
+fn verify_lineup(lineup: &Value, expected: &str) -> Result<(), String> {
+    let bytes = crate::tournament::encode_rio_matchup(lineup.clone())?;
+    if format!("{:x}", Sha256::digest(bytes)) != expected {
+        return Err(MISMATCH.into());
+    }
+    Ok(())
+}
+
 pub(crate) fn verify_installed(
     root: &Path,
     lineup: &Value,
     expected_reference: &str,
     expected_pack: &str,
 ) -> Result<VerifiedPack, String> {
-    use crate::tournament::encode_rio_matchup;
     let hud = match lineup.get("startMethod") {
         Some(method) if method == "menu" => {
-            if format!("{:x}", Sha256::digest(encode_rio_matchup(lineup.clone())?))
-                != expected_reference
-            {
-                return Err(MISMATCH.into());
-            }
+            verify_lineup(lineup, expected_reference)?;
             Vec::new()
         }
         Some(_) => return Err(MISMATCH.into()),
@@ -534,7 +542,7 @@ pub(crate) async fn watch_rio_start(
     hud_sha256: Option<String>,
     lineup_sha256: Option<String>,
     on_ready: tauri::ipc::Channel<bool>,
-    pack_sha256: String,
+    pack_sha256: Option<String>,
     lineup: Value,
 ) -> Result<Option<Value>, String> {
     let serial = watch.0.clone();
@@ -548,8 +556,9 @@ pub(crate) async fn watch_rio_start(
         else {
             return Ok(None);
         };
+        let rosters = lineup["startMethod"] == "rosters";
         let reference = match (lineup.get("startMethod"), &lineup_sha256, &hud_sha256) {
-            (Some(method), Some(hash), None) if method == "menu" => hash,
+            (Some(method), Some(hash), None) if method == "menu" || rosters => hash,
             (None, None, Some(hash)) => hash,
             _ => return Err("Match the verification file to the game start method.".into()),
         };
@@ -557,15 +566,30 @@ pub(crate) async fn watch_rio_start(
             selected.into_path().map_err(|_| FOLDER)?,
             hud_sha256.as_deref(),
         )?;
-        let verified = verify_installed(&armed.root, &lineup, reference, &pack_sha256)?;
-        verified.check_settings(&armed.root)?;
+        // Rio takes a game from rosters from its own files. League Desk installs nothing for it.
+        let verified = match (rosters, &pack_sha256) {
+            (true, None) => {
+                verify_lineup(&lineup, reference)?;
+                None
+            }
+            (false, Some(pack)) => {
+                let verified = verify_installed(&armed.root, &lineup, reference, pack)?;
+                verified.check_settings(&armed.root)?;
+                Some(verified)
+            }
+            _ => return Err("Match the verification file to the game start method.".into()),
+        };
         if serial.load(Ordering::Acquire) != ticket {
             return Ok(None);
         }
         on_ready
             .send(true)
             .map_err(|_| "Could not confirm the watch.".to_string())?;
-        verified.capture(armed, &serial, ticket, Duration::from_secs(900))
+        let timeout = Duration::from_secs(900);
+        match verified {
+            Some(verified) => verified.capture(armed, &serial, ticket, timeout),
+            None => armed.capture(&serial, ticket, timeout),
+        }
     })
     .await
     .map_err(|_| "Could not watch the local Rio start.".to_string())?
@@ -597,6 +621,38 @@ mod tests {
             }
         }
         (hud, lineup)
+    }
+
+    #[test]
+    fn a_game_from_rosters_is_new_and_has_every_player_id() {
+        let (mut hud, mut lineup) = pair();
+        for (key, label) in [("away", "Away"), ("home", "Home")] {
+            for i in 0..9 {
+                let id = format!("{key}-{i}");
+                lineup[key]["players"][i]["playerId"] = json!(id);
+                hud[format!("{label} Roster {i}")]["Player ID"] = json!(id);
+            }
+        }
+        lineup["startMethod"] = json!("rosters");
+        assert!(project_frame(&hud, &lineup, "abc").is_none());
+        hud["Loaded from HUD"] = json!(0);
+        assert!(project_frame(&hud, &lineup, "abc").is_some());
+        for label in ["Away", "Home"] {
+            for i in 0..9 {
+                hud[format!("{label} Roster {i}")]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("Player ID");
+            }
+        }
+        assert!(project_frame(&hud, &lineup, "abc").is_none());
+        lineup["startMethod"] = json!("menu");
+        assert!(project_frame(&hud, &lineup, "abc").is_some());
+        let bytes = crate::tournament::encode_rio_matchup(lineup.clone()).unwrap();
+        let hash = format!("{:x}", Sha256::digest(bytes));
+        assert!(verify_lineup(&lineup, &hash).is_ok());
+        lineup["mercy"] = json!(true);
+        assert!(verify_lineup(&lineup, &hash).is_err());
     }
 
     #[test]

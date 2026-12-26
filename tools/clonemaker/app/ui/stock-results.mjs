@@ -1,4 +1,5 @@
-import {stockCharacters,stockHands,validateLineup,ensureBootSupported} from "./stock-hud.mjs";
+import {stockCharacters,stockHands,newGameMethods,validateLineup,ensureBootSupported} from "./stock-hud.mjs";
+import {encodeRio,sha256} from "./sha256.mjs";
 import {reviewPitching} from "./season-series.mjs";
 import {validateBook} from "./league-book.mjs";
 import {needsProof} from "./season-credit.mjs";
@@ -26,7 +27,15 @@ function check(ok, message) {
   if (!ok) throw Error(message);
 }
 
+/** A game from rosters installs no pack and no file. Its only fingerprint is the confirmed lineup. */
+export const rosterPack=lineup=>({lineupSha256:sha256(encodeRio(lineup))});
+
 export function checkPack(lineup,pack) {
+  if (lineup.startMethod==="rosters") {
+    check(pack && Object.keys(pack).every(k=>!["packSha256","hudSha256"].includes(k)) &&
+      pack.lineupSha256===rosterPack(lineup).lineupSha256,"The fingerprint does not fit this lineup. Save the matchup again.");
+    return "lineupSha256";
+  }
   const menu=lineup.startMethod==="menu";
   const key=menu ? "lineupSha256" : "hudSha256";
   const sha=s=>typeof s==="string" && /^[a-f0-9]{64}$/.test(s);
@@ -37,13 +46,16 @@ export function checkPack(lineup,pack) {
 
 // A Rio that starts games from rosters can copy each roster's "Player ID" to the player's row. That is the
 // only way to notice that two copies of a character with the same hands were swapped before the game.
-// Released versions write no IDs, so none at all is fine. A part of them, or a wrong one, is not.
+// Released versions write no IDs, so none at all is fine, except in a game from rosters. A part of them, or a wrong one, is not.
 export function checkPlayerIds(lineup,rows,file="Rio file") {
   const name=p=>(p.number ? "#"+p.number+" " : "")+(p.displayName || p.character);
   const all=["away","home"].flatMap(side=>lineup[side].players.map((p,i)=>
     ({p,id:rows?.[(side==="away" ? "Away" : "Home")+" Roster "+i]?.["Player ID"],
       spot:(lineup[side].displayName || "The "+side+" club")+", batter "+(i+1)})));
-  if (all.every(r=>r.id===undefined)) return false;
+  if (all.every(r=>r.id===undefined)) {
+    check(lineup.startMethod!=="rosters","The "+file+" has no player IDs. Rio did not start this game from the two rosters.");
+    return false;
+  }
   const next=" Compare the original Rio files with the confirmed lineup. Do not record this game before you know why.";
   for (const {p,id,spot} of all) {
     check(typeof id==="string",spot+": the "+file+" has no player ID for "+name(p)+", but it has IDs for others."+next);
@@ -90,7 +102,7 @@ function checkFinish(report, hud) {
       delta > 0 && delta <= 4 && last.RBI === delta)), "Review the final score and last play.");
 }
 
-function sideResult(label, side, report, hud, officialMenu) {
+function sideResult(label, side, report, hud, officialStart) {
   // setPortOfEachPlayer assigns CPU port 5 when P1 uses port 0.
   const expectedPort = side.player === "CPU" && report["Loaded from HUD"] === 1 ? 5 : side.port;
   check(typeof side.player === "string" && side.player.trim() && side.player === hud[label+" Player"] &&
@@ -121,7 +133,7 @@ function sideResult(label, side, report, hud, officialMenu) {
     check(bat && arm && [bat["At Bats"],bat.Hits,bat.Homeruns,bat.RBI,bat["Walks (4 Balls)"],
       arm["Pitches Thrown"],arm["Outs Pitched"],arm.Strikeouts].every(score) &&
       bat.Homeruns<=bat.Hits && bat.Hits<=bat["At Bats"], "Check the reported stats for " + key + ".");
-    if (officialMenu && p.superstar) check(hud[key]["Fielding Position"]!=="P","A Superstar cannot pitch.");
+    if (officialStart && p.superstar) check(hud[key]["Fielding Position"]!=="P","A Superstar cannot pitch.");
     return {teamId:side.teamId,id:p.playerId,name:p.displayName,number:p.number,
       ab:bat["At Bats"],hits:bat.Hits,hr:bat.Homeruns,rbi:bat.RBI,walks:bat["Walks (4 Balls)"],
       pitches:arm["Pitches Thrown"],outs:arm["Outs Pitched"],strikeouts:arm.Strikeouts};
@@ -167,15 +179,15 @@ export function readStockEvidence(game, {report,hud}, book) {
     [game.away,game.home].every(id => id === lineup.away?.teamId || id === lineup.home?.teamId),
     "Choose an unplayed game with a confirmed stock lineup.");
   const {tagSetId,rehearsal,stadium} = lineup;
-  const menu=lineup.startMethod==="menu";
-  check(!Object.hasOwn(lineup,"startMethod") || (menu && game.seriesId),"Check the start method.");
+  const fresh=Object.hasOwn(lineup,"startMethod");
+  check(!fresh || (newGameMethods.includes(lineup.startMethod) && game.seriesId),"Check the start method.");
   if (game.seriesId) {
     validateLineup(lineup);
-    if (!menu) ensureBootSupported(lineup);
+    if (!fresh) ensureBootSupported(lineup);
     check(game.away===lineup.away.teamId && game.home===lineup.home.teamId &&
-      hud?.["Loaded from HUD"]===Number(!menu),"Check the start method and scheduled sides.");
+      hud?.["Loaded from HUD"]===Number(!fresh),"Check the start method and scheduled sides.");
     check(report?.GameID!==lineup.startGameId,"Choose a live game, not the starting file.");
-    if (menu || !rehearsal || report?.Netplay!==0 || game.liveId!==undefined) {
+    if (fresh || !rehearsal || report?.Netplay!==0 || game.liveId!==undefined) {
       check(game.liveId,
         "Link the live decoded HUD at the start before importing this result.");
     }
@@ -203,8 +215,8 @@ export function readStockEvidence(game, {report,hud}, book) {
   checkFinish(report,hud);
   if (game.seriesId) checkOpening(lineup,report.Events[0]);
   const sides = new Map([
-    [lineup.away.teamId, sideResult("Away",lineup.away,report,hud,menu && !rehearsal)],
-    [lineup.home.teamId, sideResult("Home",lineup.home,report,hud,menu && !rehearsal)]
+    [lineup.away.teamId, sideResult("Away",lineup.away,report,hud,fresh && !rehearsal)],
+    [lineup.home.teamId, sideResult("Home",lineup.home,report,hud,fresh && !rehearsal)]
   ]);
   const away = sides.get(game.away), home = sides.get(game.home);
   const result = {stock:true,rehearsal,gameId:report.GameID,away:away.score,home:home.score,

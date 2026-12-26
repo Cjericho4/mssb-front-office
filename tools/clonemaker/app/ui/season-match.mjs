@@ -114,7 +114,7 @@ export function validateSnapshot(lineup) {
 
 export function checkMatchup(doc) {
   checkFileVersion(doc,"Open matchup");
-  check(doc?.format==="mssb-stock-matchup-v1" && Object.keys(doc).length===4,
+  check(doc?.format==="mssb-stock-matchup-v1" && Object.keys(doc).length===(doc.lineup?.startMethod==="rosters" ? 3 : 4),
     "Open Matchup.json from a League Desk export.");
   validateSnapshot(doc.lineup);
   checkPack(doc.lineup,doc);

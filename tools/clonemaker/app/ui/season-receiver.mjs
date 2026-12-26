@@ -18,7 +18,7 @@ export function receiver(ctx,matchup,watchStart,obsSource) {
   function refresh() {
     panel.replaceChildren(tag("h3","Stream and report"));
     const record=saved();
-    if (record?.packSha256===packSha256 && record.reference===reference) {
+    if (record && record.packSha256===packSha256 && record.reference===reference) {
       const forget=button("Forget opening",()=>prompt("Forget this opening?",[
         tag("p","Keep it until you save the result. This clears the saved opening on this device. It leaves the Rio files unchanged.")],
       "Forget",()=>{
@@ -39,7 +39,7 @@ export function receiver(ctx,matchup,watchStart,obsSource) {
     }
     panel.append(tag("p","Open Stream Helper. Start watching before the first pitch. After the first event, save the OBS labels here."),
       button("Capture opening…",()=>prompt("Watch the opening",[
-        tag("p","Check the selected pack and both hashes. League Desk keeps one opening on this device with the roster and Rio names. It stays here until you replace or forget it."),
+        tag("p",(packSha256 ? "Check the selected pack and both hashes" : "Check that both streamers have the same lineup hash and the newest rosters")+". League Desk keeps one opening on this device with the roster and Rio names. It stays here until you replace or forget it."),
         ...(record ? [tag("b","This will replace the last opening. Save that result first.")] : [])],
       "Watch first pitch…",async()=>{
         const hud=await watchStart(ctx,lineup,matchup);

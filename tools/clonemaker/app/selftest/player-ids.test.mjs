@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fixture} from "./proof-fixture.mjs";
-import {checkPlayerIds,recordEvidence} from "../ui/stock-results.mjs";
+import {checkPack,checkPlayerIds,recordEvidence} from "../ui/stock-results.mjs";
+import {validateLineup} from "../ui/stock-hud.mjs";
+import {checkMatchup} from "../ui/season-match.mjs";
 import {checkLiveStart} from "../ui/season-live.mjs";
 import {cleanOpening,creditStatement,makeProof,reconcileProofs} from "../ui/season-proof.mjs";
 
@@ -64,7 +66,7 @@ test("a missing, foreign or one-sided ID stops the import",()=>{
 });
 
 // The way of a real result: each streamer saves a file, and the organizer opens both.
-const games=[["a new game from rosters",{menu:true}],["Fast Reset",{}]];
+const games=[["a new game from rosters",{rosters:true}],["a new game from the menus",{menu:true}],["Fast Reset",{}]];
 const sources=f=>[f.opening,f.hud,f.report["Character Game Stats"]];
 const result=(f,side)=>makeProof(f.matchup,side,f.opening,f);
 const admit=f=>reconcileProofs(f.book,f.book.games[0],[result(f,"away"),result(f,"home")]);
@@ -97,7 +99,7 @@ for (const [name,options] of games) {
     for (const part of [0,1,2]) {
       const f=withIds(fixture(options));
       for (const r of Object.values(sources(f)[part])) if (r && typeof r==="object") delete r["Player ID"];
-      assert.throws(()=>result(f,"away"),/Only some of the opening/);
+      assert.throws(()=>result(f,"away"),options.rosters ? /has no player IDs/ : /Only some of the opening/);
       const one=withIds(fixture(options));
       delete sources(one)[part]["Home Roster 3"]["Player ID"];
       assert.throws(()=>result(one,"home"),/batter 4: the .* has no player ID for/);
@@ -108,12 +110,45 @@ for (const [name,options] of games) {
       }
     }
     const f=fixture(options),withId=withIds(structuredClone(f));
+    if (options.rosters) {
+      // Without IDs nobody can see an exchange, so a game from rosters has to have them.
+      assert.throws(()=>cleanOpening(f.matchup.lineup,f.opening),/opening HUD has no player IDs\. Rio did not start this game/);
+      assert.throws(()=>result(f,"away"),/has no player IDs/);
+      return;
+    }
     assert.throws(()=>reconcileProofs(f.book,f.book.games[0],[result(withId,"away"),result(f,"home")]),/disagree/);
     const plain=[result(f,"away"),result(f,"home")];
     assert.equal(JSON.stringify(plain).includes("Player ID"),false);
     assert.equal(admit(f).games[0].result.lines.length,18);
   });
 }
+
+test("a game from rosters has one fingerprint, its lineup, and no pack",()=>{
+  const f=withIds(fixture({rosters:true})),{lineup}=f.matchup;
+  assert.deepEqual(Object.keys(f.matchup),["format","lineup","lineupSha256"]);
+  assert.equal(checkMatchup(JSON.parse(JSON.stringify(f.matchup))).lineup.startMethod,"rosters");
+  const docs=[result(f,"away"),result(f,"home")].map(d=>JSON.parse(JSON.stringify(d)));
+  for (const d of docs) assert.equal(Object.hasOwn(d,"packSha256"),false);
+  const done=reconcileProofs(f.book,f.book.games[0],docs).games[0];
+  assert.equal(done.liveId,f.opening.GameID);
+  assert.equal(done.result.rehearsal,false);
+  assert.throws(()=>checkMatchup({...f.matchup,packSha256:"a".repeat(64)}),/Matchup\.json/);
+  assert.throws(()=>checkPack(lineup,{...f.matchup,packSha256:"a".repeat(64)}),/fingerprint/);
+  const other=structuredClone(f.matchup);
+  other.lineup.mercy=!other.lineup.mercy;
+  assert.throws(()=>checkMatchup(other),/fingerprint/);
+  // Rio marks a resumed game. That is not the new game that was confirmed.
+  assert.throws(()=>cleanOpening(lineup,{...f.opening,"Loaded from HUD":1}),/live decoded HUD/);
+  assert.throws(()=>validateLineup({...lineup,startMethod:"other"}),/start method/);
+});
+
+test("rosters can have any copy as the captain, the menus only the last one",()=>{
+  const lineup=structuredClone(fixture({rosters:true}).matchup.lineup),{players}=lineup.home;
+  const [first]=twins(lineup).map(k=>+k.at(-1));
+  players.forEach((p,i)=>{p.captain=i===first;});
+  assert.equal(validateLineup(lineup),lineup);
+  assert.throws(()=>validateLineup({...lineup,startMethod:"menu"}),/last copy/);
+});
 
 test("the statement for Stream Helper has the fields that it compares, without IDs",()=>{
   const plain=fixture(),f=withIds(structuredClone(plain));

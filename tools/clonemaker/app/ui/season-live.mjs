@@ -41,7 +41,7 @@ export function linkGame(book,g,hud) {
 export function checkLiveStart(l,hud) {
   validateSnapshot(l);
   if (!l.startMethod) ensureBootSupported(l);
-  check(liveId(hud?.GameID) && hud.GameID!==l.startGameId && hud["Loaded from HUD"]===Number(l.startMethod!=="menu") &&
+  check(liveId(hud?.GameID) && hud.GameID!==l.startGameId && hud["Loaded from HUD"]===Number(!l.startMethod) &&
     hud.Version===l.version && hud.TagSetID===l.tagSetId && hud.StadiumID===l.stadium &&
     hud["Innings Selected"]===9 && hud["Mercy On"]===Number(l.mercy) &&
     hud["Star Skills On"]===Number(l.starSkills),"Choose the live decoded HUD after this matchup starts in Rio.");

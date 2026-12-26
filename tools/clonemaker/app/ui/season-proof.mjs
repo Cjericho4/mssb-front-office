@@ -112,7 +112,7 @@ function evidence(lineup,pack,side,opening,{hud,report},capture) {
   const key=checkPack(lineup,pack);
   const {bookId,gameId}=lineup;
   check(sides.includes(side) && lineup[side].player!=="CPU","Choose the human side that supplied this result.");
-  const doc={format,side,bookId,gameId,packSha256:pack.packSha256,[key]:pack[key],
+  const doc={format,side,bookId,gameId,...(pack.packSha256 ? {packSha256:pack.packSha256} : {}),[key]:pack[key],
     opening:cleanOpening(lineup,opening),hud:frame(hud),report:gameReport(report)};
   const ids=[[doc.opening,"opening HUD"],[doc.hud,"final HUD"],[doc.report["Character Game Stats"],"final report"]]
     .map(([rows,file])=>checkPlayerIds(lineup,rows,file));
@@ -184,7 +184,7 @@ export function reconcileProofs(book,game,docs) {
 export function creditStatement(book,game,docs) {
   check(book.games.includes(game) && game.result,"Record this scheduled game first.");
   check(!game.result.rehearsal,"Practice games never earn credit.");
-  check(needsProof(game.lineup),"This game started from the Rio menus. Stream Helper can read its report without this file.");
+  check(needsProof(game.lineup),"This game started from the Rio menus or from rosters. Stream Helper can read its report without this file.");
   const {proof}=game.result;
   check(proof,"This result was recorded without the full opening evidence. It cannot earn credit.");
   validateSnapshots(validateBook(book));

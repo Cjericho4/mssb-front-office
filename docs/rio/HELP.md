@@ -40,7 +40,7 @@ A private client starts a new match from two roster files, without the menus: in
 
 **What it leaves to the lobby:** menu bans, automatic Superstars, assist settings, drop spots, the level of the CPU. It refuses Toy Field and the night version of Mario Stadium, because it cannot start them.
 
-**League Desk is ready for these files:** it checks all 18 IDs at the start and at the end of a game. So it notices when two copies of a character changed places, which no value in today's files can show.
+**League Desk is ready for these games.** It has a third way to start a game, *Rio rosters*, beside Fast Reset and the menus: no pack, no disc and no texture code, one fingerprint for the lineup, and player IDs required ([steps](../../tools/clonemaker/app/docs/rio-rosters.md#play-a-game-from-rosters)). It checks all 18 IDs at the start and at the end of a game. So it notices when two copies of a character changed places, which no value in today's files can show.
 
 ## 4. Looks that follow a player
 Page with all details: [player-looks](fixes/player-looks.md).
@@ -61,7 +61,7 @@ Eight branches in our public fork, each with one commit on the official `master`
 | Problem | System | How sure is the fix |
 |---|---|---|
 | [Rio crashes after a game is stopped](fixes/linux-stop-crash.md) (Vulkan) | Linux, NVIDIA | 4 crashes in 40 stops before, 0 in 100 after. In NetPlay 0 in 10 |
-| [Rio closes itself if the "stop?" question is open when the game ends](fixes/mac-stop-question-crash.md) | macOS | 8 of 16 window cases failed before, none after, in a test on Linux. Not run on a Mac |
+| [Rio closes itself if the "stop?" question is open when the game ends](fixes/mac-stop-question-crash.md) | macOS | 8 of 16 window cases failed before, none after, in the same test on Linux and on a Mac. Not yet with the full program on a Mac |
 | [The last batter is missing in the fielders' counts](fixes/last-batter-fielding.md) | All | New tests fail without it. No complete game yet |
 | [The live file shows the old positions right after a swap](fixes/hud-positions-after-swap.md) | All | 3 of 3 swaps wrong before, none after, offline. Its tests fail without it. NetPlay not run with it |
 | [Superstars are lost in a Fast Reset](fixes/fast-reset-superstars.md) | All | All 18 roster rows equal to the menu, offline |

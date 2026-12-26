@@ -44,13 +44,14 @@ Expected: the question and the game window close. Rio keeps running and is back 
 |---|---|---|---|---|
 | Window code of 2.3.0 in the test program, Qt 6.12.1 | Linux, no display and X11 | 23 Dec 2026 | 16 cases each | 8 of 16 abort |
 | The same with the change | Linux, no display and X11 | 23 Dec 2026 | 16 cases each | 16 of 16 pass |
+| Same 16 window cases, both versions | macOS 27.2.1, Apple M5 Max, Qt 6.12.1 without a display, run by the tester | 26 Dec 2026 | 1 each | official code: 8 of 16 fail. With the change: 16 of 16 pass |
 | `fix/mac-stop-question-crash` | Linux, full build and unit tests | 26 Dec 2026 | 1 | builds, 34 of 34 test programs pass |
 
 The 16 cases include: the other player leaves, quitting Rio from the question, a stop from another path, a warning box, two boxes, 40 repeats, and full screen.
 
 ## 6. Not tested, and open questions
 
-- The steps in section 4 on a real Mac and on Windows, with the change.
+- The steps in section 4 with the full program on a Mac and on Windows, with the change.
 - `GBAWidget` has the same pattern: it is deleted when its core stops and can own a message box. It only matters with an emulated GBA window. Should it get the same change?
 - If the question belongs to the main window (full screen, or render to main window), it stays open after the game has ended. That is not a crash and was left alone.
 

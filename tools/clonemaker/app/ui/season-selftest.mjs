@@ -39,6 +39,12 @@ export async function seasonSelftest({manager,leagueButton,check,waitFor,choose}
       hud["Away Roster 0"]["Fielding Position"]===6 && hud["Away Roster 0"]["Fielding Hand"]===1 &&
       hud["Innings Selected"]===9 && hud.TagSetID===-1,"verified saved duplicate identity and native 9-inning starting HUD");
   } finally {saved.close();}
+  // A game from two Rio rosters needs neither a pack nor the original disc.
+  await click("Change lineup");
+  choose([...manager().querySelectorAll("label")].find(l=>l.textContent.startsWith("Start game")).querySelector("select"),"rosters");
+  await click("Review both teams");
+  await click("Confirm lineup");
+  check(Boolean(leagueButton("Save matchup…")) && !leagueButton("Build pack…"),"a game from Rio rosters saves a matchup without a pack");
   await click("Artwork");
   await waitFor(()=>leagueButton("Add PNGs…"),"artwork library");
   await click("Trades");
