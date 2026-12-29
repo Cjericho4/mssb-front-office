@@ -8,7 +8,7 @@ Use a season backup to restore a schedule, trades or results.
 2. Set the code, number and playerId columns to text. This preserves leading zeros.
 3. Replace the sample data. Enter ten rows for each club. Repeat the first eight fields on each row for that club.
 4. Save as UTF-8 CSV with a comma separator. Keep empty columns. Keep one player on each line.
-5. Import the CSV in League Desk. Enter a season name.
+5. Import the CSV in Front Office. Enter a season name.
 6. Check the club count and all ten players on each roster. Check the throwing hands and the stadiums.
 7. Select the designated Bowser when you lock the draft, if applicable. Schedule the games separately.
 

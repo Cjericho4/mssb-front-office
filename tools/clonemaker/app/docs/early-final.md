@@ -27,7 +27,7 @@ Use game `fb329835edc64` in the private evidence. The trace records which frames
 1. The [Rio 2.3.0 loader](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_HUDStateLoader.cpp#L587-L597) uses the original controller team for the first batter. For a fresh start at half 0 with P1 home, this gives 1. The [tracker](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L1983-L2015) reads that field. It assigns the Away batting port at half 0 and the Home batting port at half 1.
 2. The [pyrio end check](https://github.com/matt-gree/pyrio/blob/16284ca2d8c6794af7ffedc074357a3fe523289c/stat_file_parser.py#L2054-L2088) uses the controller value as an Away or Home index. For this setup, it reverses the expected halves. It also applies a fixed ten-run limit without checking the mercy setting.
 3. In decomp revision `c12146e51`, see `src/game/match_setup/match_main.c` line 149 and `match_flow.c` lines 1216–1294. The game uses the configured threshold. Zero disables the mercy check. The ten-run cap on reported league differential is a separate standings rule.
-4. The [Stream Helper watcher](https://github.com/matt-gree/ProjectRioStreamHelper/blob/535b3e2669c539cf453319915944834ef3392e0d/server/rio/hud_watcher.py#L116-L145) passes the end decision to the board. League Desk respects this status. The result importer uses separate completed evidence. An absent walk-off run also requires the [final report check](stock-book.md).
+4. The [Stream Helper watcher](https://github.com/matt-gree/ProjectRioStreamHelper/blob/535b3e2669c539cf453319915944834ef3392e0d/server/rio/hud_watcher.py#L116-L145) passes the end decision to the board. Front Office respects this status. The result importer uses separate completed evidence. An absent walk-off run also requires the [final report check](stock-book.md).
 
 ## What to ask the maintainers
 
@@ -35,11 +35,11 @@ Confirm the meaning of each field on file starts, menu starts and restored games
 
 Require correct outcomes for both controller orders, mercy off, the approved mercy setting, a threshold reached in either half, skipped last half, a walk-off, a tied ninth and extra innings. Check that no live plate appearance vanishes because a team leads by ten. Confirm that a quit or stale report cannot finalize a new game.
 
-No changes have been submitted to Rio, PRSH or pyrio. The optional League Desk labels can still disappear early with these parser versions. Use the [broadcast checklist](pilot-checklist.md) to block competition until the agreed display behavior passes on both streams.
+No changes have been submitted to Rio, PRSH or pyrio. The optional Front Office labels can still disappear early with these parser versions. Use the [broadcast checklist](pilot-checklist.md) to block competition until the agreed display behavior passes on both streams.
 
 ## Repeat the synthetic check
 
-Use an isolated copy of Stream Helper at `535b3e2` with its dependencies and pyrio at `16284ca`. Start in that Stream Helper directory. Point the command at the local test script from the League Desk source. Do not use real accounts or a running game.
+Use an isolated copy of Stream Helper at `535b3e2` with its dependencies and pyrio at `16284ca`. Start in that Stream Helper directory. Point the command at the local test script from the Front Office source. Do not use real accounts or a running game.
 
 ```sh
 PYTHONPATH=server/rio python3 -B /path/to/tools/clonemaker/app/selftest/mercy_check.py

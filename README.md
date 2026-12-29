@@ -1,14 +1,16 @@
-# League Desk
+# Front Office
 
 **A season manager for Mario Superstar Baseball leagues, built around the tools Project Rio players already use.**
 
-League Desk takes over after the draft. It keeps the rosters, trades, schedule, results and stats for a season. It also prepares each game so that Project Rio opens with the right eighteen players, and three Donkey Kongs on one team are three different people with their own numbers, uniforms and stat lines.
+Front Office takes over after the draft. It keeps the rosters, trades, schedule, results and stats for a season. It also prepares each game so that Project Rio opens with the right eighteen players, and three Donkey Kongs on one team are three different people with their own numbers, uniforms and stat lines.
 
-> **Status: early version, 28 December 2026.** There is no download yet; you [build it yourself](#build-and-test). The season side works and is tested. Nine-inning test games between two computers were recorded with it, but no real league has used it for a season. The newest results are in [what was tested, and where](docs/rio/TESTED.md).
+> **Status: early version, 29 December 2026.** There is no download yet; you [build it yourself](#build-and-test). The season side works and is tested. Nine-inning test games between two computers were recorded with it, but no real league has used it for a season. The newest results are in [what was tested, and where](docs/rio/TESTED.md).
 >
-> Ideas, questions and bug reports are welcome in the [issues](https://github.com/Cjericho4/mssb-league-desk/issues). Please never attach game files, or texture packs made from the game.
+> Front Office was called **League Desk** until 29 December 2026. Seasons and backups saved with the old name still open.
+>
+> Ideas, questions and bug reports are welcome in the [issues](https://github.com/Cjericho4/mssb-front-office/issues). Please never attach game files, or texture packs made from the game.
 
-![League Desk showing a club's batting order. Three Donkey Kongs have different names, numbers and player IDs.](docs/league-desk/clubs.png)
+![Front Office showing a club's batting order. Three Donkey Kongs have different names, numbers and player IDs.](docs/front-office/clubs.png)
 
 <sub>The practice season that ships with the app. The clubs and players are made up.</sub>
 
@@ -22,7 +24,7 @@ Rio identifies a player by character. A draft league needs to identify a player 
 
 If one club drafts three DKs and another drafts two, Rio reports five rows that all say `DK`. Nothing in the game or the report says which DK was the first-round pick, which one was traded last week, or which one just hit the home run. On screen they also look the same.
 
-League Desk solves that with three ideas:
+Front Office solves that with three ideas:
 
 1. **Every draft pick gets a permanent ID.** It never changes, even after a trade, a new number or a new spot in the batting order.
 2. **Each game stores a confirmed lineup.** It ties each ID to a side and a batting row for that one game. Rio's report uses the same rows, so each stat line leads back to one draft pick.
@@ -30,7 +32,7 @@ League Desk solves that with three ideas:
 
 ## Staying native to Rio
 
-The main design goal was to **add as little as possible**. Players keep official Project Rio, official NetPlay, their own Rio accounts and Stream Helper. League Desk prepares files those programs already read, and reads files they already write.
+The main design goal was to **add as little as possible**. Players keep official Project Rio, official NetPlay, their own Rio accounts and Stream Helper. Front Office prepares files those programs already read, and reads files they already write.
 
 | Need | What we use | What we avoided |
 |---|---|---|
@@ -40,27 +42,27 @@ The main design goal was to **add as little as possible**. Players keep official
 | Who is playing | The **Rio usernames** in the lobby | Another account system |
 | The score and stats | Rio's **decoded HUD and game report** | Our own stat tracker |
 | Names on stream | **Stream Helper's** local feed and address book, in an OBS browser source | A separate overlay suite |
-| Player ratings | The **original game's** stats | Custom stat edits, which League Desk refuses |
+| Player ratings | The **original game's** stats | Custom stat edits, which Front Office refuses |
 
 Two further rules follow from this goal:
 
-- **Nothing is uploaded.** League Desk has no server. The season lives on the organizer's computer. The only outside request comes from the surrounding Clone Maker app, which asks GitHub whether a newer version exists.
-- **We never hide what Rio says.** Rio marks a Fast Reset game with `Loaded from HUD = 1`. League Desk keeps that mark and adds its own evidence next to it.
+- **Nothing is uploaded.** Front Office has no server. The season lives on the organizer's computer. The only outside request comes from the surrounding Clone Maker app, which asks GitHub whether a newer version exists.
+- **We never hide what Rio says.** Rio marks a Fast Reset game with `Loaded from HUD = 1`. Front Office keeps that mark and adds its own evidence next to it.
 
 ### Where it is not fully native
 
 These are the places that need a decision or help from others:
 
 - **The texture code.** A texture pack alone cannot tell two identical characters apart, because the game loads the same picture for both. A 65-line Gecko code marks each picture with its lineup spot. In an official game mode, the mode's owner would have to include it.
-- **Superstars.** Fast Reset in Rio 2.3.0 does not give chosen Superstars their bonus. League Desk refuses to export those lineups and does not work around it.
-- **Counting Fast Reset games in Stream Helper.** Official Stream Helper skips every game loaded from a HUD file. A changed version of ours can accept one when League Desk has signed for it.
+- **Superstars.** Fast Reset in Rio 2.3.0 does not give chosen Superstars their bonus. Front Office refuses to export those lineups and does not work around it.
+- **Counting Fast Reset games in Stream Helper.** Official Stream Helper skips every game loaded from a HUD file. A changed version of ours can accept one when Front Office has signed for it.
 - **Public Rio stats.** Rio's service does not know about draft picks. League totals stay local.
 
 ### Fit with Rio's coming roster manager
 
-On 24 December 2026 a [roster manager](https://github.com/ProjectRio/client/tree/roster-manager) appeared on a branch of the Rio client. It is not released yet. It saves a team of nine as a JSON file in Rio's own folder. **League Desk can save a club in that format: Clubs → Rio roster….** It can also save the artwork of each player as a named look. Reading those files back is not built. The two formats line up:
+On 24 December 2026 a [roster manager](https://github.com/ProjectRio/client/tree/roster-manager) appeared on a branch of the Rio client. It is not released yet. It saves a team of nine as a JSON file in Rio's own folder. **Front Office can save a club in that format: Clubs → Rio roster….** It can also save the artwork of each player as a named look. Reading those files back is not built. The two formats line up:
 
-| Rio roster file | League Desk | Same values? |
+| Rio roster file | Front Office | Same values? |
 |---|---|---|
 | `Players`, in batting order | `rows[9]` | Yes |
 | `CharID`, 0 to 53 | `source` | Yes |
@@ -90,15 +92,15 @@ flowchart LR
 1. **Draft.** Import a CSV with ten players per club. Lock the draft.
 2. **Confirm.** Pick a scheduled game. Check batting order, positions, hands, captains and park for both clubs.
 3. **Build.** Each player builds the pack from their own copy of the game. Both computers must arrive at the same fingerprint, so no game files are exchanged.
-4. **Start.** Both players use Fast Reset. League Desk checks the first event against the confirmed lineup before anyone relies on it.
+4. **Start.** Both players use Fast Reset. Front Office checks the first event against the confirmed lineup before anyone relies on it.
 5. **Stream.** Each streamer adds a local browser source that names the current batter and pitcher.
 6. **Finish.** Each player saves a small result file. The organizer opens both together. They must agree before the game counts.
 
-![The confirmation screen lists both lineups side by side with a permanent ID for each player.](docs/league-desk/review.png)
+![The confirmation screen lists both lineups side by side with a permanent ID for each player.](docs/front-office/review.png)
 
 ## Architecture
 
-League Desk is a screen inside the **MSSB Clone Maker** desktop app, which already reads the game disc and builds textures. That is why this repository contains the whole app.
+Front Office is a screen inside the **MSSB Clone Maker** desktop app, which already reads the game disc and builds textures. That is why this repository contains the whole app.
 
 ```mermaid
 flowchart TB
@@ -269,10 +271,10 @@ The numbers here are an illustration. The club, name and number are copied into 
 | Season backup | `mssb-league-season-v2` | Organizer only | The whole season |
 | `Matchup.json` | `mssb-stock-matchup-v1` | Organizer → both players | One lineup and two fingerprints |
 | Matchup with designs | `mssb-league-designs-v1` | Organizer → both players | The same, plus original artwork you may share |
-| `hud.json` | Rio's own | League Desk → Rio | The starting state for Fast Reset |
+| `hud.json` | Rio's own | Front Office → Rio | The starting state for Fast Reset |
 | Texture pack | Rio's own | Built on each computer | Pictures and `pack.json`. **Never shared** |
 | Result file | `mssb-private-result-v2` | Each player → organizer | Opening, final rows, score, plays, pitch counts |
-| Credit file | `mssb-desk-credit-v1` | League Desk → Stream Helper | A signed statement for one counted game |
+| Credit file | `mssb-desk-credit-v1` | Front Office → Stream Helper | A signed statement for one counted game |
 | Address book | `.prsh-book.zip` | Organizer → both players | Club badges and Rio usernames |
 
 `mssb-private-result-v1` is a shorter form for practice games and for games started from the menus.
@@ -329,26 +331,26 @@ This version is built for one league format: 14 clubs, ten players each, three-g
 3. Is there a way to run a private test in a real game mode without posting to public stats?
 4. Would an optional league player ID in Rio's HUD and reports be useful to anyone else?
 5. Should Fast Reset apply Superstars, or is leaving them out intended?
-6. Which field names should the roster files use for the player ID, name, number, look and reserve? League Desk writes [these](tools/clonemaker/app/docs/rio-rosters.md) for now.
+6. Which field names should the roster files use for the player ID, name, number, look and reserve? Front Office writes [these](tools/clonemaker/app/docs/rio-rosters.md) for now.
 
 ## Build and test
 
 You need Rust, Node 22 or later, and on Linux the WebKitGTK packages that Tauri uses. Run these in `tools/clonemaker/app`.
 
 ```sh
-cargo run --release              # open the app, then choose League Desk
+cargo run --release              # open the app, then choose Front Office
 node --test selftest/*.test.mjs  # season rules, lineups, results and credit
 cargo test --locked              # files, packs, signatures and the label page
 node selftest/season-long.mjs    # simulate a whole season
 ```
 
-To look around without a game disc, choose **League Desk → Try an exhibition**.
+To look around without a game disc, choose **Front Office → Try an exhibition**.
 
 ### More documentation
 
 | For | Read |
 |---|---|
-| Organizers and players | [User guide](tools/clonemaker/app/docs/league-desk.md) · [Draft CSV](tools/clonemaker/app/docs/season-draft.md) · [Rio setup](tools/clonemaker/app/docs/stock-setup.md) |
+| Organizers and players | [User guide](tools/clonemaker/app/docs/front-office.md) · [Draft CSV](tools/clonemaker/app/docs/season-draft.md) · [Rio setup](tools/clonemaker/app/docs/stock-setup.md) |
 | Streamers | [OBS labels](tools/clonemaker/app/docs/stock-overlay.md) · [Stream Helper book](tools/clonemaker/app/docs/stock-book.md) |
 | Developers | [Design review with Rio source references](tools/clonemaker/app/docs/league-review.md) · [Result checks](tools/clonemaker/app/docs/stock-report-contract.md) · [Fast Reset credit](tools/clonemaker/app/docs/fast-reset-credit.md) · [Superstar findings](tools/clonemaker/app/docs/stock-star-review.md) |
 | The surrounding app | [Clone Maker guide](tools/clonemaker/README.md) |

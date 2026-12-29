@@ -1,4 +1,4 @@
-//! Local credit files for Stream Helper. League Desk signs one statement for each recorded official
+//! Local credit files for Stream Helper. Front Office signs one statement for each recorded official
 //! Fast Reset game. Stream Helper reads the folder on the same computer. Nothing is sent.
 use crate::{season_reports::safe_path, tournament::stock};
 use serde_json::{json, Value};

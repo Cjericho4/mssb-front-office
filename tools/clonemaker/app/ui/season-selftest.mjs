@@ -6,9 +6,9 @@ export async function seasonSelftest({manager,leagueButton,check,waitFor,choose}
   const find=selector=>manager().querySelector(selector);
   const click=async name=>{
     const control=leagueButton(name);
-    if (!control || control.disabled) throw Error("Missing League Desk action "+name);
+    if (!control || control.disabled) throw Error("Missing Front Office action "+name);
     control.click();
-    await waitFor(()=>!manager().hasAttribute("aria-busy"),"League Desk · "+name);
+    await waitFor(()=>!manager().hasAttribute("aria-busy"),"Front Office · "+name);
     const problem=find(".lm-note.lm-error");
     if (problem) throw Error(problem.textContent);
   };
@@ -24,7 +24,7 @@ export async function seasonSelftest({manager,leagueButton,check,waitFor,choose}
   await pick("Batting order",0);
   await pick("Position",6);
   check(label().title===key && label().textContent.includes("Cedar") &&
-    selection("Position").value==="6","League Desk keeps the duplicate player ID through batting and field changes");
+    selection("Position").value==="6","Front Office keeps the duplicate player ID through batting and field changes");
   await click("Schedule");
   await click("Set up game");
   await click("Review both teams");

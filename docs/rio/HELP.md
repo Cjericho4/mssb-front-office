@@ -11,7 +11,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 | 5 | Nine fixes for Rio 2.3.0 | client | One branch per fix, in our public fork |
 | 6 | Runner spots, the pitcher after a swap, and "Final" at the end | Stream Helper | Three branches with one commit each in our public fork, all their tests pass |
 | 7 | Testing on three systems | all | Windows, macOS and Linux |
-| 8 | Draft sheet to rosters (phase 1b) | leagues | Works in League Desk, from CSV |
+| 8 | Draft sheet to rosters (phase 1b) | leagues | Works in Front Office, from CSV |
 | 9 | Two improvements for the roster window | client, `roster-manager` | One commit each in our public fork, tested on Linux without a display |
 
 ## 1. Superstars in Boot To Match
@@ -36,12 +36,12 @@ A private client starts a new match from two roster files, without the menus: in
 
 - NetPlay between two Rio programs on one Linux computer, without a picture: two finished one-inning games with the same values in all stat and HUD files of both sides. A different or missing match is refused, and the chat on both sides names what differs. After a killed program and a Fast Reset, order, positions and IDs were right on both sides.
 - **Nine innings between a Mac and a Linux computer**, 1-0, played by the tester: the same values in both reports, 178 plays, all 18 IDs right in all 356 live updates of each side.
-- Two league games between two programs on one computer, with a swap in the field and a new pitcher: 12-6 after nine innings, and 20-8 ended by the mercy rule. Same values in both stat files, and League Desk links all 18 lines to the right people. Recorded as practice games.
+- Two league games between two programs on one computer, with a swap in the field and a new pitcher: 12-6 after nine innings, and 20-8 ended by the mercy rule. Same values in both stat files, and Front Office links all 18 lines to the right people. Recorded as practice games.
 - With a picture, offline: five looks on the right players in two matches, and normal characters in the menu match after them.
 
 **What it leaves to the lobby:** menu bans, automatic Superstars, assist settings, drop spots, the level of the CPU. It refuses Toy Field and the night version of Mario Stadium, because it cannot start them.
 
-**League Desk is ready for these games.** It has a third way to start a game, *Rio rosters*, beside Fast Reset and the menus: no pack, no disc and no texture code, one fingerprint for the lineup, and player IDs required ([steps](../../tools/clonemaker/app/docs/rio-rosters.md#play-a-game-from-rosters)). It checks all 18 IDs at the start and at the end of a game. So it notices when two copies of a character changed places, which no value in today's files can show.
+**Front Office is ready for these games.** It has a third way to start a game, *Rio rosters*, beside Fast Reset and the menus: no pack, no disc and no texture code, one fingerprint for the lineup, and player IDs required ([steps](../../tools/clonemaker/app/docs/rio-rosters.md#play-a-game-from-rosters)). It checks all 18 IDs at the start and at the end of a game. So it notices when two copies of a character changed places, which no value in today's files can show.
 
 ## 4. Looks that follow a player
 Page with all details: [player-looks](fixes/player-looks.md).
@@ -84,7 +84,7 @@ A third branch, `fix/final-score-after-walkoff`, keeps "Final" on the board. Rio
 We can play a build on Windows, macOS and Linux against each other in private sessions, with scripted and with manual input, and compare the stat files of both sides event by event. For each test we write down the build, the systems, the number of tries and what was not covered. If you have a build that needs this, send it.
 
 ## 8. Draft sheet to rosters
-League Desk reads a draft from CSV (club, ten players, hands, numbers, stadium) and writes one roster file per club. That is close to phase 1b. We can turn the same export into a script for the Google Sheet template.
+Front Office reads a draft from CSV (club, ten players, hands, numbers, stadium) and writes one roster file per club. That is close to phase 1b. We can turn the same export into a script for the Google Sheet template.
 
 ## 9. Two improvements for the roster window
 For nuche17's branch `roster-manager`, one commit each:

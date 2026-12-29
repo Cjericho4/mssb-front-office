@@ -48,7 +48,7 @@ Rio Web, `app/views/populate_db.py` at `33f1566`: `process_game` (line 344) read
 
 ## File format, with an example
 
-In a roster, as League Desk exports it:
+In a roster, as Front Office exports it:
 
 ```json
 {"CharID": 13, "Player ID": "b4a39a06-19ef-47ed-bba0-d24457d40a7e", "Player Name": "Baby Mario"}
@@ -86,7 +86,7 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network, no
 | Test | Build | How often | Result |
 |---|---|---|---|
 | Complete one-inning game with two equal characters on each team. The pitcher and the shortstop swapped after the first pitch | Prototype | 1 | 92 HUD files and 2 stat files: every ID on the right row. The new pitcher's 13 pitches are on the new pitcher's ID |
-| Three DKs on one team and two on the other, IDs from an unchanged League Desk export | Prototype | 1, three pitches | 14 files, every ID on the right row |
+| Three DKs on one team and two on the other, IDs from an unchanged Front Office export | Prototype | 1, three pitches | 14 files, every ID on the right row |
 | `kill -9` after a position swap, then Fast Reset | Prototype | 1 | "Loaded from HUD" 1, new Game ID, all IDs and positions as in the HUD |
 | Fast Reset in the bottom of the first with batters 9 and 2 up | Prototype | 1 | The same |
 | No rosters: the same match without any input, so that both builds see the same frames. HUD and stat files compared byte for byte after blanking the Game ID, the version and the times | Base 2, prototype 2 | 2 pairs | 52 files, 1,110,783 bytes, no difference. No "Player ID" |
@@ -102,8 +102,8 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network, no
 | A match from rosters until the game was over, with the pitcher and the third baseman swapped on the way | 1, and 1 without a swap | On both sides every row has the same, right ID in all HUD and stat files. The 32 pitches are on the new pitcher's ID |
 | The guest has two DKs in another order, so that only the IDs, positions, captain and looks differ | 2 | No start. The chat names the player IDs |
 | The guest is killed, once after a swap. Then Fast Reset | 2 | The IDs are on the same rows on both sides |
-| The files of a nine-inning start and of a finished game in League Desk, which compares the IDs with its own lineup | 1 each | Accepted |
-| A nine-inning league game until it was over, with a swap of two outfielders and a new pitcher after the first inning. Each side saves its result from its own files, and League Desk compares the two | 2 games: 12-6 after nine innings, 20-8 after five by the mercy rule | Recorded as practice games. All 18 lines are on the right player, with four DKs and three Toads in the lineup. Pitches, hits, RBI and strikeouts, counted again from the single plays, are the same (223 and 181 plays). The new pitcher's 69 and 32 pitches are on the new pitcher's ID |
+| The files of a nine-inning start and of a finished game in Front Office, which compares the IDs with its own lineup | 1 each | Accepted |
+| A nine-inning league game until it was over, with a swap of two outfielders and a new pitcher after the first inning. Each side saves its result from its own files, and Front Office compares the two | 2 games: 12-6 after nine innings, 20-8 after five by the mercy rule | Recorded as practice games. All 18 lines are on the right player, with four DKs and three Toads in the lineup. Pitches, hits, RBI and strikeouts, counted again from the single plays, are the same (223 and 181 plays). The new pitcher's 69 and 32 pitches are on the new pitcher's ID |
 | The same two results with something wrong: one side only, one side twice, another score on one side, or the IDs of two DKs exchanged in both | 1 each per game | Refused |
 
 ## Not tested and open questions for the Rio developers

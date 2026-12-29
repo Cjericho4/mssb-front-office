@@ -4,7 +4,7 @@
 
 Give each draft pick a permanent player ID. Keep the native character ID for the game. Bind the player to a controller team and batting row for one confirmed game. Use the row for texture lookup only during that game. Use the permanent ID for the season record.
 
-Keep the existing desktop editor. Open League Desk as a separate workflow. Run official Project Rio and Project Rio Stream Helper (PRSH). Keep the league record on one organizer’s computer. Each streamer builds a local pack and reads the local score. This design needs no league Web service. It does require the mode owner to approve the shared texture code.
+Keep the existing desktop editor. Open Front Office as a separate workflow. Run official Project Rio and Project Rio Stream Helper (PRSH). Keep the league record on one organizer’s computer. Each streamer builds a local pack and reads the local score. This design needs no league Web service. It does require the mode owner to approve the shared texture code.
 
 ## Identity and data flow
 
@@ -43,7 +43,7 @@ A season pack with permanent render tags needs a synchronized map from each actu
 | Menu and file starts are interchangeable | Fast Reset applies an explicit order and captain and includes two model fixes. The menus can sort players again, reset hands and Stars, and select the last matching captain. A menu pilot needs separate approval. |
 | A painted pack demonstrates complete uniforms | Earlier work exercised nine looks at bat. Only some field views were inspected. The regression patterns test identity and image transport. They cannot certify seams, legibility or art quality. |
 | Official Rio alone provides separate repeat-character looks | Unmodified Rio can load packs, but a pack cannot distinguish identical native textures on its own. Without the mode hook, the keyed replacements do not load. |
-| PRSH or Rio automatically receives league IDs | The reviewed interfaces contain account, character, side and slot information. League Desk owns the private join. Public aggregation by draft pick is unproven. |
+| PRSH or Rio automatically receives league IDs | The reviewed interfaces contain account, character, side and slot information. Front Office owns the private join. Public aggregation by draft pick is unproven. |
 
 ## Code and online risks
 

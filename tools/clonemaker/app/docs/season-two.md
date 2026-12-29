@@ -2,8 +2,8 @@
 
 Start with a copy of the practice season. Do not use this copy to record a new season.
 
-1. Select **League Desk → Restore backup…**. Select `Season-2-Practice.season.json`. Select **Restore copy**.
-2. Check **Clubs**. The first club has DK 381 and DK 382. Look for DK 361 and DK 363 on the Swingers. Select a player to inspect the full League Desk ID. Both clubs use DK Jungle.
+1. Select **Front Office → Restore backup…**. Select `Season-2-Practice.season.json`. Select **Restore copy**.
+2. Check **Clubs**. The first club has DK 381 and DK 382. Look for DK 361 and DK 363 on the Swingers. Select a player to inspect the full Front Office ID. Both clubs use DK Jungle.
 3. Open **Schedule**. Check the first game. The 273 scheduled games are examples. The four DK players use native character 2.
 4. To inspect the already confirmed game, restore `Season-2-Matchup.season.json` separately. Select **View lineup** for the first game. Use **Open matchup…** with `Season-2-Matchup.designs.json` to check the matching design file. Use the [setup guide](stock-setup.md) before installing anything.
 5. Use the CSV file to practice a draft import. Select **+ New season → Import draft CSV…**. Select `Season-2-rosters.csv`. Compare the player IDs after import. These rows have assigned IDs. The CSV creates new clubs. It does not restore a schedule or local art.

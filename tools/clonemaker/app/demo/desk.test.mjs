@@ -95,11 +95,11 @@ try {
   await desk.waitFor();
   await click("Try an exhibition");
   await click("Stream Helper book…");
-  await desk.getByLabel("Mode name in Stream Helper").fill("League Desk Practice");
+  await desk.getByLabel("Mode name in Stream Helper").fill("Front Office Practice");
   await desk.getByRole("checkbox",{name:/I can share the book/}).check();
   await click("Save PRSH book…");
   const shared=await pg.evaluate(()=>window.exportedBook);
-  assert.equal(shared.mode,"League Desk Practice");
+  assert.equal(shared.mode,"Front Office Practice");
   assert.deepEqual(Object.keys(shared).sort(),["mode","name","owners"]);
   assert.deepEqual(shared.owners.map(o=>[o.rio,o.code]),[["Summit","PIN"],["Harbor","HBR"]]);
   for (const o of shared.owners) {
@@ -309,7 +309,7 @@ try {
     await file("Open matchup","Matchup.json",Buffer.from(JSON.stringify(match)));
     await click("Capture opening…");
     await click("Watch first pitch…");
-    await click("Back to League Desk");
+    await click("Back to Front Office");
     await file("Open matchup","Matchup.json",Buffer.from(JSON.stringify(match)));
     await click("Save result for organizer…");
     await click("Choose Rio folder…");
@@ -322,7 +322,7 @@ try {
     await click("Done");
     await click("Forget opening");
     await click("Forget");
-    await click("Back to League Desk");
+    await click("Back to Front Office");
     await click("Schedule");
     await file("Use practice result","Private.json",Buffer.from(JSON.stringify(saved)));
     await click("Save rehearsal");
@@ -366,7 +366,7 @@ try {
       pair.push({name:side+".json",mimeType:"application/json",buffer:bytes(saved)});
       await click("Forget opening");
       await click("Forget");
-      await click("Back to League Desk");
+      await click("Back to Front Office");
     }
     await click("Schedule");
     const choose=desk.locator(".lm-file").filter({hasText:"Compare both results"}).locator("input");

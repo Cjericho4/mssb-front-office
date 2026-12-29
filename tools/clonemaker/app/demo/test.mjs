@@ -10,7 +10,7 @@ for(const [width,height] of [[1366,900],[390,844],[320,700],[768,980]]){
  p.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});
  p.on("console",e=>{if(e.type()==="error")errors.push(e.text())});
  p.on("request",r=>{if(!r.url().startsWith("file:"))errors.push(r.url());});
- await p.goto(new URL("League-Desk-Demo.html",import.meta.url).href);
+ await p.goto(new URL("Front-Office-Demo.html",import.meta.url).href);
  const click=(a,id)=>p.locator('[data-do="'+a+'"]'+(id===undefined?'':'[data-id="'+id+'"]')).first().click();
  const txt=s=>p.locator(s).innerText();
  const fit=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);

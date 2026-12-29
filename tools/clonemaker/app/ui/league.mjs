@@ -2,7 +2,7 @@ export const leagueFormat = "mssb-tournament-team-v2";
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const color = /^#[0-9a-f]{6}$/i;
 
-// Name a newer or misplaced League Desk file before checking its contents.
+// Name a newer or misplaced Front Office file before checking its contents.
 const documents = [
   {name:"season backup",base:"mssb-league-season",reads:[1,2],open:"Restore backup"},
   {name:"matchup",base:"mssb-stock-matchup",reads:[1],open:"Open matchup"},
@@ -14,7 +14,7 @@ export function checkFileVersion(doc, open) {
   if (!kind) return;
   const {name,reads} = kind, version = Number(found[2]);
   if (!reads.includes(version)) throw Error("This "+name+" uses format "+version+". This app reads format "+
-    reads.join(" and ")+". Open it in the newer League Desk that saved it. Keep the file unchanged.");
+    reads.join(" and ")+". Open it in the newer Front Office that saved it. Keep the file unchanged.");
   if (kind.open !== open) throw Error("This file is a "+name+". Use "+kind.open+" instead.");
 }
 

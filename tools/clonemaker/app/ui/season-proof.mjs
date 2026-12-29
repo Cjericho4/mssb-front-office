@@ -151,7 +151,7 @@ function agreed({lineup,pack},docs) {
     human.every(side=>docs.some(doc=>doc?.side===side)),"Use one result from each human side.");
   const proven=needsProof(lineup);
   if (proven) check(docs.every(doc=>doc.format!==format),
-    "This result comes from an older League Desk. It does not show the full opening, so an official game cannot use it.");
+    "This result comes from an older Front Office. It does not show the full opening, so an official game cannot use it.");
   const proofs=Array.from(docs,doc=>{
     const projected=evidence(lineup,pack,doc.side,doc.opening,doc,doc.capture);
     check(same(projected,doc),"Check the result format, matchup IDs, fingerprints and unexpected fields.");

@@ -8,7 +8,7 @@ The two sources describe different times in the same play. A one-pitch delay can
 
 ## A change before a pickoff
 
-The post-trade rehearsal changed the Away pitcher from row 2 to Cedar at row 6. The roster still showed Cedar in right field. Both local clients showed Cedar on the League Desk labels. A board that uses only field positions could still show the previous pitcher.
+The post-trade rehearsal changed the Away pitcher from row 2 to Cedar at row 6. The roster still showed Cedar in right field. Both local clients showed Cedar on the Front Office labels. A board that uses only field positions could still show the previous pitcher.
 
 | Event | Direct row | Field diagram | Report |
 | --- | ---: | ---: | --- |
@@ -25,7 +25,7 @@ Check the first event on which a pitcher appears. Count only events with a pitch
 
 1. Project Rio 2.3.0 records the [event state](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L237-L240). It writes the [first HUD for the pitch](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L312-L338) before it evaluates the fielders. The [HUD writer](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L1482-L1515) reads the direct pitcher slot from the event. It reads field positions from a different table.
 2. The Stream Helper [watcher](https://github.com/matt-gree/ProjectRioStreamHelper/blob/535b3e2669c539cf453319915944834ef3392e0d/server/rio/hud_watcher.py#L220-L234) and [pyrio](https://github.com/matt-gree/pyrio/blob/16284ca2d8c6794af7ffedc074357a3fe523289c/stat_file_parser.py#L1933-L1942) can read the direct slot. The [provider](https://github.com/matt-gree/ProjectRioStreamHelper/blob/535b3e2669c539cf453319915944834ef3392e0d/server/rio/provider.py#L464-L488) derives the pitcher from the field positions. Scoreboard 1 alone cannot distinguish the two snapshots at this point.
-3. No client or game patch is necessary for the optional League Desk labels. The app reads the official local HUD and the label page reads the normal Stream Helper board. The built-in Stream Helper display can still show the old position.
+3. No client or game patch is necessary for the optional Front Office labels. The app reads the official local HUD and the label page reads the normal Stream Helper board. The built-in Stream Helper display can still show the old position.
 
 ## Local behavior
 

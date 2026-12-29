@@ -77,7 +77,7 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
     info.readOnly=true;
     info.onclick=()=>info.select();
     form.replaceChildren(tag("h3","Live OBS source"),
-      tag("p","Keep League Desk and Stream Helper open. Add a Browser Source at 880 × 130. Leave Local file off. Paste the private URL into OBS. Restart the source for each game."),
+      tag("p","Keep Front Office and Stream Helper open. Add a Browser Source at 880 × 130. Leave Local file off. Paste the private URL into OBS. Restart the source for each game."),
       field("Private URL on this computer",info),
       tag("small","Keep this link off stream. Use OBS controls to reopen or stop it. Closing the app stops the feed."),
       button("Done",()=>form.replaceChildren()));
@@ -422,7 +422,7 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
     panel.scrollTop = 0;
     const ctx={book,chosen,tag,group,table,field,picker,input,button,crest,form,panel,dialog,page,option,player,act,message,
       files,prompt,commit,draw,invoke,add,validateTeam,selectClub,go,feedStatus,showFeed};
-    header.replaceChildren(tag("strong","League Desk"),tag("span","Saved on this device"),button("Back to editor",()=>dialog.close()));
+    header.replaceChildren(tag("strong","Front Office"),tag("span","Saved on this device"),button("Back to editor",()=>dialog.close()));
     rail.replaceChildren(button("+ New season",newSeason,"lm-new"),files("Restore backup…",1,restore),
       files("Open matchup…",1,([doc])=>receiveMatchup(ctx,doc)),feedControls);
     if (!book) {

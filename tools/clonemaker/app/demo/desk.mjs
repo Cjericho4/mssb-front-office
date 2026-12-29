@@ -51,7 +51,7 @@ function getPlayer(id=focus){
  throw Error("Select a player on the roster.");
 }
 function banner(){
- return `<header><div class="wrap top"><div class="brand">${rootLogo}League Desk</div><span class="offline"><i></i> Offline demo</span><button class="reset" data-do="reset">↺ &nbsp;Reset</button></div></header>
+ return `<header><div class="wrap top"><div class="brand">${rootLogo}Front Office</div><span class="offline"><i></i> Offline demo</span><button class="reset" data-do="reset">↺ &nbsp;Reset</button></div></header>
  <nav aria-label="Walkthrough"><div class="wrap steps">${stages.map((stage,i)=>`<button data-do="step" data-id="${i}" ${step===i?'aria-current="step"':""}><span>0${i+1}</span>${stage}</button>`).join("")}</div></nav>`;
 }
 function title(kicker,headline,text){
@@ -80,7 +80,7 @@ function moveControls(){
  `<div class="controls">${picks(bats.slice(0,9),i,"order","Batting slot")}${picks(positions,r.pos,"position","Field position")}</div>
  <div class="actions"><button class="solid" data-do="trade" data-id="${other.playerId}">Trade for ${name(other)} ⇄</button><button class="neutral" data-do="bench">Swap with #${bench.number} ${name(bench)}</button></div>`}
  </div></div>
- <div class="message" role="status"><b>Desk note</b><span>${notice}</span></div>`;
+ <div class="message" role="status"><b>Office note</b><span>${notice}</span></div>`;
 }
 function breakdown(){
  return `<details><summary>View both batting orders &nbsp;·&nbsp; 9 active + 1 reserve each</summary><div class="orders">${book.teams.map(t=>`<table><caption>${t.league.displayName}</caption><thead><tr><th>Slot</th><th>Player</th><th>Field</th></tr></thead><tbody>${roster(book,t).map((r,i)=>`<tr class="${r.playerId===focus?"chosen":""}"><td>${i===9?"Bench":i+1}</td><td>#${r.number} ${name(r)} ${r.captain?" · Cpt":""}</td><td>${i===9?"—":abbr[r.pos]}</td></tr>`).join("")}</tbody></table>`).join("")}</div></details>`;
@@ -136,7 +136,7 @@ function streamPage(){
  <div class="explainer"><h3>What each streamer does</h3>
  <ol><li><b>Build locally.</b> Use the confirmed matchup, a clean disc and matching private artwork. Check both full hashes before starting.</li>
  <li><b>Open Project Rio Stream Helper (PRSH).</b> On each computer select Connections → Project Rio, choose the local <code>decoded.hud.json</code> and enable Follow on Scoreboard 1.</li>
- <li><b>Compare the first pitch.</b> Start watching in League Desk before play. Check both scores and sides. Each streamer can add a private League Desk URL to OBS for individual names and numbers. Each streamer saves a private result for the organizer.</li></ol>
+ <li><b>Compare the first pitch.</b> Start watching in Front Office before play. Check both scores and sides. Each streamer can add a private Front Office URL to OBS for individual names and numbers. Each streamer saves a private result for the organizer.</li></ol>
  <p>${result.errors.length?"Check your lineup.":"Game 1 passes the sample lineup rules."} The commissioner still checks pitcher use and fatigue. In Game 3, Player 1 hosts as the away club.</p></div>`+forward(2,"Review the pilot");
 }
 const examples=[
@@ -186,14 +186,14 @@ function rehearsal(){
  return `<section class="trial">
  <div class="eyebrow">Two nine-inning practices &nbsp; / &nbsp; Linux</div>
  <h2>Five DKs, five stat lines.</h2>
- <p>These two CPU games used a fixed trade. Try both tabs to follow the players. League Desk kept all 18 identities across the games and left official standings untouched.</p>
+ <p>These two CPU games used a fixed trade. Try both tabs to follow the players. Front Office kept all 18 identities across the games and left official standings untouched.</p>
  <div class="rematch" aria-live="polite">${tradeTable()}</div>
  <div class="trialnotes"><p><b>Broadcast check</b> Two local test clients read the official Stream Helper feed. Both identified all five players across 38 sampled events. A stale game ID showed no labels.</p>
- <p><b>All 54 characters</b> Seven more games covered all six parks. Every character played next to a copy on the same club. League Desk matched all 126 stat lines to the original players.</p>
+ <p><b>All 54 characters</b> Seven more games covered all six parks. Every character played next to a copy on the same club. Front Office matched all 126 stat lines to the original players.</p>
  <p><b>When to stop</b> The live board can call a game over early when mercy is off. Check the final report before posting a score.</p>
  <p><b>Club badges</b> Two independent Stream Helper profiles imported the same league book. Both showed the right club badges when the players changed sides.</p>
  <p><b>Still to prove</b> The test used color patterns and experimental texture code. We need a visual check during swaps, finished uniforms, Windows play and two real streams in sync.</p>
- <details class="walkoff"><summary>What if the last run wins it?</summary><p>A separate test ended on a walk-off. The live board still read 14–14. The completed Rio report credited the winning run. League Desk checked the last play and recorded the home win.</p>
+ <details class="walkoff"><summary>What if the last run wins it?</summary><p>A separate test ended on a walk-off. The live board still read 14–14. The completed Rio report credited the winning run. Front Office checked the last play and recorded the home win.</p>
  <div class="finish" aria-label="Away 14, home 15, final"><b>Away &nbsp; 14</b><span>Final</span><b>15 &nbsp; Home</b></div>
  <p>Each streamer can save a final graphic from the report and switch scenes. The organizer checks both reports before scoring the game.</p></details></div></section>`;
 }
@@ -228,7 +228,7 @@ function edit(fn,text){
 }
 function draw(keep){
  const opened=desk.querySelector("details")?.open;
- desk.innerHTML=banner()+`<main class="wrap">${[lineupPage,streamPage,pilotPage][step]()}</main><footer class="wrap"><b>League Desk</b> Offline walkthrough · Changes stay on this page</footer>`;
+ desk.innerHTML=banner()+`<main class="wrap">${[lineupPage,streamPage,pilotPage][step]()}</main><footer class="wrap"><b>Front Office</b> Offline walkthrough · Changes stay on this page</footer>`;
  if(opened&&desk.querySelector("details")) desk.querySelector("details").open=true;
  if(keep)desk.querySelector(keep)?.focus({preventScroll:true});
 }

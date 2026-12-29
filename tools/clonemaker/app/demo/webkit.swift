@@ -4,7 +4,7 @@ let app=NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let cfg=WKWebViewConfiguration()
 cfg.websiteDataStore = .nonPersistent()
-let url=URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("League-Desk-Demo.html")
+let url=URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Front-Office-Demo.html")
 let page=WKWebView(frame:NSRect(x:0,y:0,width:1200,height:850),configuration:cfg)
 class Test:NSObject,WKNavigationDelegate{
  func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!){

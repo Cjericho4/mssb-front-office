@@ -40,7 +40,7 @@ Use the ordinary lineup menu to test the separate Superstar path. Both tests sta
 | Stat bars before Y | 4 / 9 / 4 / 4 | 3 / 3 / 7 / 5 |
 | Stat bars after Y | 6 / 10 / 6 / 6 | 5 / 5 / 9 / 7 |
 | Observed duration | First pitch and first resolved play | 202 events, CPU 12, Local1 0 |
-| League Desk opening check | Refused five innings | Matched the projected menu lineup |
+| Front Office opening check | Refused five innings | Matched the projected menu lineup |
 
 The decompilation defines the offsets in `include/game/character_stats.h`. The bonus table is in `src/main/team_management/character_tables.c`. Compare all five pitch bytes, the 15 bytes from offset `0x28` and the four bars at offset `0x37`. The two speed bytes increased by 20. Ten other bytes increased by 50. Each bar increased by two up to ten. The other 17 players did not change.
 

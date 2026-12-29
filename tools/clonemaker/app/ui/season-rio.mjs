@@ -61,13 +61,13 @@ const record=x=>x && typeof x==="object" && !Array.isArray(x);
 const compact=id=>id.replaceAll("-","").toLowerCase();
 
 // Reads a lineup that was changed in Rio's Rosters window. Rio decides order, positions, hands, captain
-// and Superstars. League Desk decides who is on the club, and the names and numbers.
+// and Superstars. Front Office decides who is on the club, and the names and numbers.
 export function readRioRoster(book,doc) {
   check(record(doc) && Number.isInteger(doc["Roster Format"]),"Choose a roster file from Rio's Rosters folder.");
-  check(doc["Roster Format"]===1,"This roster comes from a newer Rio. League Desk reads roster format 1.");
+  check(doc["Roster Format"]===1,"This roster comes from a newer Rio. Front Office reads roster format 1.");
   check(typeof doc.ID==="string" && Array.isArray(doc.Players),"Choose a roster file from Rio's Rosters folder.");
   const team=book.teams.find(t=>compact(t.league.teamId)===compact(doc.ID));
-  check(team,"This roster does not belong to a club of this season. Save the club from League Desk first, and change that file in Rio.");
+  check(team,"This roster does not belong to a club of this season. Save the club from Front Office first, and change that file in Rio.");
   const id=team.league.teamId,name=team.league.displayName;
   const people=roster(book,team).filter(r=>r.source!=null);
   const label=r=>(r.number ? "#"+r.number+" · " : "")+(r.label || stockCharacters[r.source]);
@@ -85,15 +85,15 @@ export function readRioRoster(book,doc) {
     let person;
     if (p["Player ID"]!==undefined) {
       person=people.find(r=>r.playerId===p["Player ID"]);
-      check(person,spot+" has a player who is not on "+name+". Trades happen in League Desk, not in Rio.");
+      check(person,spot+" has a player who is not on "+name+". Trades happen in Front Office, not in Rio.");
       // Rio keeps the extra keys when somebody picks another character for the spot.
       check(person.source===char,spot+" says "+label(person)+", but the character is "+stockCharacters[char]+
-        ". Rio keeps the old player ID when you change a character. Move the players in Rio instead, or save the club from League Desk again.");
+        ". Rio keeps the old player ID when you change a character. Move the players in Rio instead, or save the club from Front Office again.");
     } else {
       const same=people.filter(r=>r.source===char && !used.has(r.playerId) &&
         !doc.Players.some(q=>q["Player ID"]===r.playerId));
       check(same.length===1,spot+" has no player ID, and "+(same.length ? name+" has more than one "+stockCharacters[char] :
-        "no "+stockCharacters[char]+" of "+name+" is free")+". Save the club from League Desk again.");
+        "no "+stockCharacters[char]+" of "+name+" is free")+". Save the club from Front Office again.");
       [person]=same;
     }
     check(!used.has(person.playerId),label(person)+" is in the lineup twice.");
@@ -134,10 +134,10 @@ export function rioImport(ctx) {
   const {book,files,prompt,tag,table,commit,message}=ctx;
   return files("Read a Rio roster…",1,([doc])=>{
     const {teamId,name,changes,book:next}=readRioRoster(book,doc);
-    if (!changes.length) return message("This roster has the same lineup as "+name+" in League Desk.");
+    if (!changes.length) return message("This roster has the same lineup as "+name+" in Front Office.");
     prompt("Use the lineup from Rio for "+name+"?",[
       table(["Player","Change"],changes),
-      tag("small","Names, numbers and who is on the club stay as they are in League Desk. Games that you already confirmed keep their lineup.")],
+      tag("small","Names, numbers and who is on the club stay as they are in Front Office. Games that you already confirmed keep their lineup.")],
     "Use this lineup",()=>commit(next,"Lineup of "+name+" taken over from Rio. Confirm each matchup separately.",teamId));
   });
 }

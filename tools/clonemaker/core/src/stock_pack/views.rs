@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 const FAR: &str = "far_";
 
-/// Parse the exact name used by League Desk. The two models number their textures independently.
+/// Parse the exact name used by Front Office. The two models number their textures independently.
 pub fn template_key(name: &str) -> Option<(bool, usize)> {
     let base = name.strip_prefix(FAR).unwrap_or(name);
     let (i, w, h) = custom_textures::parse_name(base)?;
@@ -169,7 +169,7 @@ pub fn templates(
     let far = Gpc::new(disc.load_subfile(dol, character * 19 + 1)?)?;
     let mut out = BTreeMap::new();
     let mut guide = format!(
-        "{} artwork for League Desk\n\nKeep these disc templates private. Keep the file names.\nAdd matching files to the same layer. Use a transparent canvas for original overlays.\nUse only the files for the parts you edit. Review both views in practice.\nA far_ file overrides an automatic copy in its layer. Rio can share a texture between views. In that case both views must use the same pixels.\n\nClose-up to distant view\n",
+        "{} artwork for Front Office\n\nKeep these disc templates private. Keep the file names.\nAdd matching files to the same layer. Use a transparent canvas for original overlays.\nUse only the files for the parts you edit. Review both views in practice.\nA far_ file overrides an automatic copy in its layer. Rio can share a texture between views. In that case both views must use the same pixels.\n\nClose-up to distant view\n",
         crate::constants::CHAR_NAMES[character]
     );
     let plan = Painted::plan(&near, &far)?;

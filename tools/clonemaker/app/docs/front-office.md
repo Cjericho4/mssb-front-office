@@ -1,12 +1,12 @@
-# League Desk
+# Front Office
 
-Use League Desk after the auction. Keep one authoritative season on the organizer’s computer. Send each streamer a matchup. Keep the season, private artwork, disc and account files off the broadcast.
+Use Front Office after the auction. Keep one authoritative season on the organizer’s computer. Send each streamer a matchup. Keep the season, private artwork, disc and account files off the broadcast.
 
 **Pilot status.** The desktop application manages a season and builds local packs. Official league play still requires mode approval, two-computer validation and checks on the actual costumes. Do not use a public match to test scoring.
 
 ## First five minutes
 
-1. Start MSSB Clone Maker. Select **League Desk**. The Studio and Tournament tools remain available for earlier projects.
+1. Start MSSB Clone Maker. Select **Front Office**. The Studio and Tournament tools remain available for earlier projects.
 2. Select **Try an exhibition**. This creates a practice season with two clubs. The practice names and shirt numbers are examples. The application contains no game disc or finished uniforms.
 3. In **Clubs**, move Cedar, number 24, to the first batting slot. Move him to left field. Check that his name, number, throwing hand and player ID remain together.
 4. Open **Schedule**. Choose **Set up game**. Check the home club, the visiting club, the host and the park. Confirm both nine-player orders. Open **View lineup** to see each player’s short ID.
@@ -55,11 +55,11 @@ For example, a Toad vest uses `t12_64x64.png` and `far_t08_128x128.png`. Keep th
 
 Check the **Close-up** and **Distant** labels before you save. Select the matching **Original overlay** or **Private replacement** folder from Uniform Maker. Add only PNGs for the selected character. Keep game images and private replacements local. Share only your own overlays with permission.
 
-Use a version of League Desk that supports distant PNGs on both computers. If an older build asks you to keep the exported name when you open a `far_` file, upgrade Desk. Keep the prefix. An older pack that used automatic copies needs no new PNGs.
+Use a version of Front Office that supports distant PNGs on both computers. If an older build asks you to keep the exported name when you open a `far_` file, upgrade Desk. Keep the prefix. An older pack that used automatic copies needs no new PNGs.
 
-If Rio uses one filename for two different images, Desk stops the export. Keep the warning. Check both images and the selected texture code. The older occurrence code can share names between different characters. Use the matching 65-line League Desk setup for private rehearsals. Check the game mode with the organizer before online play.
+If Rio uses one filename for two different images, Front Office stops the export. Keep the warning. Check both images and the selected texture code. The older occurrence code can share names between different characters. Use the matching 65-line Front Office setup for private rehearsals. Check the game mode with the organizer before online play.
 
-Season backups use format 2. League Desk also reads format 1 and keeps the original file unchanged. A release that reads only format 1 cannot open a format 2 backup. Use the same League Desk release on both computers. A backup, matchup or design file from a newer release stops with its format number.
+Season backups use format 2. Front Office also reads format 1 and keeps the original file unchanged. A release that reads only format 1 cannot open a format 2 backup. Use the same Front Office release on both computers. A backup, matchup or design file from a newer release stops with its format number.
 
 A shirt number in the roster labels the player. It does not paint a number on the body. Check the composed look in close, field and results views. A pixel difference alone cannot prove viewers can tell players apart.
 
@@ -71,7 +71,7 @@ A shirt number in the roster labels the player. It does not paint a number on th
 | Rio menus · pilot | Local pack and matchup. No starting HUD. | Confirm native duplicates, model fixes and slot tags in the approved mode. Enter all 18 rows after the game sorts the draft. Set Stars with Y. Check hands, captain and logos. |
 | Rio rosters · private test | A matchup file with one fingerprint. No pack, disc, texture code or HUD. | Needs a test version of Rio that starts a new game from two rosters and writes player IDs. See [a game from rosters](rio-rosters.md#play-a-game-from-rosters). |
 
-1. Select the exact Rio display names and lobby controller numbers. P1 means controller 1. Treat hosting, batting first and park ownership as separate decisions. **Host** in the schedule is the club that should open the lobby by the league's plan. League Desk does not check who really did, and Rio's files do not say. Use **Offline rehearsal** for a private local practice. An official match needs the approved numeric mode. A tagged human game can post data after the first event. Get an approved private test route before play.
+1. Select the exact Rio display names and lobby controller numbers. P1 means controller 1. Treat hosting, batting first and park ownership as separate decisions. **Host** in the schedule is the club that should open the lobby by the league's plan. Front Office does not check who really did, and Rio's files do not say. Use **Offline rehearsal** for a private local practice. An official match needs the approved numeric mode. A tagged human game can post data after the first event. Get an approved private test route before play.
 2. Check the park, settings and start method. Review both teams. Confirm each duplicate by name, number, player ID and batting row. A later change requires a new confirmation and pack.
 3. Select **Build pack…**. Choose your own clean USA ISO and an output folder. Check the coverage report. A review export with identical duplicate looks cannot be linked or installed. Correct the art first.
 4. If all artwork layers are original and you can share them, select **Save matchup with original designs…**. Send the resulting file privately to both streamers. Otherwise use **Matchup.json**. Each participant must have matching local artwork. Do not send the compiled pack, replacements or ISO.

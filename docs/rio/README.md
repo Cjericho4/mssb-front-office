@@ -1,10 +1,10 @@
-# League Desk and Project Rio: where we stand
+# Front Office and Project Rio: where we stand
 
-Started 26 December 2026. This folder is for the people who build Project Rio, Stream Helper and League Desk. It answers three questions:
+Started 26 December 2026. This folder is for the people who build Project Rio, Stream Helper and Front Office. It answers three questions:
 
 | Question | Document |
 |---|---|
-| What do we need from the Rio developers, so that League Desk works as expected? | [NEEDS.md](NEEDS.md) |
+| What do we need from the Rio developers, so that Front Office works as expected? | [NEEDS.md](NEEDS.md) |
 | How can we help, and with what exactly? | [HELP.md](HELP.md) |
 | What was tested, where, and what was not? | [TESTED.md](TESTED.md) |
 
@@ -13,7 +13,7 @@ How the parts work:
 | Part | Document |
 |---|---|
 | Roster files: writing them, reading them back, the extra keys, the looks folder | [rio-rosters.md](../../tools/clonemaker/app/docs/rio-rosters.md) |
-| The whole of League Desk: data, IDs, a game from draft to standings | [README of the repository](../../README.md) |
+| The whole of Front Office: data, IDs, a game from draft to standings | [README of the repository](../../README.md) |
 | The fixes and prototypes, one page each | [fixes](fixes/README.md) |
 | Labels for batter, pitcher and runners on stream | [stock-overlay.md](../../tools/clonemaker/app/docs/stock-overlay.md) |
 
@@ -29,6 +29,6 @@ How the parts work:
 **Does not work today, and why**
 - **Player stats of a Fast Reset game on Rio Web.** Rio marks the game `Loaded from HUD: 1`. The server then records the result and skips the player stats. A match started from rosters has to be a new game.
 - **Superstars and chemistry stars in Fast Reset.** Both have small patches, tested offline. See [HELP.md](HELP.md).
-- **Telling three DKs apart in Rio's own files.** Rio knows the roster spot, but nothing connects that spot to a drafted player outside League Desk.
+- **Telling three DKs apart in Rio's own files.** Rio knows the roster spot, but nothing connects that spot to a drafted player outside Front Office.
 
-**What the plan for Rio changes.** With saved rosters, fast setup and a player ID, League Desk no longer needs a starting HUD file, a texture pack for every matchup, or its own link between roster spot and player. It becomes what it should be: the season book that writes rosters and reads results.
+**What the plan for Rio changes.** With saved rosters, fast setup and a player ID, Front Office no longer needs a starting HUD file, a texture pack for every matchup, or its own link between roster spot and player. It becomes what it should be: the season book that writes rosters and reads results.

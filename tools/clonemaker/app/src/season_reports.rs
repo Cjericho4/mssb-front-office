@@ -582,7 +582,7 @@ pub(crate) async fn watch_rio_start(
             selected.into_path().map_err(|_| FOLDER)?,
             hud_sha256.as_deref(),
         )?;
-        // Rio takes a game from rosters from its own files. League Desk installs nothing for it.
+        // Rio takes a game from rosters from its own files. Front Office installs nothing for it.
         let verified = match (rosters, &pack_sha256) {
             (true, None) => {
                 check_rio_folder(&armed.root)?;

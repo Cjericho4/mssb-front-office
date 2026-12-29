@@ -15,7 +15,7 @@ if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $log)) { throw "Desktop
 ```
 
 4. Require exit code 0 and a passing log. Record the OS version, app checksum, WebView2 version and display scale. Repeat the UI check at the streamer’s normal resolution and scaling.
-5. Open the app normally. Select **League Desk**. Restore the simulated season. Check 14 clubs, 140 players and T6P2’s two clubs. Make a backup. Restore a second copy. Confirm that the first copy stays unchanged.
+5. Open the app normally. Select **Front Office**. Restore the simulated season. Check 14 clubs, 140 players and T6P2’s two clubs. Make a backup. Restore a second copy. Confirm that the first copy stays unchanged.
 6. Open a practice matchup. Use an original design transfer. Verify local filenames and both full hashes against an independent build. Use a local disk. A redirected folder or network share can fail validation. Back up the Rio profile before using **Verify and install…**. Keep Rio closed during installation.
 7. Start the local PRSH watcher. Check the selected Rio user folder. Verify that a normal file update on Windows triggers the opening check and the overlay. Require a real WebView2 window and a visible OBS Browser Source. Follow the [local URL setup](stock-overlay.md). Check the pitcher number on the first pitch after a change. Stop the feed. Verify that the old URL stops working.
 8. Continue with the [two-streamer checklist](pilot-checklist.md) only after mode approval and privacy confirmation. Keep the Linux peer and Windows host on the agreed builds. Record both machines’ evidence separately.

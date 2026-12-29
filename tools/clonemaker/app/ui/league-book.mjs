@@ -4,7 +4,7 @@ import {checkFileVersion, leagueFormat, newId, uuid, validateLeague, validateUni
 import {captainSlots} from "./rio-roster.mjs";
 
 export const bookFormat = "mssb-league-season-v2";
-export const backupNote = "This backup uses season format 2. Each computer needs a League Desk version that reads format 2.";
+export const backupNote = "This backup uses season format 2. Each computer needs a Front Office version that reads format 2.";
 const digest = /^[a-f0-9]{64}$/;
 const count = x => Number.isSafeInteger(x) && x >= 0 && x <= 65535;
 const text = s => typeof s === "string" && s.trim() && s.length <= 64 && !/\p{Cc}/u.test(s);

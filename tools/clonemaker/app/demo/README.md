@@ -1,6 +1,6 @@
-# League Desk offline demo
+# Front Office offline demo
 
-Open `League-Desk-Demo.html` in a browser. Only the HTML file is needed. Use a browser that runs JavaScript. A mail or file preview can disable the controls.
+Open `Front-Office-Demo.html` in a browser. Only the HTML file is needed. Use a browser that runs JavaScript. A mail or file preview can disable the controls.
 
 1. Select Cedar. Change the batting slot and field position. Trade for Beacon. Compare the shirt, player ID and batting line.
 2. Select **Both streams**. Check both starting files. Select each active DK. Compare the batter and pitcher on both screens. Try a stale Harbor file. Confirm that the names disappear. Restore the copy and check Harbor again.

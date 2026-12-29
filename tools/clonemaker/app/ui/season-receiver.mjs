@@ -39,7 +39,7 @@ export function receiver(ctx,matchup,watchStart,obsSource) {
     }
     panel.append(tag("p","Open Stream Helper. Start watching before the first pitch. After the first event, save the OBS labels here."),
       button("Capture opening…",()=>prompt("Watch the opening",[
-        tag("p",(packSha256 ? "Check the selected pack and both hashes" : "Check that both streamers have the same lineup hash and the newest rosters")+". League Desk keeps one opening on this device with the roster and Rio names. It stays here until you replace or forget it."),
+        tag("p",(packSha256 ? "Check the selected pack and both hashes" : "Check that both streamers have the same lineup hash and the newest rosters")+". Front Office keeps one opening on this device with the roster and Rio names. It stays here until you replace or forget it."),
         ...(record ? [tag("b","This will replace the last opening. Save that result first.")] : [])],
       "Watch first pitch…",async()=>{
         const hud=await watchStart(ctx,lineup,matchup);

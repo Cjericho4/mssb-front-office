@@ -1,4 +1,4 @@
-// Extra evidence for an official game that starts from a League Desk file.
+// Extra evidence for an official game that starts from a Front Office file.
 // Rio marks every such game "Loaded from HUD", like a resumed or practiced one. Nothing here removes that mark.
 import {startingHud} from "./stock-hud.mjs";
 import {encodeRio,sha256} from "./sha256.mjs";

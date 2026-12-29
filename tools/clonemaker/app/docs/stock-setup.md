@@ -16,7 +16,7 @@ In Rio, select **File → Open User Folder**. Use that folder even if it differs
 
 ## Configure the texture code
 
-Use the same League Desk build for both participants. Export a new matchup after an upgrade. A saved season can keep its player IDs and completed results. An old pack needs a new confirmation and export. Keep an earlier completed game with its original files.
+Use the same Front Office build for both participants. Export a new matchup after an upgrade. A saved season can keep its player IDs and completed results. An old pack needs a new confirmation and export. Keep an earlier completed game with its original files.
 
 ### Private rehearsal
 
@@ -28,7 +28,7 @@ Build the pack first. Use the [verified install](#install-a-verified-matchup) or
 4. Apply the new pack. Put it first. Deactivate every other League pack. Enable **Load Custom Textures**. Close Rio to save the changes. Open Rio again for the check.
 5. Compare the active folder and both complete hashes. Check the names and numbers in both batting orders. Stop on a disagreement. Never reorder identical copies after confirmation. A native row cannot reveal that kind of exchange.
 
-League Desk reads `Config/GFX.ini` and the four game files that Rio merges from `GameSettings`. The order is `G.ini`, `GYQ.ini`, `GYQE01.ini` and `GYQE01r0.ini`. A later file takes priority. An old texture code or a graphics override in any of them can stop the check. The message names the file. The installer rejects conflicting enabled texture codes in a private profile. It can install before activation. The first-pitch check requires the exact enabled body for a rehearsal and the correct active pack. These checks cannot see the code list after host synchronization or the image on either computer. Keep both players' visual checks.
+Front Office reads `Config/GFX.ini` and the four game files that Rio merges from `GameSettings`. The order is `G.ini`, `GYQ.ini`, `GYQE01.ini` and `GYQE01r0.ini`. A later file takes priority. An old texture code or a graphics override in any of them can stop the check. The message names the file. The installer rejects conflicting enabled texture codes in a private profile. It can install before activation. The first-pitch check requires the exact enabled body for a rehearsal and the correct active pack. These checks cannot see the code list after host synchronization or the image on either computer. Keep both players' visual checks.
 
 ### Official league mode
 
@@ -40,7 +40,7 @@ A starred player needs the native menu path. Select the player with **Y**. Check
 ## Install a verified matchup
 
 1. Finish the last game. Save the last decoded HUD and report. Keep a record of the active packs and their order. Close Rio.
-2. Open **League Desk → Open matchup…**. Select the organizer’s `Matchup.designs.json` or `Matchup.json`. Use local artwork for a plain matchup. Check both teams, controller order and player numbers.
+2. Open **Front Office → Open matchup…**. Select the organizer’s `Matchup.designs.json` or `Matchup.json`. Use local artwork for a plain matchup. Check both teams, controller order and player numbers.
 3. Compare the two full hashes with the organizer through a separate trusted channel. For a menu start, compare the lineup and pack hashes. For Fast Reset, compare the HUD and pack hashes.
 4. Select **Verify and install…**. Confirm the game has ended. Select the clean USA revision 0 ISO and the Rio user folder. The app rebuilds the pack and checks both hashes before installation. It rejects identical duplicate looks and conflicting pack folders.
 5. Fast Reset backs up the previous `HudFiles/hud.json` before replacement. The menu pilot leaves it unchanged. The installer leaves an empty `.league-desk-install.lock` file to serialize installs. Rio does not use this lock. Keep Rio closed.

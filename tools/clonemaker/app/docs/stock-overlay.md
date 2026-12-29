@@ -1,7 +1,7 @@
 # Local OBS player labels
 
 Use one copy of Project Rio Stream Helper (PRSH) on each streaming computer.
-A League Desk label reads only the local feed. PRSH can make separate requests to Rio for player statistics. With a selected mode, these lookups can include both usernames and the mode. Confirm this with both streamers. See PRSH `server/rio/provider.py` and `server/rio/stats_api.py` at revision `535b3e2`.
+A Front Office label reads only the local feed. PRSH can make separate requests to Rio for player statistics. With a selected mode, these lookups can include both usernames and the mode. Confirm this with both streamers. See PRSH `server/rio/provider.py` and `server/rio/stats_api.py` at revision `535b3e2`.
 
 Keep the local URL private. Anyone with access to it on the same computer can read the confirmed lineups and Rio player names. The two streamers use different URLs.
 
@@ -9,7 +9,7 @@ Keep the local URL private. Anyone with access to it on the same computer can re
 2. Use the live HUD feed on Scoreboard 1. Turn off sample data. Remove Rio name overrides.
 3. Keep the game at the start. For a local practice only, the organizer can select **Schedule → Link live game… → Watch first pitch…**. On a receiving device select **Open matchup… → Capture opening… → Watch first pitch…**. Select the local Rio user folder.
 4. Wait for **Files verified** on both devices. Check that each player has activated the correct pack in Rio. Start play. Rio writes event `0a` when the first pitch or pickoff begins. The next write can replace it. Do not copy an old report into this folder.
-5. Compare both live IDs. If the organizer plays from the schedule, confirm **Link game** there. On each streaming computer select **OBS player labels… → Start OBS labels…**. Select the same Rio user folder. Keep League Desk and PRSH open. If the watch fails, keep the labels hidden.
+5. Compare both live IDs. If the organizer plays from the schedule, confirm **Link game** there. On each streaming computer select **OBS player labels… → Start OBS labels…**. Select the same Rio user folder. Keep Front Office and PRSH open. If the watch fails, keep the labels hidden.
 6. Copy the private URL. Add an OBS Browser Source. Leave **Local file** off. Paste the URL. Set the width to 880 and the height to 130. The link works on this computer for this game only. Repeat the setup after a restart or for the next game.
 7. Check both names against the first pitch. Change the pitcher in rehearsal. Check the first pitch after the change. Confirm the new number even when both players use the same character. The [pitcher check](pitcher-sync.md) covers a timing difference in Rio and PRSH.
 8. Hide the source during a pause. Use **OBS controls** to see the URL again. Select **Stop OBS labels** at the end of play or after an abort. A new link replaces the previous one. Closing the application stops the local service.

@@ -55,7 +55,7 @@ function startProof({group,tag},{proof}) {
   return group("sd-detail",tag("strong","Loaded from HUD · Start checked"),
     tag("small","Both sides sent the same fresh opening, starting file, pack, 18 player rows and plays. Finish: "+
       (proof.finish==="mercy" ? "mercy rule" : "full length")+"."),
-    tag("small","League Desk cannot check who sent each file."),
+    tag("small","Front Office cannot check who sent each file."),
     tag("b","Starting HUD SHA-256"),tag("code",proof.hudSha256),tag("b","Credit ID"),tag("code",proof.creditId));
 }
 
@@ -66,7 +66,7 @@ function streamCredit(ctx,g) {
     prompt("Allow Stream Helper to count Rio "+statement.gameId+"?",[
       startProof(ctx,g.result),
       tag("p","This writes one private file on this computer. Only Stream Helper on this computer can use it, and only once. Rio’s own report for this game must also be on this computer."),
-      tag("p","Check the result first. League Desk cannot take a credit back.")],
+      tag("p","Check the result first. Front Office cannot take a credit back.")],
     "Write credit file",async()=>{
       const saved=await invoke("write_league_credit",{lineup:g.lineup,statement});
       form.replaceChildren(tag("h3",saved.created ? "Credit file written" : "This credit file already exists"),
@@ -245,7 +245,7 @@ async function watchStart(ctx,lineup,pack) {
 function obsSource(ctx,lineup,liveId) {
   const {button,tag,prompt,invoke,feedStatus,showFeed}=ctx;
   return button("OBS player labels…",()=>prompt("Connect to the local Stream Helper",[
-    tag("p","Use Scoreboard 1 on this computer. Select the same Rio user folder again. League Desk checks the pitcher and batter directly against the local game."),
+    tag("p","Use Scoreboard 1 on this computer. Select the same Rio user folder again. Front Office checks the pitcher and batter directly against the local game."),
     tag("p","Start a private read-only URL for OBS on this computer. The page includes the roster and Rio display names. Anyone with this link on your computer can view it."),
     tag("small","Starting replaces this app’s other active OBS link. Keep both apps open. Stop labels from the sidebar after play.")],
   "Start OBS labels…",async()=>{
@@ -264,7 +264,7 @@ export async function receiveMatchup(ctx,doc) {
   if (fromRosters(lineup)) {
     page.replaceChildren(tag("h2","Received matchup"),summary(ctx,lineup),hashes(ctx,matchup),
       tag("p","Check your lobby name, port, team, batting order and positions. Rio starts this game from the two club rosters. There is no pack to install."),
-      group("lm-actions",button("Back to League Desk",draw)),receiver(ctx,matchup,watchStart,obsSource));
+      group("lm-actions",button("Back to Front Office",draw)),receiver(ctx,matchup,watchStart,obsSource));
     panel.scrollTop=0;
     return;
   }
@@ -277,13 +277,13 @@ export async function receiveMatchup(ctx,doc) {
       ctx.prompt("Install this matchup in Project Rio?",[
         tag("p","In Rio, use File → Open User Folder to find your profile. Close Rio. Choose your clean disc, then the user folder. Both hashes must match before installation."),
         tag("p",menu(lineup) ? "Menu pilot. Install the pack only. Keep your existing HUD. Start from the regular menus, select both approved lineups and press Y to set the indicated Stars. Check both hands, logos and captains." :
-          "League Desk adds the verified pack and replaces HudFiles/hud.json after backing up any previous file. It leaves your settings alone. Activate the new pack in Rio and disable other matchup packs."),
+          "Front Office adds the verified pack and replaces HudFiles/hud.json after backing up any previous file. It leaves your settings alone. Activate the new pack in Rio and disable other matchup packs."),
         ctx.field("Rio is closed. I have saved my last result and confirmed the slot code with the organizer.",ready)],
       "Verify and install",()=>{
         if (!ready.checked) throw Error("Confirm that the game has ended and Rio is closed.");
         return build(ctx,lineup,matchup,null,art,true);
       });
-    },"lm-primary"),button("Rebuild and compare…",()=>build(ctx,lineup,matchup,null,art)),button("Back to League Desk",draw)));
+    },"lm-primary"),button("Rebuild and compare…",()=>build(ctx,lineup,matchup,null,art)),button("Back to Front Office",draw)));
   if (art) page.insertBefore(reviewArt(ctx,lineup,art),page.lastElementChild);
   page.append(receiver(ctx,matchup,watchStart,obsSource));
   if (!art) drawArt({...ctx,book:null,lineup,chosen:lineup.away.teamId});
@@ -383,8 +383,8 @@ function readGame(ctx,g,finished) {
     files("Use two saved JSON files…",2,docs=>importResult(ctx,g,docs)) :
     files("Use a saved HUD…",1,([hud])=>use({hud}));
   return button(finished ? "Import result…" : "Link live game…",()=>prompt(finished ? "Record this game" : "Before the first play",[
-    tag("p",finished ? "Use the Rio user folder before the next game. League Desk reads the final decoded HUD and the matching decoded report. Both files must refer to the same game." :
-      (fromRosters(g.lineup) ? "Start this game in Rio from the two rosters." : "Install and activate the confirmed matchup.")+" Start Stream Helper. Choose the Rio folder before the first pitch. League Desk will read the opening event. Then confirm the new game ID with your opponent."),
+    tag("p",finished ? "Use the Rio user folder before the next game. Front Office reads the final decoded HUD and the matching decoded report. Both files must refer to the same game." :
+      (fromRosters(g.lineup) ? "Start this game in Rio from the two rosters." : "Install and activate the confirmed matchup.")+" Start Stream Helper. Choose the Rio folder before the first pitch. Front Office will read the opening event. Then confirm the new game ID with your opponent."),
     tag("small","In Project Rio, select File → Open User Folder. The check reads only the decoded files and changes nothing."),manual],
   finished ? "Choose Rio folder…" : "Watch first pitch…",readFolder));
 }
@@ -504,7 +504,7 @@ export function drawSchedule(ctx,filters) {
           if (g.pack) controls.append(remoteResult(ctx,g));
           if (g.lineup.rehearsal && (g.liveId || !g.lineup.startMethod)) controls.append(readGame(ctx,g,true));
           if (g.liveId) controls.append(obsSource(ctx,g.lineup,g.liveId),button("Game aborted",()=>prompt("Unlink "+g.liveId+"?",[
-            tag("p","Only abort an unfinished game. League Desk will reject this Rio game ID in this season. Restart with the confirmed lineup.")],
+            tag("p","Only abort an unfinished game. Front Office will reject this Rio game ID in this season. Restart with the confirmed lineup.")],
           "Confirm abort",()=>{
             return commit(discardAttempt(book,g),"Game ID discarded. Link the new start before play.");
           })));

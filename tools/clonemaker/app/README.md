@@ -1,6 +1,6 @@
 # Clone Maker window (Tauri, #33)
 
-Open [League Desk](docs/league-desk.md) for post-draft seasons, individual players, trades and Project Rio 2.3.0 matchups. Read the [integration review](docs/league-review.md) before a live pilot.
+Open [Front Office](docs/front-office.md) for post-draft seasons, individual players, trades and Project Rio 2.3.0 matchups. Read the [integration review](docs/league-review.md) before a live pilot.
 
 The desktop window for the Rust core in `../core`. It started as a port of `tools/modding/clone_gui.py`
 (same texts, defaults and error messages); since 0.4.0 it has its own layout: a slim dock of clones

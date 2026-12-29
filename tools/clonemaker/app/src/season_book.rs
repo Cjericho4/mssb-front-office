@@ -114,7 +114,7 @@ pub(crate) async fn save_stream_book(
         crate::rio_teams::save_document(
             &app,
             &bytes,
-            "League-Desk.prsh-book.zip",
+            "Front-Office.prsh-book.zip",
             "Stream Helper address book",
             "zip",
         )
@@ -136,7 +136,7 @@ mod tests {
         });
         Book {
             name: "Test league".into(),
-            mode: "League Desk Practice".into(),
+            mode: "Front Office Practice".into(),
             owners: owners.into(),
         }
     }
@@ -149,7 +149,7 @@ mod tests {
             serde_json::from_reader(zip.by_name("book.json").unwrap()).unwrap();
         assert_eq!(doc["kind"], "prsh-address-book");
         assert_eq!(doc["version"], 2);
-        assert_eq!(doc["book"]["modes"], json!(["League Desk Practice"]));
+        assert_eq!(doc["book"]["modes"], json!(["Front Office Practice"]));
         assert_eq!(
             doc["participants"][0],
             json!({"identities":{"rioName":"Summit"},"display":{"tag":"Summit","prefix":"PIN"},"logo":"logos/pin.png"})

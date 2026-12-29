@@ -126,7 +126,7 @@ test("refuse one side, one captured opening twice, an older file and disagreemen
   const same=["away","home"].map(s=>makeProof(f.matchup,s,f.opening,f,a.capture));
   assert.throws(()=>record(f.book,same),/same captured opening/);
   const edit=change=>{const copy=structuredClone(docs);change(copy);return ()=>record(f.book,copy);};
-  assert.throws(edit(d=>{d[0].format="mssb-private-result-v1";}),/older League Desk/);
+  assert.throws(edit(d=>{d[0].format="mssb-private-result-v1";}),/older Front Office/);
   assert.throws(edit(d=>{delete d[0].capture;}),/capture ID/);
   assert.throws(edit(d=>{d[1].report["Character Game Stats"]["Away Roster 2"]["Offensive Stats"].Hits=1;}),/disagree/);
   assert.throws(edit(d=>{d[1].report.Events[9]["Batter Roster Loc"]=1;}),/disagree/);

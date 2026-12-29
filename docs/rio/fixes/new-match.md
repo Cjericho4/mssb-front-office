@@ -137,7 +137,7 @@ Linux x86-64, 26 December 2026, original US disc. Offline, without a network. Wi
 | The same HUD without superstars | Base and prototype | 1 each | Nothing in the match differs. The game's draft data has the unused team stars filled in |
 | Fast Reset on while a new match is asked for | Prototype | 1 | The match is refused with a reason. The game resumes with "Loaded from HUD" 1 |
 | Rio Web's import code (`33f1566`) with an empty local database | Stat file of the complete game | 1 | `process_game` returns OK: 1 game, 18 player rows, 23 events. Names and game mode were replaced by local ones first. The part before it, `save_game`, refuses games against the CPU and was not used |
-| Two complete games from a nine-inning lineup, with two controllers and against the CPU | Prototype with the looks and the NetPlay check | 1 each | 0-0 after twelve innings and 0-5 after nine. League Desk accepts the first HUD, the last HUD and the stat file as a game that started in the menus. Rio Web's import takes the second one: 18 player rows, 143 events |
+| Two complete games from a nine-inning lineup, with two controllers and against the CPU | Prototype with the looks and the NetPlay check | 1 each | 0-0 after twelve innings and 0-5 after nine. Front Office accepts the first HUD, the last HUD and the stat file as a game that started in the menus. Rio Web's import takes the second one: 18 player rows, 143 events |
 | Unit tests | Prototype | 1 | All 37 test programs pass, with 12 new tests for this. With the NetPlay check there are 16 |
 | The template | Pull request #24 rebuilt with the tools named in the source | 1 | The same words as the 2.3.0 template, so the build is right |
 
@@ -162,7 +162,7 @@ The game's portraits, icons and the Swap Positions screen show the normal charac
 | The guest has two equal characters in another order | 2 | No start. Both chats name the guest and the four parts that differ |
 | The guest has no match | 2 | No start. Both chats say that one side has no match set up |
 | A new match from a nine-inning lineup, first pitches | 2 | The same on both. Team stars 3 and 5 |
-| A nine-inning league game until it was over. Two outfielders swapped in the second inning, a new pitcher in the fourth | 2 | 12-6 after nine innings, 20-8 after five by the mercy rule. The first HUD, the last HUD and the stat file have the same values on both sides, and so has every HUD file that we kept from both. "Loaded from HUD" 0. League Desk records both games as practice games: its season needs a game mode for a game that counts, and there is none |
+| A nine-inning league game until it was over. Two outfielders swapped in the second inning, a new pitcher in the fourth | 2 | 12-6 after nine innings, 20-8 after five by the mercy rule. The first HUD, the last HUD and the stat file have the same values on both sides, and so has every HUD file that we kept from both. "Loaded from HUD" 0. Front Office records both games as practice games: its season needs a game mode for a game that counts, and there is none |
 | No match on both sides, after a match in the same lobby | 3 | Both are in the normal menus |
 | Start with nobody on player 2's port | 1 | Refused, and the chat says why |
 | The guest is killed, once after a swap of positions. It joins again, the host turns on Fast Reset | 2 | "Loaded from HUD" 1, the same new Game ID, order, positions and IDs on both sides. The looks are there again (log only) |

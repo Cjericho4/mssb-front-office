@@ -18,7 +18,7 @@ use std::{
 use tauri::AppHandle;
 
 const LOOK_KEYS: [&str; 2] = ["Look", "Away Look"];
-const README: &str = "Roster and player looks for Project Rio, from League Desk\n\nThe .json file is one club in the format of Rio's coming Rosters window. Rio 2.3.0 does not have\nthat window. When your Rio has it, close the window, copy the .json file into the Rosters folder of\nyour Rio user folder and open the window again.\n\nThe looks folder has one folder for each player look. The roster names them. Rio does not use them\nyet. Do not put them in TexturePacks: every copy of a character would then ask for the same files.\nUse Build pack in League Desk for games you play today.\n\nKeep the looks private. They can contain pictures from the game disc.\n";
+const README: &str = "Roster and player looks for Project Rio, from Front Office\n\nThe .json file is one club in the format of Rio's coming Rosters window. Rio 2.3.0 does not have\nthat window. When your Rio has it, close the window, copy the .json file into the Rosters folder of\nyour Rio user folder and open the window again.\n\nThe looks folder has one folder for each player look. The roster names them. Rio does not use them\nyet. Do not put them in TexturePacks: every copy of a character would then ask for the same files.\nUse Build pack in Front Office for games you play today.\n\nKeep the looks private. They can contain pictures from the game disc.\n";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

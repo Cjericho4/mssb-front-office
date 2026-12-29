@@ -6,7 +6,7 @@ Run this optional regression from `tools/clonemaker/app` with Node.js 22 or late
 node selftest/season-long.mjs
 ```
 
-The test runs in memory by default. To test restoration in the application, use `node selftest/season-long.mjs --save-example Demo.season.json`. Choose a new filename. Open **Restore backup…** in League Desk and review **Standings** and **Season stats**. This example puts invented data in the score tables. Keep it separate from any real season. It needs no disc, account, artwork, server or emulator. A failed assertion stops the run.
+The test runs in memory by default. To test restoration in the application, use `node selftest/season-long.mjs --save-example Demo.season.json`. Choose a new filename. Open **Restore backup…** in Front Office and review **Standings** and **Season stats**. This example puts invented data in the score tables. Keep it separate from any real season. It needs no disc, account, artwork, server or emulator. A failed assertion stops the run.
 
 ## Read the two results separately
 

@@ -40,7 +40,7 @@ fn solid(disc: &Disc, dol: &Dol, character: usize, color: u8) -> Appearance {
                 key.clone(),
                 custom_textures::rgba_png(t.w, t.h, &ink).unwrap(),
             );
-            // League Desk refuses a few close-up parts that have no known distant part.
+            // Front Office refuses a few close-up parts that have no known distant part.
             if views::select(&art, &near, &far).is_err() {
                 art.individual.remove(&key);
             }
@@ -124,7 +124,7 @@ fn looks_follow_the_player_to_any_roster_spot() {
                 }
             }
         }
-        // League Desk's own pack for the same lineup must show the same pictures.
+        // Front Office's own pack for the same lineup must show the same pictures.
         let players: Vec<_> = order
             .iter()
             .enumerate()

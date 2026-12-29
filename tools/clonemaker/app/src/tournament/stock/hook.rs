@@ -213,7 +213,7 @@ pub(super) fn graphics(root: &Path, name: &str) -> Result<(), String> {
 
 pub(crate) fn preflight(root: &Path, name: &str, rehearsal: bool) -> Result<(), String> {
     if rehearsal && !check_code(root)? {
-        return Err("The saved Rio profile has no active League Desk texture code. For this private rehearsal enable the supplied 65 lines and save the settings on both machines.".into());
+        return Err("The saved Rio profile has no active Front Office texture code. For this private rehearsal enable the supplied 65 lines and save the settings on both machines.".into());
     }
     graphics(root, name)
 }
