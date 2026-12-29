@@ -14,6 +14,7 @@ Every page has the same seven sections: problem, cause, change, how to test it, 
 | [texture-packs-searched-twice](texture-packs-searched-twice.md) | [`fix/texture-packs-searched-twice`](https://github.com/Cjericho4/ProjectRio/tree/fix/texture-packs-searched-twice) | False "already inserted" message, deleted textures stay |
 | [hud-positions-after-swap](hud-positions-after-swap.md) | [`fix/hud-positions-after-swap`](https://github.com/Cjericho4/ProjectRio/tree/fix/hud-positions-after-swap) | The first HUD update after a swap has the old positions |
 | [lobby-game-id](lobby-game-id.md) | [`fix/lobby-game-id`](https://github.com/Cjericho4/ProjectRio/tree/fix/lobby-game-id) | A baseball mod with its own name gets the golf lobby |
+| [host-without-game](host-without-game.md) | [`fix/host-without-game`](https://github.com/Cjericho4/ProjectRio/tree/fix/host-without-game) | Rio closes itself when you host without a selected game. Already solved in 2.3.1 |
 | [fast-reset-superstars](fast-reset-superstars.md) | [`fix/fast-reset-superstars`](https://github.com/Cjericho4/ProjectRio/tree/fix/fast-reset-superstars) | Superstars are lost after a Fast Reset |
 
 Each branch has one commit and works alone. They are in our public fork, together in [`fixes/all`](https://github.com/Cjericho4/ProjectRio/tree/fixes/all). Nothing has been sent as a pull request. They change no field of the stat or HUD files. `fix/last-batter-fielding` and `fix/hud-positions-after-swap` correct numbers in the stat file.
