@@ -4,7 +4,9 @@
 
 League Desk takes over after the draft. It keeps the rosters, trades, schedule, results and stats for a season. It also prepares each game so that Project Rio opens with the right eighteen players, and three Donkey Kongs on one team are three different people with their own numbers, uniforms and stat lines.
 
-> **Status: private pilot, 25 December 2026.** The season side works and is tested. No complete league game has been played online with it yet. See [what is proven](#what-is-proven-and-what-is-not).
+> **Status: early version, 28 December 2026.** There is no download yet; you [build it yourself](#build-and-test). The season side works and is tested. Nine-inning test games between two computers were recorded with it, but no real league has used it for a season. The newest results are in [what was tested, and where](docs/rio/TESTED.md).
+>
+> Ideas, questions and bug reports are welcome in the [issues](https://github.com/Cjericho4/mssb-league-desk/issues). Please never attach game files, or texture packs made from the game.
 
 ![League Desk showing a club's batting order. Three Donkey Kongs have different names, numbers and player IDs.](docs/league-desk/clubs.png)
 
@@ -51,7 +53,7 @@ These are the places that need a decision or help from others:
 
 - **The texture code.** A texture pack alone cannot tell two identical characters apart, because the game loads the same picture for both. A 65-line Gecko code marks each picture with its lineup spot. In an official game mode, the mode's owner would have to include it.
 - **Superstars.** Fast Reset in Rio 2.3.0 does not give chosen Superstars their bonus. League Desk refuses to export those lineups and does not work around it.
-- **Counting Fast Reset games in Stream Helper.** Official Stream Helper skips every game loaded from a HUD file. Our private fork can accept one when League Desk has signed for it.
+- **Counting Fast Reset games in Stream Helper.** Official Stream Helper skips every game loaded from a HUD file. A changed version of ours can accept one when League Desk has signed for it.
 - **Public Rio stats.** Rio's service does not know about draft picks. League totals stay local.
 
 ### Fit with Rio's coming roster manager
@@ -301,6 +303,8 @@ The pack fingerprint is one SHA-256 over the texture code, the lineup, the start
 What it cannot do: result files carry no proof of who sent them, so the organizer should get each one directly from its player.
 
 ## What is proven and what is not
+
+State of 25 December 2026. [Newer tests](docs/rio/TESTED.md) go further, for example a nine-inning game between two computers and Stream Helper beside it.
 
 | Area | State |
 |---|---|
