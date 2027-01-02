@@ -84,7 +84,7 @@ fn open_read(path: &Path) -> Option<File> {
     options.open(path).ok()
 }
 
-fn read_file(path: &Path, error: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn read_file(path: &Path, error: &str) -> Result<Vec<u8>, String> {
     if !safe_path(path, false) {
         return Err(error.into());
     }

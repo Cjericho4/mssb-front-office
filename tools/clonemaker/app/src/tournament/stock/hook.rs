@@ -211,6 +211,28 @@ pub(super) fn graphics(root: &Path, name: &str) -> Result<(), String> {
     check_graphics(&all, name)
 }
 
+/// What older ways to start a league game left switched on: a texture code, a League texture pack.
+/// `settings` is the folder with GFX.ini, which is outside the user folder on some Linux systems.
+pub(crate) fn leftovers(root: &Path, settings: &Path) -> Result<(bool, bool), String> {
+    let games = game_settings(root)?;
+    let code = active_codes(&games)
+        .iter()
+        .any(|c| c.body.iter().any(|l| player_hook(l)));
+    let (Some(parent), Some(name)) = (
+        settings.parent(),
+        settings.file_name().and_then(|n| n.to_str()),
+    ) else {
+        return Err("Check the folder with Rio's settings.".into());
+    };
+    let mut all = ini(GRAPHICS_FILE, &config(parent, name, GRAPHICS_FILE)?);
+    all.extend(games);
+    let on = graphics_setting(&all, "HiresTextures")
+        .is_some_and(|(_, v)| v.eq_ignore_ascii_case("true") || v == "1");
+    let pack = graphics_setting(&all, "TexturePacksActiveBaseball")
+        .is_some_and(|(_, v)| v.split('|').any(|p| p.starts_with("League ")));
+    Ok((code, on && pack))
+}
+
 pub(crate) fn preflight(root: &Path, name: &str, rehearsal: bool) -> Result<(), String> {
     if rehearsal && !check_code(root)? {
         return Err("The saved Rio profile has no active Front Office texture code. For this private rehearsal enable the supplied 65 lines and save the settings on both machines.".into());

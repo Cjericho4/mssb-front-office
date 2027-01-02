@@ -16,6 +16,7 @@ mod season_overlay;
 mod season_reports;
 mod season_rio;
 mod selftest;
+mod setup_check;
 mod tournament;
 mod tournament_files;
 mod tournament_library;
@@ -253,6 +254,12 @@ fn main() {
             tournament::prepare_team_sheet,
             tournament_files::build_tournament_matchup,
             tournament_files::build_league_game,
+            setup_check::rio_folder,
+            setup_check::choose_rio_folder,
+            setup_check::use_usual_rio_folder,
+            setup_check::choose_setup_disc,
+            setup_check::check_setup_disc,
+            setup_check::check_setup,
             open_game,
             sources,
             native_draft_sources,

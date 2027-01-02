@@ -78,7 +78,7 @@ fn file_label(path: &Path) -> String {
     safe_name(stem.strip_suffix(".team").unwrap_or(stem))
 }
 
-fn store_entry(folder: &Path, stem: &str, json: &[u8]) -> io::Result<()> {
+pub(crate) fn store_entry(folder: &Path, stem: &str, json: &[u8]) -> io::Result<()> {
     fs::create_dir_all(folder)?;
     let mut tmp = tempfile::NamedTempFile::new_in(folder)?;
     tmp.write_all(json)?;
