@@ -39,6 +39,11 @@ function clubLink(id) {
   const club=context.clubs.get(id);
   return club ? el("span.who",{},crest(club),el("a",{href:link("club",id)},name(club.name))) : "No club";
 }
+// Only the short code is drawn. The full name is there for screen readers and as a tooltip.
+function codeLink(id) {
+  const club=context.clubs.get(id);
+  return el("a",{href:link("club",id),title:club.name},crest(club),el("span.hidden",{},club.name));
+}
 const playerLink=p=>el("a",{href:link("player",p.id)},p.number ? "#"+p.number+" " : "",name(p.name));
 
 /** columns: {head, title, cell(row,index), num, value(row)} A column with value() can be sorted. */
@@ -80,7 +85,7 @@ const innings=outs=>Math.floor(outs/3)+"."+outs%3;
 const statColumns=(pick,games=true)=>[
   ...(games ? [["G","Games",r=>r.games]] : []),
   ["AB","At bats",r=>r.ab],["H","Hits",r=>r.hits],["HR","Home runs",r=>r.hr],["RBI","Runs batted in",r=>r.rbi],["BB","Walks",r=>r.walks],
-  ["AVG","Batting average",average,averageText],["IP","Innings pitched",r=>r.outs,r=>r.outs ? innings(r.outs) : "–"],["K","Strikeouts as pitcher",r=>r.strikeouts]
+  ["AVG","Batting average",average,averageText],["IP","Innings pitched",r=>r.outs,r=>r.outs ? innings(r.outs) : "–"],["K","Strikeouts as pitcher",r=>r.strikeouts,r=>r.outs || r.strikeouts ? r.strikeouts : "–"]
 ].map(([head,title,value,show=value])=>({head,title,num:true,value:r=>value(pick(r)),cell:r=>show(pick(r))}));
 const legend=()=>el("p.small",{},"G games, AB at bats, H hits, HR home runs, RBI runs batted in, BB walks, AVG batting average, IP innings pitched, K strikeouts as pitcher.");
 
@@ -134,8 +139,7 @@ function leaguePage(data) {
   const players=table("Player stats",[
     {head:"Player",value:r=>r.name,cell:playerLink},
     {head:"Character",value:r=>r.charName ?? "",cell:r=>r.charName ?? "–"},
-    {head:"Club",value:r=>context.clubs.get(r.club)?.code ?? "",cell:r=>r.club ? el("a",{href:link("club",r.club),title:context.clubs.get(r.club).name},crest(context.clubs.get(r.club)),
-      el("span.skip",{},context.clubs.get(r.club).name)) : "–"},
+    {head:"Club",value:r=>context.clubs.get(r.club)?.code ?? "",cell:r=>r.club ? codeLink(r.club) : "–"},
     ...statColumns(r=>r)
   ],data.players,{limit:15});
   const search=el("input",{type:"search",autocomplete:"off",oninput:e=>{
@@ -190,8 +194,8 @@ function playerPage(data) {
   const p=data.player, t=data.totals;
   const log=table("Games of "+p.name,[
     {head:"Game",cell:r=>name(r.round)},
-    {head:"Club",cell:r=>el("a",{href:link("club",r.club),title:context.clubs.get(r.club).name},crest(context.clubs.get(r.club)),el("span.skip",{},context.clubs.get(r.club).name))},
-    {head:"Against",cell:r=>el("span",{},r.home ? "" : "at ",name(context.clubs.get(r.opponent).name))},
+    {head:"Club",cell:r=>codeLink(r.club)},
+    {head:"Against",cell:r=>el("span.who",{},codeLink(r.opponent),r.home ? "" : "away")},
     {head:"Score",cell:r=>el("span",{},el(r.runs>r.allowed ? "b.mark" : "b",{},r.runs===r.allowed ? "T" : r.runs>r.allowed ? "W" : "L")," "+r.runs+"–"+r.allowed)},
     ...statColumns(r=>r,false)
   ],data.log);

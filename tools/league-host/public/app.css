@@ -9,7 +9,7 @@
 [data-theme=light] {
   color-scheme: light;
   --page: #f5f0e1; --board: #fffdf5; --board-2: #ece5d0; --line: #cfc5a8; --row: #f3eddb;
-  --text: #16291f; --dim: #4b6154; --lamp: #a36a00; --tile: #e4ecdf; --link: #0f5f45;
+  --text: #16291f; --dim: #4b6154; --lamp: #855400; --tile: #e4ecdf; --link: #0f5f45;
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 4rem; }
@@ -36,8 +36,10 @@ h3 { font: 700 1.05rem/1.3 var(--head); margin: 1.4rem 0 .5rem; }
 p { margin: 0 0 .8rem; max-width: 68ch; }
 .note, .small { color: var(--dim); }
 .small { font-size: .875rem; }
+div + .small, ul + .small { margin-top: .7rem; }
 /* A name may be written right to left. It must not turn the text around it. */
-bdi { unicode-bidi: isolate; overflow-wrap: anywhere; }
+bdi { unicode-bidi: isolate; overflow-wrap: break-word; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .title { display: flex; gap: 1rem; align-items: center; }
 .title .crest { font-size: 1.35rem; }
 
@@ -48,6 +50,7 @@ th, td { padding: .55rem .7rem; text-align: left; border-top: 1px solid var(--li
 thead th { border-top: 0; color: var(--dim); font-weight: 600; font-size: .875rem; background: var(--board-2); }
 tbody th { font-weight: 600; }
 .num { text-align: right; }
+.who bdi { min-width: 0; }
 tbody tr:hover > * { background: var(--row); }
 .stick { position: sticky; left: 0; background: var(--board); z-index: 1; }
 thead .stick { background: var(--board-2); }

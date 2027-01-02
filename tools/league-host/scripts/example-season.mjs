@@ -2,6 +2,9 @@
 // It uses the app's own rules, so Front Office can open the file too. No game was played for it.
 // It also holds things that must never be published: practice games, open trades, file fingerprints.
 import {writeFileSync} from "node:fs";
+import {hasApp} from "./sync-rules.mjs";
+
+if (!hasApp()) throw Error("This only works inside the Front Office repository.");
 
 // The same file every time.
 let state=20270101;
