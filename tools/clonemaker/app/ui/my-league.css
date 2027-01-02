@@ -9,3 +9,5 @@
 .ml-own { background:var(--ice-soft); color:#132c47; }
 .my-league .lm-rail .lm-cardtext { gap:2px; }
 .my-league .lm-rail .lm-cardtext small { margin:0; }
+.my-league .sd-pair { align-items:start; }
+.my-league .sd-detail { align-content:start; }

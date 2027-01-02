@@ -162,6 +162,18 @@ function leaguePage(data) {
   ];
 }
 
+/** The address for "My league" in Front Office. */
+function joinLine(club) {
+  const address=location.origin+link("club",club.id);
+  const copy=el("button",{type:"button",onclick:async()=>{
+    try {
+      await navigator.clipboard.writeText(address);
+      copy.textContent="Copied";
+    } catch { copy.textContent="Select it and copy it yourself"; }
+  }},"Copy");
+  return el("p.join",{},"Play in this league? Copy this address into Front Office → My league. ",el("code",{},address)," ",copy);
+}
+
 function clubPage(data) {
   const {club,standing}=data;
   const who=p=>el("span",{},playerLink(p),p.captain ? el("span.mark",{title:"Captain"}," C") : "",p.superstar ? el("span.mark",{title:"Superstar"}," ★") : "");
@@ -180,6 +192,7 @@ function clubPage(data) {
     el("div.title",{},crest(club),el("h1",{},name(club.name))),
     facts([["Rank",(standing.tied ? "T" : "")+standing.rank],["Record",record(standing)],["Runs",standing.runs+" : "+standing.allowed],
       ...(stadium ? [["Stadium",stadium]] : []),...(club.rioName ? [["Rio user",name(club.rioName)]] : [])]),
+    joinLine(club),
     ...section("roster","Roster",roster.node,
       el("p.small",{},"The stats are for this club only. C is the captain, ★ a Superstar. ",
         el("a",{href:api+"/"+context.season+"/rosters/"+club.id+".json",download:club.code+" roster.json"},"Save the roster file for Rio"),".")),

@@ -325,11 +325,11 @@ h2, h3, p { margin-top: 0; }
 .ic { flex: none; display: block; }
 .soon { font: 500 10px/1 var(--sans); font-style: normal; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--rail-dash); color: var(--rail-dim); white-space: nowrap; }
 .pages { display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--rail-deep); }
-.pages button { display: flex; align-items: center; gap: 6px; border: 0; border-radius: 6px; background: transparent; color: var(--rail-dim); padding: 4px 10px; white-space: nowrap; }
+.pages button { display: flex; align-items: center; gap: 6px; border: 0; border-radius: 6px; background: transparent; color: var(--rail-dim); padding: 4px 8px; white-space: nowrap; }
 .pages button:disabled { opacity: 1; }
 .pages button.on { background: var(--rail-2); color: var(--rail-text); }
 @media (max-width: 1100px) { .pages .soon { display: none; } }
-@media (max-width: 1160px) { .pages button:not([data-open-league],[data-open-my-league]) span { display: none; } }
+@media (max-width: 1260px) { .pages button:not([data-open-league],[data-open-my-league]) span { display: none; } }
 @media (max-width: 900px) { .pages span { display: none; } }
 /* glass controls over the stage */
 .glass { background: rgb(8 12 20 / .55); backdrop-filter: blur(6px); border-radius: 10px; color: #fff; }
