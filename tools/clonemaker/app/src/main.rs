@@ -2,6 +2,7 @@
 //! core (`tools/clonemaker/core`, `api::Core`) as described in `tools/clonemaker/API.md`.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod league_site;
 mod native_launch;
 mod planner_textures;
 mod portrait_assets;
@@ -221,6 +222,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             rio_teams::rio_team_image,
+            league_site::read_league_site,
+            league_site::open_league_site,
             portraits::load_roster_portraits,
             portrait_assets::prepare_custom_portraits,
             portrait_assets::load_custom_portrait_asset,
