@@ -2,6 +2,7 @@ import {positions} from "../ui/rio-roster.mjs";
 import {rosterPack,stockLogos} from "../ui/stock-results.mjs";
 import {startingHud} from "../ui/stock-hud.mjs";
 import {encodeRio,sha256} from "../ui/sha256.mjs";
+import {setHands} from "../ui/league-book.mjs";
 import {sampleSeason,makeLineup,changePlayer,saveSnapshot} from "../ui/season-match.mjs";
 
 // The field names and values of a 0a frame come from recorded Rio 2.3.0 Fast Reset games.
@@ -14,18 +15,20 @@ function freshStats(pitcher) {
       Stamina:10,"Was Pitcher":Number(pitcher),"Batters Per Position":[],"Batter Outs Per Position":[],"Outs Per Position":[]}};
 }
 
-export function fixture({cpu=false,rosters=false,menu=rosters,rehearsal=cpu,mercy=false}={}) {
+/** sameHands gives the two DKs of the home club the same hands. version is the one of the private test build. */
+export function fixture({cpu=false,rosters=false,menu=rosters,rehearsal=cpu,mercy=false,sameHands=false,version}={}) {
   let book=sampleSeason();
   const game=book.games[0];
+  if (sameHands) book=setHands(book,book.teams[1].rows[4].playerId,0,0);
   book=changePlayer(book,game.away,4,{captain:true});
   const {lineup}=makeLineup(book,game,{stadium:book.venues[game.venueTeam].stadium,starSkills:true,mercy,
-    rehearsal,tagSetId:rehearsal?-1:71,...(menu?{startMethod:rosters?"rosters":"menu"}:{}),
+    rehearsal,tagSetId:rehearsal?-1:71,...(menu?{startMethod:rosters?"rosters":"menu"}:{}),...(version?{version}:{}),
     home:{logo:0,player:cpu?"CPU":"Harbor",port:cpu?5:1},away:{logo:32,player:"Summit",port:0}});
   book=saveSnapshot(book,game,lineup);
   const pack=rosters ? rosterPack(lineup) : {packSha256:"a".repeat(64),...(menu ? {lineupSha256:"b".repeat(64)} : {hudSha256:sha256(encodeRio(startingHud(lineup)))})};
   book.games[0].pack=pack;
   const matchup={format:"mssb-stock-matchup-v1",lineup,...pack};
-  const common={GameID:"46bdc3ebb41bf",Version:"2.3.0",TagSetID:lineup.tagSetId,StadiumID:lineup.stadium,
+  const common={GameID:"46bdc3ebb41bf",Version:lineup.version,TagSetID:lineup.tagSetId,StadiumID:lineup.stadium,
     "Loaded from HUD":Number(!menu),"Innings Selected":9,"Away Score":3,"Home Score":1};
   const stats={},rows={};
   for (const [index,label] of ["Away","Home"].entries()) {

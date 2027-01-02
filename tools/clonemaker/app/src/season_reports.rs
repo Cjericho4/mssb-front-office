@@ -7,6 +7,8 @@ use std::{
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 
+/// Quick Match came with this Rio. Only a game from rosters can be from it.
+const QUICK_MATCH_VERSION: &str = "2.3.2";
 const LIMIT: u64 = 16 * 1024 * 1024;
 const FOLDER: &str =
     "Select the local Project Rio user folder. Avoid links and redirected folders.";
@@ -140,7 +142,9 @@ fn read_game(root: &Path, finished: bool) -> Result<Value, String> {
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         })
         .ok_or(HUD)?;
-    if hud["Version"] != "2.3.0" || !hud["Away Roster 0"]["CharID"].is_string() {
+    if !(hud["Version"] == "2.3.0" || hud["Version"] == QUICK_MATCH_VERSION)
+        || !hud["Away Roster 0"]["CharID"].is_string()
+    {
         return Err(HUD.into());
     }
     let report = if finished {
@@ -225,8 +229,15 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
     let pitcher = hud["Pitcher Roster Loc"].as_u64()?;
     let event = hud["Event Num"].as_str()?;
     let number = event.strip_suffix(['a', 'b'])?;
+    let quick_match =
+        lineup["startMethod"] == "rosters" && lineup["version"] == QUICK_MATCH_VERSION;
+    let version = if quick_match {
+        QUICK_MATCH_VERSION
+    } else {
+        "2.3.0"
+    };
     if hud["GameID"] != live_id
-        || hud["Version"] != "2.3.0"
+        || hud["Version"] != version
         || hud["Innings Selected"] != 9
         || hud["StadiumID"].as_str()? != lineup["stadium"].as_str()?
         || hud["TagSetID"].as_i64()? != lineup["tagSetId"].as_i64()?
@@ -298,8 +309,8 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
             return None;
         }
     }
-    // A game from rosters always has them.
-    if lineup["startMethod"] == "rosters" && ids != Some(true) {
+    // The private test build, which calls itself 2.3.0, always writes them.
+    if lineup["startMethod"] == "rosters" && !quick_match && ids != Some(true) {
         return None;
     }
     let batting = &lineup[["away", "home"][half as usize]]["players"];
@@ -661,7 +672,7 @@ mod tests {
     }
 
     #[test]
-    fn a_game_from_rosters_is_new_and_has_every_player_id() {
+    fn a_game_from_rosters_is_new_and_has_every_player_id_or_none() {
         let (mut hud, mut lineup) = pair();
         for (key, label) in [("away", "Away"), ("home", "Home")] {
             for i in 0..9 {
@@ -674,6 +685,9 @@ mod tests {
         assert!(project_frame(&hud, &lineup, "abc").is_none());
         hud["Loaded from HUD"] = json!(0);
         assert!(project_frame(&hud, &lineup, "abc").is_some());
+        let mut released = lineup.clone();
+        released["version"] = json!("2.3.2");
+        assert!(project_frame(&hud, &released, "abc").is_none());
         for label in ["Away", "Home"] {
             for i in 0..9 {
                 hud[format!("{label} Roster {i}")]
@@ -683,6 +697,13 @@ mod tests {
             }
         }
         assert!(project_frame(&hud, &lineup, "abc").is_none());
+        // The released Rio 2.3.2 writes none. All or none is still the rule there.
+        let mut quick = hud.clone();
+        quick["Version"] = json!("2.3.2");
+        assert!(project_frame(&quick, &released, "abc").is_some());
+        assert!(project_frame(&quick, &lineup, "abc").is_none());
+        quick["Home Roster 3"]["Player ID"] = json!("home-3");
+        assert!(project_frame(&quick, &released, "abc").is_none());
         lineup["startMethod"] = json!("menu");
         assert!(project_frame(&hud, &lineup, "abc").is_some());
         let bytes = crate::tournament::encode_rio_matchup(lineup.clone()).unwrap();

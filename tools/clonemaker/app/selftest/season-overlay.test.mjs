@@ -51,6 +51,13 @@ test("official opening frame uses roster indices even when the board reverses it
   assert.equal(frame.away.score,2);
 });
 
+test("labels follow a Quick Match of Rio 2.3.2, and no other start of that version",()=>{
+  const {lineup,score,liveId}=fixture();
+  assert.equal(overlayState({...lineup,version:"2.3.2"},score,liveId),null);
+  assert.equal(overlayState({...lineup,version:"2.3.2",startMethod:"menu"},score,liveId),null);
+  assert.equal(overlayState({...lineup,version:"2.3.2",startMethod:"rosters"},score,liveId).batter.playerId,"PIN5");
+});
+
 test("same-name duplicates keep slot identity through a pitcher change",()=>{
   const {lineup,score,liveId}=fixture();
   const copy=(side,n,i,j)=>{

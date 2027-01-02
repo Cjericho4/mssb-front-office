@@ -15,8 +15,12 @@ export const stockStadiums = Object.freeze([
   "Mario Stadium","Bowser Castle","Wario Palace","Yoshi Park","Peach Garden","DK Jungle"
 ]);
 
-// Without a start method the game starts from a Fast Reset file. "rosters" needs a Rio that starts a new game from two roster files.
+// Without a start method the game starts from a Fast Reset file. "rosters" is Rio's Quick Match: a new game from two roster files.
 export const newGameMethods = Object.freeze(["menu","rosters"]);
+// Quick Match came with Rio 2.3.2. Before that, a private test build did the same and called itself 2.3.0.
+export const quickMatchVersion = "2.3.2";
+export const versionFits = lineup => lineup.version === "2.3.0" ||
+  (lineup.startMethod === "rosters" && lineup.version === quickMatchVersion);
 
 const integer = (n,max) => Number.isInteger(n) && n >= 0 && n <= max;
 const text = s => typeof s === "string" && s.length > 0 && s.trim() === s && !/\p{Cc}/u.test(s);
@@ -87,9 +91,9 @@ export function ensureBootSupported(lineup) {
 export function validateLineup(lineup) {
   check(lineup && (!Object.hasOwn(lineup,"startMethod") || newGameMethods.includes(lineup.startMethod)),"Check the start method.");
   check(lineup?.format === "mssb-stock-lineup-v1" && lineup.confirmed === true &&
-    lineup.version === "2.3.0" && text(lineup.bookId) && text(lineup.gameId) &&
+    versionFits(lineup) && text(lineup.bookId) && text(lineup.gameId) &&
     typeof lineup.startGameId === "string" && /^[1-9a-f][0-9a-f]{0,12}$/.test(lineup.startGameId),
-    "Use a confirmed Rio 2.3.0 lineup with a starting game ID.");
+    "Use a confirmed lineup for a supported Rio version with a starting game ID.");
   const {away,home,tagSetId,rehearsal,starSkills,mercy} = lineup;
   check(text(away?.teamId) && text(home?.teamId) && away.teamId !== home.teamId &&
     away.player !== home.player && (away.port === 0) !== (home.port === 0),

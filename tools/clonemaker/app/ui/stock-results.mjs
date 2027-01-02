@@ -1,4 +1,4 @@
-import {stockCharacters,stockHands,newGameMethods,validateLineup,ensureBootSupported} from "./stock-hud.mjs";
+import {stockCharacters,stockHands,newGameMethods,quickMatchVersion,versionFits,validateLineup,ensureBootSupported} from "./stock-hud.mjs";
 import {encodeRio,sha256} from "./sha256.mjs";
 import {reviewPitching} from "./season-series.mjs";
 import {validateBook} from "./league-book.mjs";
@@ -44,16 +44,16 @@ export function checkPack(lineup,pack) {
   return key;
 }
 
-// A Rio that starts games from rosters can copy each roster's "Player ID" to the player's row. That is the
-// only way to notice that two copies of a character with the same hands were swapped before the game.
-// Released versions write no IDs, so none at all is fine, except in a game from rosters. A part of them, or a wrong one, is not.
+// A private build of Rio copies each roster's "Player ID" to the player's row. Released versions write no IDs,
+// so none at all is fine: the confirmed batting order decides then. A part of them, or a wrong one, is not.
 export function checkPlayerIds(lineup,rows,file="Rio file") {
   const name=p=>(p.number ? "#"+p.number+" " : "")+(p.displayName || p.character);
   const all=["away","home"].flatMap(side=>lineup[side].players.map((p,i)=>
     ({p,id:rows?.[(side==="away" ? "Away" : "Home")+" Roster "+i]?.["Player ID"],
       spot:(lineup[side].displayName || "The "+side+" club")+", batter "+(i+1)})));
   if (all.every(r=>r.id===undefined)) {
-    check(lineup.startMethod!=="rosters","The "+file+" has no player IDs. Rio did not start this game from the two rosters.");
+    check(lineup.startMethod!=="rosters" || lineup.version===quickMatchVersion,
+      "The "+file+" has no player IDs. This matchup is for the private test build of Rio, which writes them. For Quick Match in Rio "+quickMatchVersion+", confirm the lineup again.");
     return false;
   }
   const next=" Compare the original Rio files with the confirmed lineup. Do not record this game before you know why.";
@@ -64,6 +64,21 @@ export function checkPlayerIds(lineup,rows,file="Rio file") {
       (other ? name(other.p) : "a player who is not in this lineup")+"."+next);
   }
   return true;
+}
+
+/**
+ * Copies on one club that no value in Rio's files tells apart once the game runs. Without player IDs, only the
+ * positions at the first pitch can show an exchange. If two of them traded batting spot and position, nothing does.
+ */
+export function sameCopies(lineup) {
+  return ["away","home"].flatMap(side=>{
+    const groups=new Map();
+    for (const p of lineup[side].players) {
+      const key=[p.sourceCharId,p.battingHand,p.fieldingHand,p.captain,p.superstar].join();
+      groups.set(key,[...groups.get(key) ?? [],p]);
+    }
+    return [...groups.values()].filter(players=>players.length>1).map(players=>({side,players}));
+  });
 }
 
 export function checkOpening(lineup,event) {
@@ -174,7 +189,7 @@ export function readStockEvidence(game, {report,hud}, book) {
   const lineup = game?.lineup;
   check(game && !game.result && lineup?.format === "mssb-stock-lineup-v1" &&
     lineup.confirmed === true && (!book || lineup.bookId === book.id) && lineup.gameId === game.id &&
-    lineup.version === "2.3.0" && (lineup.away?.port === 0) !== (lineup.home?.port === 0) &&
+    versionFits(lineup) && (lineup.away?.port === 0) !== (lineup.home?.port === 0) &&
     lineup.away?.player !== lineup.home?.player &&
     [game.away,game.home].every(id => id === lineup.away?.teamId || id === lineup.home?.teamId),
     "Choose an unplayed game with a confirmed stock lineup.");
@@ -210,7 +225,8 @@ export function readStockEvidence(game, {report,hud}, book) {
     report.GameID === hud.GameID && (lineup.rioGameId === undefined || lineup.rioGameId === report.GameID),
     "Use matching final Rio game IDs.");
   check(Object.keys(report["Character Game Stats"] ?? {}).length === 18, "Check all 18 roster rows.");
-  check(checkPlayerIds(lineup,hud,"final HUD")===checkPlayerIds(lineup,report["Character Game Stats"],"final report"),
+  const byId=checkPlayerIds(lineup,hud,"final HUD");
+  check(byId===checkPlayerIds(lineup,report["Character Game Stats"],"final report"),
     "Only one of the two files has player IDs. Use the final HUD and the report of the same game.");
   checkFinish(report,hud);
   if (game.seriesId) checkOpening(lineup,report.Events[0]);
@@ -219,7 +235,7 @@ export function readStockEvidence(game, {report,hud}, book) {
     [lineup.home.teamId, sideResult("Home",lineup.home,report,hud,fresh && !rehearsal)]
   ]);
   const away = sides.get(game.away), home = sides.get(game.home);
-  const result = {stock:true,rehearsal,gameId:report.GameID,away:away.score,home:home.score,
+  const result = {stock:true,rehearsal,matchedBy:byId ? "playerId" : "battingOrder",gameId:report.GameID,away:away.score,home:home.score,
     lines:[...away.lines,...home.lines]};
   const recorded={...game,result};
   if (game.seriesId) {

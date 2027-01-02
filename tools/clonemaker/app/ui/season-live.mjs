@@ -8,6 +8,37 @@ export const liveId=value=>typeof value==="string" && /^[1-9a-f][0-9a-f]{0,12}$/
 function check(ok,reason) {
   if (!ok) throw Error(reason);
 }
+const onOff=value=>value===1 || value===true ? "on" : "off";
+const called=p=>(p.number ? "#"+p.number+" " : "")+p.displayName;
+
+// In Quick Match people choose these by hand in the lobby, so say which one is wrong.
+function checkLobby(l,hud) {
+  const again=" Stop this game. Correct it in the lobby and start again.";
+  for (const [name,actual,wanted] of [
+    ["Game Mode ID",hud.TagSetID,l.tagSetId],["Stadium",hud.StadiumID,l.stadium],["Innings",hud["Innings Selected"],9],
+    ["Star skills",onOff(hud["Star Skills On"]),onOff(l.starSkills)],["Mercy",onOff(hud["Mercy On"]),onOff(l.mercy)],
+    ["Home team",hud["Home Player"],l.home.player],["Away team",hud["Away Player"],l.away.player]
+  ]) check(actual===wanted,name+" is "+actual+" in Rio. The confirmed matchup has "+wanted+"."+again);
+  for (const [side,label] of [["away","Away"],["home","Home"]]) {
+    const logo=stockLogos[l[side].logo];
+    check(hud[label+" Logo"]===logo,l[side].displayName+" has the logo "+hud[label+" Logo"]+" in Rio. The confirmed matchup has "+logo+
+      ". Save the roster from this matchup again. Then start the game again.");
+  }
+}
+
+// Names what differs. Two copies of a character that changed batting spots show up by their positions.
+function rowProblem(club,i,p,players,row) {
+  const spot=club+", batter "+(i+1)+" ("+called(p)+")";
+  const facts=[["character","CharID",p.character],["Superstar","Superstar",Number(p.superstar)],["captain","Captain",Number(p.captain)],
+    ["batting hand","Batting Hand",p.battingHand],["throwing hand","Fielding Hand",p.fieldingHand],
+    ["position","Fielding Position",positions[p.fieldingPosition]]].filter(([,key,value])=>row?.[key]!==value);
+  if (!facts.length) return spot+": check the selected HUD.";
+  const text=value=>value===undefined ? "missing" : value===1 ? "yes" : value===0 ? "no" : value;
+  const list=facts.map(([name,key,value])=>name+" is "+text(row?.[key])+" in Rio and "+text(value)+" in the confirmed lineup").join("; ");
+  const other=facts.some(([name])=>name==="position") && players.find(q=>q!==p && q.sourceCharId===p.sourceCharId &&
+    row["CharID"]===p.character && positions[q.fieldingPosition]===row["Fielding Position"]);
+  return spot+": "+list+"."+(other ? " That is the position of "+called(other)+", also "+p.character+". The two may have changed places." : "");
+}
 
 export function discardAttempt(book,g) {
   const id=g.liveId ?? g.result?.gameId;
@@ -41,6 +72,7 @@ export function linkGame(book,g,hud) {
 export function checkLiveStart(l,hud) {
   validateSnapshot(l);
   if (!l.startMethod) ensureBootSupported(l);
+  if (l.startMethod==="rosters" && hud?.Version===l.version && hud["Loaded from HUD"]===0) checkLobby(l,hud);
   check(liveId(hud?.GameID) && hud.GameID!==l.startGameId && hud["Loaded from HUD"]===Number(!l.startMethod) &&
     hud.Version===l.version && hud.TagSetID===l.tagSetId && hud.StadiumID===l.stadium &&
     hud["Innings Selected"]===9 && hud["Mercy On"]===Number(l.mercy) &&
@@ -61,7 +93,8 @@ export function checkLiveStart(l,hud) {
       check(row?.RosterID===i && row.Team===(side==="away" ? "0" : "1") &&
         row.CharID===p.character && row.Superstar===Number(p.superstar) && row.Captain===Number(p.captain) &&
         row["Batting Hand"]===p.battingHand && row["Fielding Hand"]===p.fieldingHand &&
-        row["Fielding Position"]===positions[p.fieldingPosition],"Live lineup differs at "+key+". Check the selected HUD.");
+        row["Fielding Position"]===positions[p.fieldingPosition],
+        "Live lineup differs at "+key+". "+rowProblem(expected.displayName,i,p,expected.players,row));
     }
   }
   return hud.GameID;
