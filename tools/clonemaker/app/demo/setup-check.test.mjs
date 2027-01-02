@@ -41,7 +41,7 @@ const headline=text=>pg.waitForFunction(t=>document.querySelector(".sc-head h3")
 const focus=()=>pg.evaluate(()=>window.dispatchEvent(new Event("focus")));
 
 await pg.goto("https://test.local");
-const mount=(more={})=>pg.evaluate(async ({league,more})=>{
+const mount=(more={},confirmed=null)=>pg.evaluate(async ({league,more,confirmed})=>{
   const {setupCheck}=await import("/setup-check.mjs");
   const tag=(type,text="",cls="")=>{const n=document.createElement(type);if (text!=="") n.textContent=text;n.className=cls;return n;};
   const group=(cls,...nodes)=>{const n=tag("div","",cls);n.append(...nodes);return n;};
@@ -50,7 +50,7 @@ const mount=(more={})=>pg.evaluate(async ({league,more})=>{
   const invoke=async (op,arg)=>{
     window.calls.push(op);
     if (window.broken) throw "no answer";
-    if (op==="check_setup") return structuredClone(window.seen);
+    if (op==="check_setup") {window.asked=arg.rosters;return structuredClone(window.seen);}
     if (op==="use_usual_rio_folder") {
       window.used=arg.path;
       window.seen={...window.seen,folder:"found",path:arg.path,places:[],inside:{lastGame:{state:"none",version:null},rostersFolder:true,
@@ -73,10 +73,10 @@ const mount=(more={})=>pg.evaluate(async ({league,more})=>{
   const dialog=tag("dialog","","league-manager"), page=group("lm-page");
   const rail=group("lm-rail",tag("strong","Sample League"));
   dialog.append(group("lm-header",tag("strong","Front Office")),group("lm-main",rail,group("lm-panel",note,page)));
-  page.append(tag("h2","My league"),setupCheck({tag,group,button,invoke,message},{...league,...more}));
+  page.append(tag("h2","My league"),setupCheck({tag,group,button,invoke,message,...(confirmed ? {gameRosters:()=>confirmed} : {})},{...league,...more}));
   document.body.append(dialog);
   dialog.showModal();
-},{league,more});
+},{league,more,confirmed});
 
 try {
   await pg.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async t=>{window.copied=t;}}}));
@@ -151,6 +151,15 @@ try {
   await headline("4 things to do before you play");
   assert.equal(await check.locator("img").count(),0);
   assert.match(await check.locator("[data-check=roster]").textContent(),/<img src=x/);
+
+  // The confirmed lineups of a matchup file count more than the website's.
+  await mount();
+  await headline("4 things to do before you play");
+  assert.deepEqual(await pg.evaluate(()=>window.asked),Object.values(league.rosters));
+  await mount({},{opponent:null,files:[{Name:"Confirmed"}]});
+  await headline("4 things to do before you play");
+  assert.deepEqual(await pg.evaluate(()=>window.asked),[{Name:"Confirmed"}]);
+  assert.equal(await check.locator("[data-check=opponent]").count(),0);
 
   // A failed check never leaves an old "ready" on top.
   await pg.evaluate(()=>{window.broken=true;});

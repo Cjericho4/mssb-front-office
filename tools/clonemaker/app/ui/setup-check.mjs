@@ -18,8 +18,12 @@ export function nextOpponent(league) {
   return game ? (game.away===league.clubId ? game.home : game.away) : null;
 }
 
-/** The two roster files of the next game, as the league has them. The first is the player's own. */
-function leagueRosters(league) {
+/**
+ * The roster files of the next game, as the website has them: the player's own, then the opponent's if there is one.
+ * "My next game" knows better if the player opened the organizer's matchup file: ctx.gameRosters() can return
+ * the same shape with the confirmed lineups.
+ */
+export function leagueRosters(league) {
   const has=id=>typeof id==="string" && Object.hasOwn(plain(league.rosters),id) ? league.rosters[id] : null;
   const opponent=nextOpponent(league), theirs=opponent===league.clubId ? null : has(opponent);
   return {opponent:theirs && opponent,files:[has(league.clubId) ?? null,...(theirs ? [theirs] : [])]};
@@ -97,8 +101,8 @@ function discLine({disc}) {
     known==="unchecked" ? [] : [["disc",known==="none" ? "Choose your disc…" : "Choose another disc…"]]);
 }
 
-function rosterLines(league,inside) {
-  const {opponent}=leagueRosters(league), own=clubName(league,league.clubId,"your club");
+function rosterLines(league,inside,opponent) {
+  const own=clubName(league,league.clubId,"your club");
   const old=league.stale ? ["The league's website did not answer, so this compares with the copy from last time."] : [];
   const title="Your roster in Rio", next="Go to “My next game” on this page. It puts the right file there.";
   if (!inside) return [line("roster",title,"todo","Choose Rio's folder first.","not checked, no folder")];
@@ -148,8 +152,8 @@ function modeLine(league) {
 }
 
 /** One entry for each line of the checklist. seen is the answer of check_setup. */
-export function setupLines(league,seen) {
-  return [folderLine(seen),versionLine(league,seen.inside),discLine(seen),...rosterLines(league,seen.inside),
+export function setupLines(league,seen,{opponent}=leagueRosters(league)) {
+  return [folderLine(seen),versionLine(league,seen.inside),discLine(seen),...rosterLines(league,seen.inside,opponent),
     ...(seen.inside ? [leftoverLine(seen.inside)] : []),modeLine(league)];
 }
 
@@ -222,8 +226,9 @@ export function setupCheck(ctx,league) {
     try {
       do {
         again=false;
-        const seen=await invoke("check_setup",{rosters:leagueRosters(league).files});
-        draw(setupLines(league,seen));
+        const game=ctx.gameRosters?.() ?? leagueRosters(league);
+        const seen=await invoke("check_setup",{rosters:game.files});
+        draw(setupLines(league,seen,game));
         if (seen.disc.state==="unchecked") void readDisc();
       } while (again);
     } catch {
