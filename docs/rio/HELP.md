@@ -41,7 +41,7 @@ A private client starts a new match from two roster files, without the menus: in
 
 **What it leaves to the lobby:** menu bans, automatic Superstars, assist settings, drop spots, the level of the CPU. It refuses Toy Field and the night version of Mario Stadium, because it cannot start them.
 
-**Front Office is ready for these games.** It has a third way to start a game, *Rio rosters*, beside Fast Reset and the menus: no pack, no disc and no texture code, one fingerprint for the lineup, and player IDs required ([steps](../../tools/clonemaker/app/docs/rio-rosters.md#play-a-game-from-rosters)). It checks all 18 IDs at the start and at the end of a game. So it notices when two copies of a character changed places, which no value in today's files can show.
+**Front Office is ready for these games.** It has a third way to start a game, *Quick Match*, beside Fast Reset and the menus: no pack, no disc and no texture code, and one fingerprint for the lineup ([steps](../../tools/clonemaker/app/docs/rio-rosters.md#play-a-game-with-quick-match)). If Rio writes player IDs, it checks all 18 at the start and at the end of a game. The released 2.3.2 writes none. Front Office then goes by the batting order, and [one exchange of two copies](../../tools/clonemaker/app/docs/rio-rosters.md#copies-of-a-character) cannot be noticed.
 
 ## 4. Looks that follow a player
 Page with all details: [player-looks](fixes/player-looks.md).

@@ -12,7 +12,7 @@ How the parts work:
 
 | Part | Document |
 |---|---|
-| Roster files: writing them, reading them back, the extra keys, the looks folder | [rio-rosters.md](../../tools/clonemaker/app/docs/rio-rosters.md) |
+| Roster files: writing them, reading them back, the extra keys, the uniforms folder, Quick Match | [rio-rosters.md](../../tools/clonemaker/app/docs/rio-rosters.md) |
 | The whole of Front Office: data, IDs, a game from draft to standings | [README of the repository](../../README.md) |
 | The fixes and prototypes, one page each | [fixes](fixes/README.md) |
 | Labels for batter, pitcher and runners on stream | [stock-overlay.md](../../tools/clonemaker/app/docs/stock-overlay.md) |

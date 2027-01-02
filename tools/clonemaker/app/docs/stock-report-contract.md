@@ -18,7 +18,7 @@ On each streaming computer select **Open matchup… → Capture opening… → W
 
 The watcher waits up to 15 minutes. It accepts a new game ID at event `0a`. Rio creates that event on the first pitch or pickoff. See `MSB_StatTracker.cpp` lines 306–325. The watch rejects a later event. It ignores the game that was in the decoded file when you started the watch. Use **Stop watching** to cancel.
 
-Require `Loaded from HUD = 1` for Fast Reset. Require `0` for the menu pilot and for a game from rosters. A game from rosters has no pack to verify, but it needs all 18 player IDs. Check the initial batter, pitcher, both captains, all field positions, hands, Stars, settings, ports and logos. Compare the ID with the opponent. From the schedule, confirm **Link game** only after the comparison. A receiver saves the checked opening automatically on that device. Reopen the same matchup to resume. One opening can be saved at a time. Use **Game aborted** only if the game stopped before completion. An abort or practice reset discards that Rio game ID in this copy of the season. Keep the original backup if you need to review it.
+Require `Loaded from HUD = 1` for Fast Reset. Require `0` for the menu pilot and for a Quick Match. A Quick Match has no pack to verify. See [Quick Match](rio-rosters.md#copies-of-a-character) for copies of a character. Check the initial batter, pitcher, both captains, all field positions, hands, Stars, settings, ports and logos. Compare the ID with the opponent. From the schedule, confirm **Link game** only after the comparison. A receiver saves the checked opening automatically on that device. Reopen the same matchup to resume. One opening can be saved at a time. Use **Game aborted** only if the game stopped before completion. An abort or practice reset discards that Rio game ID in this copy of the season. Keep the original backup if you need to review it.
 
 Only an offline Fast Reset rehearsal can import a finished result without this link. A rehearsal cannot change the standings or player totals.
 
@@ -43,7 +43,7 @@ Use the final `HudFiles/decoded.hud.json` and the decoded report from `StatFiles
 - Check all 18 roster rows. Team is the string `"0"` for Away and `"1"` for Home. Match each numeric RosterID from 0 through 8. Check character, hands, captain and Superstar. Fielding position can change during play.
 - Assign each line to the confirmed player ID and game-time club. Keep the original score and pitch counts. Count the same Rio game only once. Never use a current club list to reconstruct an old lineup after a trade.
 
-Rio does not record league player IDs. These checks cannot authenticate a file or distinguish an exchange of otherwise identical rows. Stop if the confirmed lineup or its link to the game is uncertain.
+Released Rio versions do not record league player IDs. These checks cannot authenticate a file or distinguish an exchange of otherwise identical rows. Stop if the confirmed lineup or its link to the game is uncertain.
 
 ## Evidence and limits
 

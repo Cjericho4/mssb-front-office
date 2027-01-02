@@ -58,9 +58,9 @@ These are the places that need a decision or help from others:
 - **Counting Fast Reset games in Stream Helper.** Official Stream Helper skips every game loaded from a HUD file. A changed version of ours can accept one when Front Office has signed for it.
 - **Public Rio stats.** Rio's service does not know about draft picks. League totals stay local.
 
-### Fit with Rio's coming roster manager
+### Fit with Rio's rosters and Quick Match
 
-On 24 December 2026 a [roster manager](https://github.com/ProjectRio/client/tree/roster-manager) appeared on a branch of the Rio client. It is not released yet. It saves a team of nine as a JSON file in Rio's own folder. **Front Office can save a club in that format: Clubs → Rio roster….** It can also save the artwork of each player as a named look. Reading those files back is not built. The two formats line up:
+Rio 2.3.2 saves a team of nine as a JSON file in its own folder. Its **Quick Match** starts a new NetPlay game from two of them. **Front Office writes and reads that format**, and it can [run a scheduled game with Quick Match](tools/clonemaker/app/docs/rio-rosters.md#play-a-game-with-quick-match). That is tested with made-up files, not yet in a game with the released Rio. The two formats line up:
 
 | Rio roster file | Front Office | Same values? |
 |---|---|---|
@@ -71,9 +71,9 @@ On 24 December 2026 a [roster manager](https://github.com/ProjectRio/client/tree
 | `Captain`, `Superstar` | `captain`, `star` | Yes, as 0 or 1 |
 | `Logo`, 0 to 47 | Chosen for each game | Yes |
 | `ID`, one per roster | `teamId` | Yes, without dashes |
-| Unknown fields are kept | `playerId`, `label`, `number`, the reserve, looks | Saved as extra fields. The names are a proposal |
+| Unknown fields are kept | `playerId`, `label`, `number`, the reserve, uniforms | Saved as extra fields. The names are a proposal |
 
-Rio does not use the looks yet. [Rio rosters and player looks](tools/clonemaker/app/docs/rio-rosters.md) explains the files and how the client could match a look to a roster spot.
+Rio does not show the uniforms yet. [Quick Match and Rio rosters](tools/clonemaker/app/docs/rio-rosters.md) explains the files, and one exchange of two copies that nobody can notice without player IDs.
 
 ## How a game works
 
@@ -331,7 +331,7 @@ This version is built for one league format: 14 clubs, ten players each, three-g
 3. Is there a way to run a private test in a real game mode without posting to public stats?
 4. Would an optional league player ID in Rio's HUD and reports be useful to anyone else?
 5. Should Fast Reset apply Superstars, or is leaving them out intended?
-6. Which field names should the roster files use for the player ID, name, number, look and reserve? Front Office writes [these](tools/clonemaker/app/docs/rio-rosters.md) for now.
+6. Which field names should the roster files use for the player ID, name, number, uniform and reserve? Front Office writes [these](tools/clonemaker/app/docs/rio-rosters.md) for now.
 
 ## Build and test
 
