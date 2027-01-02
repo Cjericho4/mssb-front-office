@@ -46,7 +46,7 @@ await pg.addInitScript(({chars,logos,positions,textureCode})=>{
     }
     if (op==="save_rio_club") {
       window.rioClub=arg.club;
-      return {path:"/private/Summit Pines for Rio",looks:Object.keys(arg.club.looks).length,pictures:2};
+      return {path:"/private/Summit Pines for Rio",uniforms:Object.keys(arg.club.uniforms).length,pictures:2};
     }
     if (op==="save_stream_book") {window.exportedBook=arg.input;return "Practice.prsh-book.zip";}
     if (op==="write_league_credit") {
@@ -108,12 +108,12 @@ try {
   }
   if (process.env.PRSH_BOOK_INPUT) await fs.writeFile(process.env.PRSH_BOOK_INPUT,JSON.stringify(shared),{flag:"wx",mode:0o600});
   await click("Rio roster…");
-  assert.match(await desk.locator(".lm-form").innerText(),/Rio 2\.3\.0 does not have it yet[\s\S]*no player looks/);
+  assert.match(await desk.locator(".lm-form").innerText(),/Rosters window of Project Rio 2\.3\.2[\s\S]*no uniforms/);
   await desk.getByLabel("Team logo").selectOption({label:stockLogos[5]});
   await click("Save roster…");
   const club=await pg.evaluate(()=>window.rioClub);
   assert.deepEqual([club.roster.Name,club.roster.Logo,club.roster.Players.length,club.roster.Bench.length],["Summit Pines",5,9,1]);
-  assert.deepEqual(club.looks,{});
+  assert.deepEqual(club.uniforms,{});
   const back=structuredClone(club.roster);
   [back.Players[0]["Fielding Position"],back.Players[1]["Fielding Position"]]=[back.Players[1]["Fielding Position"],back.Players[0]["Fielding Position"]];
   back.Players[3].Superstar=1;
@@ -194,14 +194,14 @@ try {
   await desk.getByText("1 saved PNG",{exact:true}).waitFor();
   await click("Clubs");
   await click("Rio roster…");
-  await desk.getByRole("checkbox",{name:/Include 1 player look\./}).waitFor();
+  await desk.getByRole("checkbox",{name:/Include 1 uniform\./}).check();
   assert.notEqual(await desk.getByLabel("Team logo").inputValue(),"");
   if (process.env.RIO_SHOT) await pg.screenshot({path:process.env.RIO_SHOT});
   await click("Save roster…");
   const dressed=await pg.evaluate(()=>window.rioClub);
   const wearer=dressed.roster.Players.find(p=>p["Player ID"]===playerId);
-  assert.match(wearer.Look,/^cedar-24-[0-9a-f]{4}$/);
-  assert.deepEqual(dressed.looks,{[wearer.Look]:{character:2,art:{kit:{},individual:{},playerOverlay:{"far_t03_64x64.png":design}}}});
+  assert.match(wearer["Home Uniform"],/^cedar-24-[0-9a-f]{4}$/);
+  assert.deepEqual(dressed.uniforms,{[wearer["Home Uniform"]]:{character:2,art:{kit:{},individual:{},playerOverlay:{"far_t03_64x64.png":design}}}});
   await cedarArt();
   await desk.getByRole("button",{name:"Clear selection"}).click();
   await click("Save changes");
@@ -226,6 +226,11 @@ try {
   await click("Captain · #51 · Juniper");
   await click("Schedule");
   await click("Change lineup");
+  const rio=desk.getByRole("combobox",{name:/Rio version/}),start=desk.getByRole("combobox",{name:/Start game/});
+  await rio.selectOption("2.3.0");
+  await start.selectOption("rosters");
+  assert.equal(await rio.inputValue(),"2.3.2");
+  assert.deepEqual(await rio.locator("option:disabled").allTextContents(),["2.3.1","2.3.0"]);
   await desk.getByRole("combobox",{name:/Start game/}).selectOption("menu");
   await click("Review both teams");
   await click("Confirm lineup");
@@ -336,13 +341,18 @@ try {
     assert(!reset.games[0].pitching && !reset.games[0].result && !reset.games[0].liveId);
     console.log("Recorded 3 vs 2 fixture passed receive, reopening, export, reconciliation, all 18 records, pitching and clearing.");
   }
-  for (const menu of [true,false]) {
-    const f=fixture({menu});
+  for (const [name,options] of [["menu",{menu:true}],["Quick Match",{rosters:true,sameHands:true}],["file",{}]]) {
+    const {menu=false,rosters:quick=false}=options,f=fixture(options),fastReset=!menu && !quick;
     const bytes=value=>Buffer.from(JSON.stringify(value));
     await file("Restore backup","Stream.season.json",bytes(f.book));
     await click("Restore copy");
     await click("Schedule");
     for (const action of ["Import result…","Link live game…","Use practice result…"]) assert.equal(await btn(action).count(),0);
+    if (quick) {
+      await click("View lineup");
+      await desk.getByText("Check the order of these copies in the lobby",{exact:true}).waitFor();
+      await click("Close");
+    }
     f.hud["Home Score"]=f.report.Events.at(-1)["Home Score"]=3;
     f.report["Home Score"]=4;
     f.report.Events.at(-1).RBI=1;
@@ -350,13 +360,28 @@ try {
     for (const side of ["away","home"]) {
       await pg.evaluate(data=>window.recorded=data,{opening:f.opening,hud:f.hud,report:f.report});
       await file("Open matchup","Matchup.json",bytes(f.matchup));
+      if (quick) {
+        await desk.getByText("#19 Beacon and #63 Jetty are both DK with the same hands.",{exact:false}).first().waitFor();
+        await desk.getByText("Home team: Harbor · Stadium: DK's Jungle · Innings: 9 · Star skills: on · Mercy: off",{exact:true}).waitFor();
+        await desk.getByText("Something does not work",{exact:true}).click();
+        await desk.getByText("“This Game Mode doesn't allow Quick Match.”",{exact:false}).waitFor();
+        await click("Save Harbor Lights for Rio…");
+        const {roster,uniforms}=await pg.evaluate(()=>window.rioClub);
+        assert.deepEqual([roster.Name,roster.Logo,roster.Players.length,uniforms],["Harbor Lights",0,9,{}]);
+        if (process.env.QUICK_SHOT && side==="away") {
+          await pg.setViewportSize({width:1320,height:2600});
+          await pg.screenshot({path:process.env.QUICK_SHOT});
+          await pg.setViewportSize({width:720,height:590});
+        }
+      }
       await click("Capture opening…");
       await click("Watch first pitch…");
+      if (quick) await desk.getByText("Matched by batting order. Rio's files have no player IDs.",{exact:true}).waitFor();
       await click("Save result for organizer…");
       await desk.getByRole("combobox",{name:/Who streamed/}).selectOption(side);
       await click("Choose Rio folder…");
       const saved=await pg.evaluate(()=>window.proof);
-      assert.equal(Object.hasOwn(saved,"capture"),!menu);
+      assert.equal(Object.hasOwn(saved,"capture"),fastReset);
       assert.deepEqual(saved,makeProof(f.matchup,side,f.opening,f,saved.capture));
       await click("Save OBS final…");
       const card=await pg.evaluate(()=>window.finalCard);
@@ -375,7 +400,13 @@ try {
     assert.equal(await btn("Record result").count(),0);
     await choose.setInputFiles(pair.reverse());
     await btn("Record result").waitFor();
-    assert.equal(await desk.getByText("Loaded from HUD · Start checked",{exact:true}).count(),Number(!menu));
+    assert.equal(await desk.getByText("Loaded from HUD · Start checked",{exact:true}).count(),Number(fastReset));
+    if (quick) {
+      if (process.env.QUICK_IMPORT_SHOT) await pg.screenshot({path:process.env.QUICK_IMPORT_SHOT});
+      await btn("Record result").click();
+      await desk.getByText(/Ask both players about the copies first/).waitFor();
+      await desk.getByRole("checkbox",{name:/Both players told me/}).check();
+    }
     await click("Record result");
     assert.equal(await btn("Record result").count(),0);
     assert.equal(await btn("Compare both results…").count(),0);
@@ -384,8 +415,9 @@ try {
     assert.equal(saved.result.lines.length,18);
     assert.equal(saved.liveId,f.opening.GameID);
     assert.equal(saved.result.rehearsal,false);
-    assert.equal(!!saved.result.proof,!menu);
-    if (menu) assert.equal(await btn("Stream Helper credit…").count(),0);
+    assert.equal(!!saved.result.proof,fastReset);
+    assert.deepEqual([saved.result.matchedBy,saved.result.orderConfirmed],["battingOrder",quick ? true : undefined]);
+    if (!fastReset) assert.equal(await btn("Stream Helper credit…").count(),0);
     else {
       const credit=desk.locator(".lm-file").filter({hasText:"Stream Helper credit"}).locator("input");
       const changed=JSON.parse(pair[0].buffer);
@@ -412,7 +444,7 @@ try {
     const card=await pg.evaluate(()=>window.finalCard);
     assert.deepEqual([card.away.runs,card.home.runs,card.practice],[3,4,false]);
     await click("Close");
-    console.log("Synthetic two-streamer reports passed",menu?"menu":"file","both sides, duplicate refusal, comparison and single save.");
+    console.log("Synthetic two-streamer reports passed",name+",","both sides, duplicate refusal, comparison and single save.");
   }
   if (process.env.MSSB_HISTORY) {
     const read=name=>fs.readFile(path.join(process.env.MSSB_HISTORY,name));

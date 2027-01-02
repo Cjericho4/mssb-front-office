@@ -1,5 +1,5 @@
-// One club as a Project Rio roster file. The keys and values are the ones of Rio's roster-manager
-// branch, format 1. Rio keeps keys that it does not know, so the permanent identity travels along.
+// One club as a Project Rio roster file, format 1, as in Rio 2.3.2. Rio keeps keys that it does not know,
+// so the permanent identity and the names of the uniforms travel along.
 import {club,validateBook} from "./league-book.mjs";
 import {roster} from "./league-transactions.mjs";
 import {captainSlots,positions} from "./rio-roster.mjs";
@@ -8,17 +8,17 @@ import {clubArt,loadClubArt} from "./season-art.mjs";
 
 const painted=art=>Object.values(art).some(layer=>Object.keys(layer).length);
 
-export function rioRoster(book,teamId,{logo,looks={}}={}) {
+export function rioRoster(book,teamId,{logo,uniforms={}}={}) {
   const team=club(book,teamId);
   if (!team) throw Error("Choose a club.");
   const person=r=>{
     if (r.source==null) return {};
     const hands=book.hands[r.playerId] ?? {bat:0,field:0};
-    const [look,away]=looks[r.playerId] ?? [];
+    const [home,away]=uniforms[r.playerId] ?? [];
     return {CharID:r.source,"Batting Hand":hands.bat,"Fielding Hand":hands.field,
       "Player ID":r.playerId,"Player Name":r.label || stockCharacters[r.source],
       ...(r.number ? {"Jersey Number":r.number} : {}),
-      ...(look ? {Look:look} : {}),...(away ? {"Away Look":away} : {})};
+      ...(home ? {"Home Uniform":home} : {}),...(away ? {"Away Uniform":away} : {})};
   };
   const reserve=book.reserves?.[teamId];
   return {"Roster Format":1,ID:teamId.replaceAll("-","").toLowerCase(),Name:team.league.displayName,
@@ -29,9 +29,10 @@ export function rioRoster(book,teamId,{logo,looks={}}={}) {
       Superstar:Number(Boolean(r.star)),Captain:Number(Boolean(r.captain))}))};
 }
 
-// Home art is the default. A separate away look exists only where the pictures differ.
-export function clubLooks(book,teamId,profiles) {
-  const team=club(book,teamId),names={},looks={},used=new Set();
+// A player without an away uniform wears the home uniform, so there is one only where the pictures differ.
+// The two names cannot say "plain on the road": without away art, the home uniform is worn there too.
+export function clubUniforms(book,teamId,profiles) {
+  const team=club(book,teamId),names={},uniforms={},used=new Set();
   const home=clubArt(book,team,"home",profiles),away=clubArt(book,team,"away",profiles);
   for (const r of roster(book,team)) {
     if (r.source==null) continue;
@@ -45,13 +46,13 @@ export function clubLooks(book,teamId,profiles) {
     used.add(base);
     const add=(art,name)=>{
       if (!painted(art)) return undefined;
-      looks[name]={character:r.source,art};
+      uniforms[name]={character:r.source,art};
       return name;
     };
     const pair=same ? [add(h,base)] : [add(h,base+"-home"),add(a,base+"-away")];
     if (pair.some(Boolean)) names[r.playerId]=pair;
   }
-  return {names,looks};
+  return {names,uniforms};
 }
 
 function check(ok,message) {
@@ -61,7 +62,8 @@ const record=x=>x && typeof x==="object" && !Array.isArray(x);
 const compact=id=>id.replaceAll("-","").toLowerCase();
 
 // Reads a lineup that was changed in Rio's Rosters window. Rio decides order, positions, hands, captain
-// and Superstars. Front Office decides who is on the club, and the names and numbers.
+// and Superstars. Front Office decides who is on the club, the names, the numbers and the artwork. So it reads
+// files with "Home Uniform" and "Away Uniform" and older ones with "Look" and "Away Look" alike.
 export function readRioRoster(book,doc) {
   check(record(doc) && Number.isInteger(doc["Roster Format"]),"Choose a roster file from Rio's Rosters folder.");
   check(doc["Roster Format"]===1,"This roster comes from a newer Rio. Front Office reads roster format 1.");
@@ -146,29 +148,30 @@ export function rioExport(ctx,teamId) {
   const {book,button,prompt,picker,field,tag,invoke,message,form}=ctx;
   return button("Rio roster…",async()=>{
     const team=club(book,teamId);
-    const {names,looks}=clubLooks(book,teamId,await loadClubArt(book,team));
-    const count=Object.keys(looks).length;
+    const {names,uniforms}=clubUniforms(book,teamId,await loadClubArt(book,team));
+    const count=Object.keys(uniforms).length;
     const last=[...book.games].reverse().flatMap(g=>g.lineup ? [g.lineup.away,g.lineup.home] : [])
       .find(s=>s.teamId===teamId);
     const logo=picker([["","Let the game choose"],...stockLogos.map((name,i)=>[i,name])],last?.logo ?? "");
-    const withLooks=tag("input");
-    withLooks.type="checkbox";
-    withLooks.checked=count>0;
+    const withUniforms=tag("input");
+    withUniforms.type="checkbox";
+    withUniforms.checked=false;
     prompt("Save "+team.league.displayName+" as a Rio roster",[
-      tag("p","This file is for the Rosters window that Project Rio is building. Rio 2.3.0 does not have it yet."),
+      tag("p","This file is for the Rosters window of Project Rio 2.3.2. In Rio, select Rosters in the toolbar, then Open Rosters Folder. Save the file there and select Refresh."),
+      tag("p","For a scheduled Quick Match, use the Save buttons in the matchup instead. They save the club exactly as it was confirmed."),
       field("Team logo",logo),
-      count ? field("Include "+count+(count===1 ? " player look" : " player looks")+". You need your game disc for this.",withLooks) :
-        tag("small","No artwork is saved for this club, so the file has no player looks."),
+      count ? field("Include "+count+(count===1 ? " uniform" : " uniforms")+". Rio 2.3.2 does not show them yet. You need your game disc for this.",withUniforms) :
+        tag("small","No artwork is saved for this club, so the file has no uniforms."),
       tag("small","The file has the batting order, positions, hands, captain and Superstars. It also carries the reserve and each player’s ID, name and number. Rio keeps these extras but does not use them yet. Saving over an older file replaces changes made in Rio.")],
     "Save roster…",async()=>{
-      const use=withLooks.checked && count>0;
+      const use=withUniforms.checked && count>0;
       const saved=await invoke("save_rio_club",{club:{
-        roster:rioRoster(book,teamId,{...(logo.value==="" ? {} : {logo:+logo.value}),looks:use ? names : {}}),
-        looks:use ? looks : {}}});
+        roster:rioRoster(book,teamId,{...(logo.value==="" ? {} : {logo:+logo.value}),uniforms:use ? names : {}}),
+        uniforms:use ? uniforms : {}}});
       if (!saved) return;
       form.replaceChildren();
-      message("Saved "+saved.path+"."+(saved.looks ? " It has "+saved.looks+" looks with "+saved.pictures+
-        " pictures. Keep them private. Rio does not use them yet." : ""));
+      message("Saved "+saved.path+"."+(saved.uniforms ? " It has "+saved.uniforms+" uniforms with "+saved.pictures+
+        " pictures. Keep them private. Rio 2.3.2 does not show them yet." : ""));
     });
   });
 }

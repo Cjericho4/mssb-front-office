@@ -31,7 +31,7 @@ Back up the season after the draft and after each accepted transaction or result
 - In **Trades**, add the participating clubs. List each player or stadium and the receiving club. Keep ten players and one stadium per club. Review the proposal. Record consent and the effective date outside the app. Execute only on the agreed date or veto the proposal. Until execution, ownership stays unchanged.
 - Use **Close trades** on the commissioner’s deadline. It closes this copy permanently. Keep the backup.
 - Select **Club details** to check fixed, Wild Card or Flex rights. A Wild Card locks one choice. Its new owner can switch once after a trade. A Flex owner chooses a park per game. Use the agreed choice or the Rio draw when both clubs share the Game 3 stadium.
-- Select **Rio roster…** to save the club for Rio's coming Rosters window. See [Rio rosters and player looks](rio-rosters.md).
+- Select **Rio roster…** to save the club for the Rosters window of Rio 2.3.2. See [Quick Match and Rio rosters](rio-rosters.md).
 
 ## Prepare the uniforms
 
@@ -67,9 +67,11 @@ A shirt number in the roster labels the player. It does not paint a number on th
 
 | Start method | The app exports | Check before play |
 | --- | --- | --- |
-| Fast Reset | Local pack, matchup, numeric starting HUD | No required Superstars. Confirm the mode accepts the HUD and supports duplicate models. |
+| Fast Reset | Local pack, matchup, numeric starting HUD | Superstars need Rio 2.3.2. Confirm the mode accepts the HUD and supports duplicate models. |
 | Rio menus · pilot | Local pack and matchup. No starting HUD. | Confirm native duplicates, model fixes and slot tags in the approved mode. Enter all 18 rows after the game sorts the draft. Set Stars with Y. Check hands, captain and logos. |
-| Rio rosters · private test | A matchup file with one fingerprint. No pack, disc, texture code or HUD. | Needs a test version of Rio that starts a new game from two rosters and writes player IDs. See [a game from rosters](rio-rosters.md#play-a-game-from-rosters). |
+| Quick Match | A matchup file with one fingerprint. No pack, disc, texture code or HUD. | Both players need Rio 2.3.2. The league's Game Mode needs the tag **Quick Match Allowed**. All copies of a character look the same. See [Quick Match](rio-rosters.md#play-a-game-with-quick-match). |
+
+Choose the **Rio version** for the game. New lineups start with 2.3.2. Front Office also supports 2.3.1 and 2.3.0. Both players need the chosen version, because Front Office refuses files from any other. To change it, confirm the lineup again and build a new pack. Saved 2.3.0 lineups keep their version.
 
 1. Select the exact Rio display names and lobby controller numbers. P1 means controller 1. Treat hosting, batting first and park ownership as separate decisions. **Host** in the schedule is the club that should open the lobby by the league's plan. Front Office does not check who really did, and Rio's files do not say. Use **Offline rehearsal** for a private local practice. An official match needs the approved numeric mode. A tagged human game can post data after the first event. Get an approved private test route before play.
 2. Check the park, settings and start method. Review both teams. Confirm each duplicate by name, number, player ID and batting row. A later change requires a new confirmation and pack.

@@ -1,9 +1,10 @@
-//! Local-only Project Rio 2.3.0 matchup export and installation.
+//! Local-only Project Rio matchup export and installation.
 pub(crate) mod hook;
 mod install;
 #[cfg(test)]
 mod matrix;
 use super::{encode_rio_matchup, hash, message, publish, BASE_SHA256, STANDARD};
+use crate::rio_version;
 use base64::Engine;
 pub(crate) use install::install;
 use mssb_clone_core::{
@@ -152,6 +153,14 @@ impl Lineup {
         self.start_method.is_some()
     }
 
+    fn check_stars(&self) -> Result<(), String> {
+        let mut players = self.away.players.iter().chain(&self.home.players);
+        if !rio_version::fast_reset_stars(&self.version) && players.any(|p| p.superstar) {
+            return Err("Fast Reset with Superstars needs Rio 2.3.2. Rio 2.3.0 starts them without their bonus. Confirm this lineup for Rio 2.3.2, or keep it and stop this export.".into());
+        }
+        Ok(())
+    }
+
     fn check_menu_row(side: &Side, index: usize, p: &Batter) -> Result<(), String> {
         if p.superstar && p.fielding_position == 0 {
             return Err("A starting pitcher cannot be a Superstar.".into());
@@ -174,9 +183,9 @@ impl Lineup {
     }
 
     fn starting_hud(&self) -> Result<Value, String> {
+        rio_version::check("This lineup is for", &json!(self.version))?;
         let id = &self.start_game_id;
         if self.format != "mssb-stock-lineup-v1"
-            || self.version != "2.3.0"
             || !self.confirmed
             || !text(&self.game_id)
             || !text(&self.book_id)
@@ -451,14 +460,7 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
         if input.hud != starting {
             return Err("The starting HUD differs from the confirmed lineup.".into());
         }
-        if l.away
-            .players
-            .iter()
-            .chain(&l.home.players)
-            .any(|p| p.superstar)
-        {
-            return Err("Rio 2.3.0 Fast Reset does not apply Superstar bonuses. Keep the saved lineup and stop this export.".into());
-        }
+        l.check_stars()?;
         let hud = encode_rio_matchup(input.hud)?;
         let digest = format!("{:x}", Sha256::digest(hud.as_bytes()));
         if input
@@ -574,7 +576,7 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
                 encode_rio_matchup(manifest)?.as_bytes(),
             )?;
             let readme = if l.menu() {
-                format!("Project Rio 2.3.0\n{MENU_GUIDE}\n\nClose Rio. Copy the {pack_name} folder into TexturePacks in the Rio user folder. Open Rio. Disable conflicting packs and apply {pack_name} in Texture Pack Manager. Keep the existing HUD unchanged. Matchup.json contains the confirmed lineup. Compare both hashes before play. Keep the pack local. Do not distribute disc-derived textures.\n\nPack SHA-256 {pack_sha256}\nLineup SHA-256 {lineup_sha256}\n")
+                format!("Project Rio {}\n{MENU_GUIDE}\n\nClose Rio. Copy the {pack_name} folder into TexturePacks in the Rio user folder. Open Rio. Disable conflicting packs and apply {pack_name} in Texture Pack Manager. Keep the existing HUD unchanged. Matchup.json contains the confirmed lineup. Compare both hashes before play. Keep the pack local. Do not distribute disc-derived textures.\n\nPack SHA-256 {pack_sha256}\nLineup SHA-256 {lineup_sha256}\n", l.version)
             } else {
                 let mode = if l.rehearsal {
                     "Private rehearsal only. Select No Game Mode."
@@ -582,7 +584,7 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
                     "Tagged matchup. Confirm mode approval and support for the exact 65-line texture code with the organizer. Do not add personal Gecko codes to an official mode."
                 };
                 format!(
-        "Project Rio 2.3.0\n{mode}\n\nClose Rio. Back up the current HUD. Copy the {pack_name} folder into the Rio user directory under TexturePacks. Copy HudFiles/hud.json into HudFiles. Open Rio and apply {pack_name} in Texture Pack Manager. Disable conflicting packs. Use Fast Reset with the confirmed player ports. Without slot tags the replacements will not load.\n\nKeep this folder local. Do not distribute the PNGs or other disc-derived artwork. Matchup.json contains the lineup and hashes only. Rebuild with the same clean disc and local artwork. Compare the full hashes before play.\n\nPack SHA-256 {pack_sha256}\nHUD SHA-256 {hud_sha256}\n")
+        "Project Rio {}\n{mode}\n\nClose Rio. Back up the current HUD. Copy the {pack_name} folder into the Rio user directory under TexturePacks. Copy HudFiles/hud.json into HudFiles. Open Rio and apply {pack_name} in Texture Pack Manager. Disable conflicting packs. Use Fast Reset with the confirmed player ports. Without slot tags the replacements will not load.\n\nKeep this folder local. Do not distribute the PNGs or other disc-derived artwork. Matchup.json contains the lineup and hashes only. Rebuild with the same clean disc and local artwork. Compare the full hashes before play.\n\nPack SHA-256 {pack_sha256}\nHUD SHA-256 {hud_sha256}\n", l.version)
             };
             let instructions = if l.rehearsal {
                 "For a private test, use League-Player-Textures.txt in Rio. Disable older texture codes. Do not add this code to an official mode."
@@ -614,7 +616,7 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
     })
 }
 
-const CHARACTERS: [&str; 54] = [
+pub(crate) const CHARACTERS: [&str; 54] = [
     "Mario",
     "Luigi",
     "DK",
@@ -723,6 +725,33 @@ mod tests {
         assert!(serde_json::from_value::<Lineup>(doc).is_err());
         input.lineup.home.players[4].player_id = "ABC-2".into();
         assert!(input.lineup.starting_hud().is_err());
+    }
+
+    #[test]
+    fn only_supported_versions_and_only_232_starts_superstars() {
+        let mut input = sample();
+        for version in ["2.3.0", "2.3.1", "2.3.2"] {
+            input.lineup.version = version.into();
+            assert_eq!(input.lineup.starting_hud().unwrap()["Version"], version);
+            assert_eq!(input.lineup.check_stars().is_ok(), version == "2.3.2");
+        }
+        for version in ["2.3.3", "2.2.0", ""] {
+            input.lineup.version = version.into();
+            assert!(input
+                .lineup
+                .starting_hud()
+                .unwrap_err()
+                .contains("supports Rio"));
+        }
+        input.lineup.version = "2.3.0".into();
+        for p in input.lineup.away.players.iter_mut() {
+            p.superstar = false;
+        }
+        assert!(input.lineup.check_stars().is_err());
+        for p in input.lineup.home.players.iter_mut() {
+            p.superstar = false;
+        }
+        assert!(input.lineup.check_stars().is_ok());
     }
 
     #[test]

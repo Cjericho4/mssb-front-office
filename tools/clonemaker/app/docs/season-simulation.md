@@ -10,9 +10,9 @@ The test runs in memory by default. To test restoration in the application, use 
 
 ## Read the two results separately
 
-**Stock export check.** Each series has three decisive games. The losing club needs a Superstar in Game 2. At least one club needs a Superstar in Game 3. The test requires the Fast Reset guard to block 182 of 273 lineups. The other 91 pass this guard only. The test never exports a pack or starts a game.
+**Stock export check.** Each series has three decisive games. The losing club needs a Superstar in Game 2. At least one club needs a Superstar in Game 3. For Rio 2.3.0 the Fast Reset guard must block 182 of 273 lineups. For Rio 2.3.2 it must pass all of them. The test never exports a pack or starts a game.
 
-**Hypothetical ledger check.** All 273 outcomes are fabricated. The test supplies placeholder fingerprints, synthetic starting HUDs and synthetic decoded reports. Game 1 uses the file start contract. Games 2 and 3 use the normal menu contract. The simulation assumes the menu allows duplicate selections and applies the requested Stars. It supplies no evidence that an approved mode supports these steps. The sample events cover all 18 half-innings. They do not simulate baseball physics or reconcile every pitch with the box score.
+**Hypothetical ledger check.** All 273 outcomes are fabricated. The test supplies placeholder fingerprints, synthetic starting HUDs and synthetic decoded reports. Game 1 starts from a file on Rio 2.3.0. Game 2 starts from the menus on 2.3.0. Game 3 starts from a file with Stars on 2.3.2. The simulation assumes that the menu allows duplicate selections, and that both the menu and 2.3.2 apply the requested Stars. It supplies no evidence that an approved mode supports these steps. The sample events cover all 18 half-innings. They do not simulate baseball physics or reconcile every pitch with the box score.
 
 ## What the test checks
 

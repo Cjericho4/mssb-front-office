@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {sampleSeason,changePlayer} from "../ui/season-match.mjs";
 import {captainSlots} from "../ui/rio-roster.mjs";
 import {profileKey} from "../ui/season-art.mjs";
-import {rioRoster,clubLooks,readRioRoster} from "../ui/season-rio.mjs";
+import {rioRoster,clubUniforms,readRioRoster} from "../ui/season-rio.mjs";
 
 const book=sampleSeason(),team=book.teams[1],id=team.league.teamId;
 const png="iVBORw0KGgo=";
@@ -42,23 +42,30 @@ test("an open spot stays open",()=>{
   assert.ok(!Object.hasOwn(last,"CharID") && !Object.hasOwn(last,"Player ID"));
 });
 
-test("looks follow the player and split only where home and away differ",()=>{
+test("uniforms follow the player and split only where home and away differ",()=>{
   const [dk]=team.rows.filter(r=>r.source===2),other=team.rows.find(r=>r.source===4);
   const profiles=art([
     [profileKey("player",dk.playerId,2),{"t03_64x64.png":png}],
     [profileKey("home",id,4),{"t01_64x64.png":png}]]);
-  const {names,looks}=clubLooks(book,id,profiles);
+  const {names,uniforms}=clubUniforms(book,id,profiles);
   assert.deepEqual(Object.keys(names).sort(),[dk.playerId,other.playerId].sort());
   const [both]=names[dk.playerId];
   assert.match(both,/^beacon-19-[0-9a-f]{4}$/);
-  assert.equal(looks[both].character,2);
+  assert.equal(uniforms[both].character,2);
   const [home,away]=names[other.playerId];
   assert.match(home,/-home$/);
   assert.equal(away,undefined);
-  const r=rioRoster(book,id,{looks:names});
+  const r=rioRoster(book,id,{uniforms:names});
   const row=r.Players.find(p=>p["Player ID"]===dk.playerId);
-  assert.equal(row.Look,both);
-  assert.ok(!Object.hasOwn(row,"Away Look"));
+  assert.equal(row["Home Uniform"],both);
+  assert.ok(!Object.hasOwn(row,"Away Uniform"));
+  // Only home art: the home uniform is worn on the road too. Only away art: the player is plain at home.
+  assert.equal(r.Players.find(p=>p["Player ID"]===other.playerId)["Home Uniform"],home);
+  const road=clubUniforms(book,id,art([[profileKey("away",id,4),{"t01_64x64.png":png}]]));
+  const away1=rioRoster(book,id,{uniforms:road.names}).Players.find(p=>p["Player ID"]===other.playerId);
+  assert.match(away1["Away Uniform"],/-away$/);
+  assert.ok(!Object.hasOwn(away1,"Home Uniform"));
+  assert.ok(!/"(Away )?Look"/.test(JSON.stringify([r,away1])));
 });
 
 const file=(change=()=>{},b=book)=>{
@@ -72,6 +79,18 @@ test("an unchanged roster comes back without a change",()=>{
   assert.equal(r.teamId,id);
   assert.deepEqual(r.changes,[]);
   assert.deepEqual(r.book,book);
+});
+
+test("rosters with the old and the new names of the uniform keys are read alike",()=>{
+  for (const [home,away] of [["Look","Away Look"],["Home Uniform","Away Uniform"]]) {
+    const r=readRioRoster(book,file(d=>{
+      Object.assign(d.Players[1],{[home]:"beacon-19-04f5-home",[away]:"beacon-19-04f5-away"});
+      d["Texture Pack"]={Name:"Harbor Lights",SHA256:"a".repeat(64)};
+    }));
+    assert.deepEqual(r.changes,[]);
+    assert.deepEqual(r.book,book);
+    assert.ok(!JSON.stringify(rioRoster(r.book,id)).includes("Look"));
+  }
 });
 
 test("Rio decides order, positions, hands, captain and Superstars, and nothing else",()=>{

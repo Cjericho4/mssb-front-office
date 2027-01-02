@@ -63,8 +63,8 @@ The 65-line private rehearsal uses the USA Exhibition hook at `0x80017814`. Its 
 | Integration | Existing facility | Required decision or change |
 | --- | --- | --- |
 | Rio graphics | Texture Pack Manager | Approve the reviewed fixed slot code in a dedicated mode. Check the actual code list, the two model fixes and missing-pack behavior. No forked client is distributed. |
-| File start without Stars | Numeric HUD and Fast Reset | Confirm the mode permits the start and that game reporting is appropriate. |
-| File start with Stars | The payload carries the requested flags | Correct the application step in the official Boot To Match source. Regenerate the client template and verify actual bonuses. Changing the reported flag alone would misrepresent the game. |
+| File start without Stars, or with Stars on Rio 2.3.2 | Numeric HUD and Fast Reset | Confirm the mode permits the start and that game reporting is appropriate. |
+| File start with Stars | Rio 2.3.2 applies them, [read in the code](stock-star-review.md#the-fix-in-rio) | Verify the actual bonuses in a game before league use. Front Office refuses this start for older versions. |
 | Native menus | Use Y for individual Stars | Confirm duplicate selection, model allocation, exact order, logos and captain restrictions. A separate pilot contract checks the live rows. |
 | PRSH | [Official mode-linked club books](stock-book.md) and local Socket.IO state reads with direct HUD checks | No change for the optional label source. A built-in icon per draft pick or a public season leaderboard would need a shared league identity contract. Correct automatic final scores from the completed report. Check the hexadecimal suffix and HUD start policy separately. |
 | Public results | Rio account and game tracking | Ask how the service treats loaded games, duplicate rows and transfers. Keep local league totals independent until the service contract is known. |

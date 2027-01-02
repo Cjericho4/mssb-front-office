@@ -7,6 +7,7 @@ mod planner_textures;
 mod portrait_assets;
 mod portraits;
 mod rio_teams;
+mod rio_version;
 mod season_book;
 mod season_credit;
 mod season_feed;

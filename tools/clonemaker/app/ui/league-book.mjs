@@ -26,6 +26,9 @@ function validateResult(r, game) {
   for (const flag of [r.rehearsal,r.stock,r.nativeDraft])
     check(flag === undefined || typeof flag === "boolean", "Check game flags.");
   check(!(r.stock && r.nativeDraft), "Choose one result format.");
+  // Older results do not say how the players were matched.
+  check([undefined,"playerId","battingOrder"].includes(r.matchedBy) && [undefined,true].includes(r.orderConfirmed),
+    "Check how this result was matched to the players.");
   check(typeof r.gameId === "string" && /^[0-9a-f]{1,13}$/.test(r.gameId) && ((r.nativeDraft === true || r.stock === true)
     ? r.hudSha256 === undefined && r.isoSha256 === undefined
     : digest.test(r.hudSha256) && digest.test(r.isoSha256)) && count(r.away) && count(r.home), "Invalid game result.");
