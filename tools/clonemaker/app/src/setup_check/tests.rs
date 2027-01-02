@@ -472,8 +472,11 @@ fn only_reads() {
         let mut open = vec![dir.to_owned()];
         while let Some(dir) = open.pop() {
             for entry in fs::read_dir(dir).unwrap() {
-                let (path, meta) = entry.map(|e| (e.path(), e.metadata().unwrap())).unwrap();
-                all.push((path.clone(), meta.len(), meta.modified().unwrap()));
+                // Ask the file itself. On Windows, the listing of a folder can show an older time.
+                let path = entry.unwrap().path();
+                let meta = fs::symlink_metadata(&path).unwrap();
+                let bytes = meta.is_file().then(|| fs::read(&path).unwrap());
+                all.push((path.clone(), bytes, meta.modified().unwrap()));
                 if meta.is_dir() {
                     open.push(path);
                 }
