@@ -8,7 +8,7 @@
 .league-manager .sc-row { flex-wrap:nowrap; align-items:flex-start; justify-content:flex-start; padding:12px 14px; }
 .sc-row .lm-cardtext { flex:1; font-size:14px; }
 .sc-row code { font:12px/1.4 var(--mono); overflow-wrap:anywhere; user-select:text; }
-.sc-state { flex:none; width:112px; padding:4px 8px; border-radius:6px; font-size:12px; text-align:center; background:var(--ice-soft); color:#132c47; }
+.sc-state { flex:none; width:112px; padding:4px 8px; border-radius:6px; font-size:12px; text-align:center; background:#dcefff; color:#132c47; }
 .sc-ready { background:#d5f4e7; color:#0f5744; }
 .sc-todo { background:#ffe4df; color:#921e13; }
 .sc-unsure { background:#ffedcd; color:#673d0c; }

@@ -10,6 +10,7 @@ body.planning > :is(.rail, .main, .insp, .bar),
 body.planning .top :is(.game, #nav-stats, #btn-iso, #btn-dir) { display: none; }
 body.planning .top .pages { margin-right: auto; }
 body.planning .top .pages span { display: inline; }
+@media (max-width:700px) { body.planning .top .pages svg { display: none; } }
 
 #tournament-plan[open] {
   position: relative; inset: auto; grid-area: planner; align-self: stretch;

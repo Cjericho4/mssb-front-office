@@ -6,7 +6,7 @@
 .ml-head .st-alert { width:100%; }
 .league-manager .ml-news { display:block; }
 .ml-news ul { margin:8px 0 0; padding-left:20px; overflow-wrap:anywhere; }
-.ml-own { background:var(--ice-soft); color:#132c47; }
+.ml-own, .my-league .lm-table .ml-own:hover { background:#e6f1ff; color:#15324f; }
 .my-league .lm-rail .lm-cardtext { gap:2px; }
 .my-league .lm-rail .lm-cardtext small { margin:0; }
 .my-league .sd-pair { align-items:start; }

@@ -46,7 +46,7 @@ The main design goal was to **add as little as possible**. Players keep official
 
 Two further rules follow from this goal:
 
-- **Nothing is uploaded.** Front Office has no server. The season lives on the organizer's computer. The only outside request comes from the surrounding Clone Maker app, which asks GitHub whether a newer version exists.
+- **Nothing is uploaded.** Front Office has no server. The season lives on the organizer's computer. There are two outside requests: the surrounding Clone Maker app asks GitHub whether a newer version exists, and [My league](tools/clonemaker/app/docs/my-league.md) reads the website of a league that the player joined.
 - **We never hide what Rio says.** Rio marks a Fast Reset game with `Loaded from HUD = 1`. Front Office keeps that mark and adds its own evidence next to it.
 
 ### Where it is not fully native
@@ -128,6 +128,7 @@ flowchart TB
 | Lineups | [`ui/season-match.mjs`](tools/clonemaker/app/ui/season-match.mjs), [`stock-hud.mjs`](tools/clonemaker/app/ui/stock-hud.mjs) | Freezes one game's lineup and makes the starting HUD |
 | Uniforms | [`ui/season-art.mjs`](tools/clonemaker/app/ui/season-art.mjs), [`core/src/stock_pack.rs`](tools/clonemaker/core/src/stock_pack.rs) | Artwork layers and the texture pack |
 | Pack and install | [`src/tournament/stock.rs`](tools/clonemaker/app/src/tournament/stock.rs) | Fingerprints, export and a checked install into Rio's folder |
+| Joined leagues | [`ui/joined-league.mjs`](tools/clonemaker/app/ui/joined-league.mjs), [`src/league_site.rs`](tools/clonemaker/app/src/league_site.rs) | Reads a league's website for a player and keeps a copy, apart from own seasons |
 | Live labels | [`ui/season-overlay.mjs`](tools/clonemaker/app/ui/season-overlay.mjs), [`src/season_feed.rs`](tools/clonemaker/app/src/season_feed.rs) | Batter and pitcher names for OBS |
 | Results | [`ui/season-proof.mjs`](tools/clonemaker/app/ui/season-proof.mjs), [`stock-results.mjs`](tools/clonemaker/app/ui/stock-results.mjs) | Reads Rio's report and compares both sides |
 | Credit | [`ui/season-credit.mjs`](tools/clonemaker/app/ui/season-credit.mjs), [`src/season_credit.rs`](tools/clonemaker/app/src/season_credit.rs) | Signs a counted Fast Reset game for Stream Helper |
@@ -350,6 +351,7 @@ To look around without a game disc, choose **Front Office → Try an exhibition*
 
 | For | Read |
 |---|---|
+| Players in a league | [My league](tools/clonemaker/app/docs/my-league.md) |
 | Organizers and players | [User guide](tools/clonemaker/app/docs/front-office.md) · [Draft CSV](tools/clonemaker/app/docs/season-draft.md) · [Rio setup](tools/clonemaker/app/docs/stock-setup.md) |
 | Streamers | [OBS labels](tools/clonemaker/app/docs/stock-overlay.md) · [Stream Helper book](tools/clonemaker/app/docs/stock-book.md) |
 | Developers | [Design review with Rio source references](tools/clonemaker/app/docs/league-review.md) · [Result checks](tools/clonemaker/app/docs/stock-report-contract.md) · [Fast Reset credit](tools/clonemaker/app/docs/fast-reset-credit.md) · [Superstar findings](tools/clonemaker/app/docs/stock-star-review.md) |

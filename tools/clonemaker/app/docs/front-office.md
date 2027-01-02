@@ -1,5 +1,7 @@
 # Front Office
 
+**Do you play in somebody else's league?** Read [My league](my-league.md) instead. It is one page.
+
 Use Front Office after the auction. Keep one authoritative season on the organizer’s computer. Send each streamer a matchup. Keep the season, private artwork, disc and account files off the broadcast.
 
 **Pilot status.** The desktop application manages a season and builds local packs. Official league play still requires mode approval, two-computer validation and checks on the actual costumes. Do not use a public match to test scoring.

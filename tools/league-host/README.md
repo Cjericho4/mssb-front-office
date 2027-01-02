@@ -53,6 +53,12 @@ Do the same after each game day. The new copy replaces the old one in one step. 
 
 **A new season** gets its own page. The front page shows the season that was added last. The older ones stay linked at the bottom.
 
+## For your players
+
+Send them the address. Each club's page shows the address to copy into **Front Office → My league**. There they see their roster, their next game and what is new. [The guide for players](https://github.com/Cjericho4/mssb-front-office/blob/main/tools/clonemaker/app/docs/my-league.md) is one page.
+
+If the website moves to another address, tell your players. They have to leave the league in Front Office and join again.
+
 ## What is public
 
 Anyone with the address can see and copy all of this:

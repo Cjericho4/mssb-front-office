@@ -55,7 +55,7 @@ This site is only a published copy. It has no drafting, trading or lineup editin
 
 ## The manifest
 
-For a future "join this league" button in Front Office.
+For programs that join a league. **My league** in Front Office reads it, together with the season, the player's club, the next opponents and their roster files. It takes the address of any page of this website, and it always keeps a season ID and never `current`.
 
 ```json
 {

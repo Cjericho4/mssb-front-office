@@ -62,7 +62,7 @@ const text=()=>screen.locator(".lm-panel").innerText();
 const saw=words=>screen.getByText(words).first().waitFor();
 const join=async link=>{ await screen.getByLabel("Address of your league's website").fill(link); await btn("Find my league").click(); };
 const nameOf=id=>season.clubs.find(c=>c.id===id).name;
-const [own,rival]=season.clubs.map(c=>c.id);
+const [own,rival]=season.clubs.map(c=>c.id), link=siteUrl+"/s/"+season.id+"/club/"+own;
 
 try {
   await pg.goto("https://test.local");
@@ -87,7 +87,7 @@ try {
   assert.ok((await text()).includes(evil));
   await btn("Back").click();
   // A club's page: that club is chosen.
-  await join(siteUrl+"/s/"+season.id+"/club/"+own);
+  await join(link);
   await saw("Which club is yours?");
   assert.match(await screen.locator(".lm-club[aria-pressed=true]").innerText(),new RegExp(nameOf(own)));
   await shot("2-choose-club");
@@ -194,8 +194,33 @@ try {
   await btn("Leave").click();
   await btn("Leave league").click();
   await saw("Join your league");
-  await pg.setViewportSize({width:640,height:560});
-  assert.ok(await screen.evaluate(d=>[...d.querySelectorAll(".lm-panel,.lm-page,.lm-header")].every(n=>n.scrollWidth<=n.clientWidth+1)));
+  // Everything fits into the smallest window, also in the dark theme.
+  const narrow=async name=>{
+    await pg.setViewportSize({width:640,height:560});
+    assert.ok(await screen.evaluate(d=>[...d.querySelectorAll(".lm-panel,.lm-page,.lm-header,.lm-rail")].every(n=>n.scrollWidth<=n.clientWidth+1)),name);
+    await shot(name);
+    await pg.setViewportSize({width:1320,height:780});
+  };
+  await narrow("9-narrow-join");
+  ready=false;
+  await pg.evaluate(()=>{ document.documentElement.dataset.theme="night"; });
+  await join(link);
+  await saw("Which club is yours?");
+  await btn("Join with "+nameOf(own)).click();
+  await saw("3 things to do before you play");
+  await narrow("9-narrow-first-visit");
+  ready=true;
+  await pg.evaluate(()=>window.dispatchEvent(new Event("focus")));
+  await saw("You're ready to play");
+  await narrow("9-narrow-ready");
+  await shot("10-dark");
+  // The order of the page: setup, next game, then the tables.
+  const order=await screen.evaluate(d=>[...d.querySelectorAll("h3")].map(h=>h.textContent)
+    .filter(t=>["You're ready to play","Your next game","Standings","Your roster"].includes(t)));
+  assert.deepEqual(order,["You're ready to play","Your next game","Standings","Your roster"]);
+  await screen.getByText("Standings",{exact:true}).scrollIntoViewIfNeeded();
+  await screen.locator(".sd-pair").last().evaluate(n=>n.scrollIntoView({block:"start"}));
+  await shot("11-standings-and-roster");
   assert.deepEqual(errors,[]);
   console.log("My league works: join, news, two leagues, offline, newer season, leave.");
 } catch (e) {

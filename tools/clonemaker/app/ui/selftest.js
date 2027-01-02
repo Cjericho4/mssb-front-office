@@ -390,6 +390,15 @@ export async function run(options, app) {
     await seasonSelftest({manager,leagueButton,check,waitFor,choose});
     leagueButton("Back to editor").click();
     await waitFor(()=>!manager(),"league manager closes");
+    // A player joins with a link. Nothing is asked from the internet here.
+    document.querySelector("[data-open-my-league]").click();
+    await waitFor(()=>manager()?.querySelector(".ml-join input"),"my league opens");
+    manager().querySelector(".ml-join input").value="https://192.168.0.1";
+    manager().querySelector(".ml-join button").click();
+    await waitFor(()=>manager().querySelector(".lm-error")?.textContent.includes("private network"),"a private address is refused");
+    await shot("my_league");
+    leagueButton("Close").click();
+    await waitFor(()=>!manager(),"my league closes");
     const reopened = await openSeasons();
     const savedSeason = await reopened.get(season.id);
     reopened.close();
