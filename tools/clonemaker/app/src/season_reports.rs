@@ -1,7 +1,7 @@
-use crate::rio_version;
+use crate::{links, rio_version};
 use serde_json::Value;
 use std::{
-    fs::{self, File},
+    fs,
     io::Read,
     path::{Component, Path, PathBuf},
 };
@@ -37,13 +37,8 @@ pub(crate) fn safe_path(path: &Path, directory: bool) -> bool {
         let Ok(meta) = fs::symlink_metadata(part) else {
             return false;
         };
-        #[cfg(windows)]
-        {
-            use std::os::windows::fs::MetadataExt;
-            use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
-            if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-                return false;
-            }
+        if links::is_link(&meta) {
+            return false;
         }
         if part == path && !directory {
             if !meta.is_file() || meta.len() == 0 || meta.len() > LIMIT {
@@ -56,47 +51,26 @@ pub(crate) fn safe_path(path: &Path, directory: bool) -> bool {
     true
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-fn open_read(path: &Path) -> Option<File> {
-    use rustix::fs::{open, openat, Mode, OFlags};
-    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
-    let mut dir = open("/", flags | OFlags::DIRECTORY, Mode::empty()).ok()?;
-    for name in path.parent()?.strip_prefix("/").ok()?.iter() {
-        dir = openat(&dir, name, flags | OFlags::DIRECTORY, Mode::empty()).ok()?;
-    }
-    Some(
-        openat(&dir, path.file_name()?, flags, Mode::empty())
-            .ok()?
-            .into(),
-    )
-}
-
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn open_read(path: &Path) -> Option<File> {
-    let mut options = File::options();
-    options.read(true);
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
-        options.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
-    }
-    options.open(path).ok()
-}
-
 pub(crate) fn read_file(path: &Path, error: &str) -> Result<Vec<u8>, String> {
     if !safe_path(path, false) {
         return Err(error.into());
     }
-    let file = open_read(path).ok_or(error)?;
-    let meta = file.metadata().map_err(|_| error)?;
+    let unread = || {
+        if links::only_in_cloud(path) {
+            links::CLOUD.to_owned()
+        } else {
+            error.to_owned()
+        }
+    };
+    let file = links::open(path).ok_or_else(unread)?;
+    let meta = file.metadata().map_err(|_| unread())?;
     if !meta.is_file() || meta.len() > LIMIT {
         return Err(error.into());
     }
     let mut bytes = Vec::new();
     file.take(LIMIT + 1)
         .read_to_end(&mut bytes)
-        .map_err(|_| error)?;
+        .map_err(|_| unread())?;
     if bytes.len() as u64 != meta.len() {
         return Err(CHANGED.into());
     }
@@ -1177,14 +1151,17 @@ mod tests {
     #[test]
     fn limits_reads_and_keeps_errors_private() {
         let (_tmp, root, hud, report) = fixture();
-        File::create(report).unwrap().set_len(LIMIT + 1).unwrap();
+        fs::File::create(report)
+            .unwrap()
+            .set_len(LIMIT + 1)
+            .unwrap();
         assert!(read_game(&root, true).is_err());
         for bad in ["private-fragment", r#"{"GameID":"../private-fragment"}"#] {
             fs::write(&hud, bad).unwrap();
             let err = read_game(&root, false).unwrap_err();
             assert!(!err.contains("private-fragment") && !err.contains(root.to_str().unwrap()));
         }
-        File::create(&hud).unwrap().set_len(LIMIT + 1).unwrap();
+        fs::File::create(&hud).unwrap().set_len(LIMIT + 1).unwrap();
         assert!(read_game(&root, false).is_err());
         assert!(read_game(&root.join("HudFiles/.."), false).is_err());
         assert!(read_game(Path::new("."), false).is_err());

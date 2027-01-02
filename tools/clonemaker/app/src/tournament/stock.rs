@@ -405,11 +405,6 @@ pub(crate) fn write(input: Input, base: &Path, output: &Path) -> Result<Summary,
 
 const NOT_A_FILE: &str = "Choose a regular USA ISO file.";
 
-/// Reads the whole file, so ask only once for each disc.
-pub(crate) fn is_clean_disc(file: &mut File) -> Result<bool, String> {
-    Ok(hash(file)? == BASE_SHA256)
-}
-
 /// Read the verified disc and make sure that it stayed the same until the work was done.
 pub(crate) fn with_clean_disc<T>(
     base: &Path,
@@ -420,7 +415,7 @@ pub(crate) fn with_clean_disc<T>(
     }
     let mut game = File::open(base).map_err(message)?;
     let initial = game.metadata().map_err(message)?;
-    if !is_clean_disc(&mut game)? {
+    if hash(&mut game)? != BASE_SHA256 {
         return Err("Choose a clean GYQE01 revision 0 USA ISO.".into());
     }
     let disc = Disc::iso(base).map_err(message)?;

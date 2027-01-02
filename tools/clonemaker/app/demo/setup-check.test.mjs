@@ -89,7 +89,7 @@ try {
   assert.equal(await pg.evaluate(()=>window.used),"/home/player/.project-rio");
   assert.equal(await pg.evaluate(()=>window.folderEvents),1);
   assert.equal(await state("roster"),"To do");
-  assert.equal(await state("old"),"To do");
+  assert.equal(await state("old"),"Good to know");
   assert.equal(await state("version"),"Check yourself");
 
   // The window stays usable while the disc is read, and it is read once.
@@ -108,6 +108,11 @@ try {
   await focus();
   await headline("You're ready to play");
   await shot("3-ready");
+  // One row for each ready line, also with a long path
+  await pg.evaluate(()=>{window.seen.path="/home/player/"+"long-folder-name/".repeat(20);});
+  await focus();
+  await pg.waitForFunction(()=>/long/.test(document.querySelector("[data-check=folder]").textContent));
+  for (const row of await check.locator(".sc-done").all()) assert.ok((await row.boundingBox()).height<50);
   // Nothing new: the list stays the same, with the keyboard focus.
   const again=check.getByRole("button",{name:"Choose another disc…"});
   await again.focus();
@@ -134,7 +139,7 @@ try {
     inside:{lastGame:{state:"found",version:"2.3.0"},rostersFolder:false,rosters:["different","both"],oldCode:true,oldPack:true},
     disc:{state:"changed",name:"MSSB with clones.iso"}};});
   await focus();
-  await headline("4 things to do before you play");
+  await headline("3 things to do before you play");
   // The text that was copied before does not fit any more.
   assert.equal(await check.getByLabel("Text for the organizer").count(),0);
   await shot("4-problems");
@@ -148,16 +153,16 @@ try {
   // Names from the website are text.
   const clubs=league.manifest.clubs.map(c=>({...c,name:"<img src=x onerror=alert(1)>"}));
   await mount({manifest:{...league.manifest,clubs}});
-  await headline("4 things to do before you play");
+  await headline("3 things to do before you play");
   assert.equal(await check.locator("img").count(),0);
   assert.match(await check.locator("[data-check=roster]").textContent(),/<img src=x/);
 
   // The confirmed lineups of a matchup file count more than the website's.
   await mount();
-  await headline("4 things to do before you play");
+  await headline("3 things to do before you play");
   assert.deepEqual(await pg.evaluate(()=>window.asked),Object.values(league.rosters));
   await mount({},{opponent:null,files:[{Name:"Confirmed"}]});
-  await headline("4 things to do before you play");
+  await headline("3 things to do before you play");
   assert.deepEqual(await pg.evaluate(()=>window.asked),[{Name:"Confirmed"}]);
   assert.equal(await check.locator("[data-check=opponent]").count(),0);
 
@@ -167,7 +172,7 @@ try {
   await headline("Front Office could not check this computer");
   await pg.evaluate(()=>{window.broken=false;});
   await check.getByRole("button",{name:"Check again"}).click();
-  await headline("4 things to do before you play");
+  await headline("3 things to do before you play");
 
   // Gone from the page, gone from the work
   await pg.evaluate(()=>{document.querySelector("dialog").remove();window.dispatchEvent(new Event("focus"));window.calls=[];});

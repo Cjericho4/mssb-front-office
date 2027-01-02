@@ -7,3 +7,9 @@
 .sc-todo { background:#ffe4df; color:#921e13; }
 .sc-unsure { background:#ffedcd; color:#673d0c; }
 .sc-check textarea { width:100%; font:13px/1.5 Inter,sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--rule); border-radius:7px; padding:9px 12px; }
+.league-manager .sc-done { align-items:center; padding:6px 14px; }
+.sc-done .lm-cardtext { display:flex; align-items:center; gap:10px; }
+.sc-done strong { flex:none; }
+.sc-done p { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.league-manager .sc-done button { flex:none; padding:5px 9px; font-size:12px; }
+.sc-check, .sc-check .sd-detail { grid-template-columns:minmax(0,1fr); }

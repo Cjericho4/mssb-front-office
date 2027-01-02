@@ -2,10 +2,12 @@
 //! core (`tools/clonemaker/core`, `api::Core`) as described in `tools/clonemaker/API.md`.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod links;
 mod native_launch;
 mod planner_textures;
 mod portrait_assets;
 mod portraits;
+mod rio_disc;
 mod rio_teams;
 mod rio_version;
 mod season_book;

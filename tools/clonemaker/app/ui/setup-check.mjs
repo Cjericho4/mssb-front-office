@@ -46,11 +46,12 @@ function wantedRio(league) {
 //   look     nobody but the player can see this
 //   note     good to know
 // copy is the same for the organizer. It never has names, paths or anything else from this computer or the website.
+// A ready line has one short text, because it gets one row on the screen.
 const line=(id,title,state,text,copy,actions=[])=>({id,title,state,text:[text].flat(),copy,actions});
 
 function folderLine({folder,path,places}) {
   const title="Rio's folder";
-  if (folder==="found") return line("folder",title,"ready",path,"found",[["folder","Choose another folder…"]]);
+  if (folder==="found") return line("folder",title,"ready",path ?? "","found",[["folder","Choose another folder…"]]);
   const found=places.map(p=>["place","Use this folder",p]);
   return line("folder",title,"todo",[
     folder==="gone" ? "The folder you chose is not there any more, or Rio does not use it. Choose it again." :
@@ -76,7 +77,7 @@ function versionLine(league,inside) {
   if (state==="none") return look("look","Look at it yourself. Front Office can only see it after your first game.","no game played yet");
   if (state!=="found") return look("unsure","Front Office could not read your last game. If a game is running, check again after it.","the last game could not be read");
   if (good.includes(version)) return line("version",title,"ready",
-    "Your last game on this computer was with Rio "+version+". That fits. If you have changed Rio since then, look at the top of its window.","the last game was with Rio "+version);
+    "Your last game here was with Rio "+version+".","the last game was with Rio "+version);
   if (needsFolder && rioVersions[version]?.quickMatch===false) return look("unsure",
     "Your last game was with Rio "+version+". It looks like you have updated since then. Make sure.","the last game was with Rio "+version+", probably updated since");
   return look("todo","Your last game was with Rio "+version+". Get "+need+" before you play. This line changes after your next game.",
@@ -87,27 +88,29 @@ const discTexts={
   none:["todo","Choose the disc file (.iso) that you play with in Rio. Front Office reads it once, which takes some seconds, and never changes it.","not chosen yet"],
   gone:["todo","The disc file is not where it was. Choose it again.","the chosen file is gone"],
   unchecked:["unsure","Checking your disc. This can take a minute on a slow drive.","still being checked"],
-  original:["ready","This is the original USA disc. Use this file in Rio.","the original USA disc"],
-  changed:["todo","This is the USA game, but not an exact copy of the original disc. It may have extra characters or other changes. Rio 2.3.1 and later do not start a league game with a changed disc. Choose an unchanged copy, and use that one in Rio too.","USA, but not an exact copy of the original"],
+  original:["ready","","the original game"],
+  changed:["todo","This is the USA game, but it was changed, or a part of the file is missing. Changes can be extra characters, for example. Rio 2.3.1 and later do not start a league game with it. Choose an unchanged copy, and use that one in Rio too.","USA, but changed or incomplete"],
   region:["todo","This disc is from another region. Rio's league games need the USA disc.","from another region"],
   other:["todo","This is a different game. Choose your Mario Superstar Baseball disc.","a different game"],
-  packed:["unsure","Front Office can only check plain .iso files. This one is compressed, or it is not a disc. If Rio plays it, Rio checks it for you: with a Game Mode it does not start a changed disc.","compressed, or not a disc image"],
-  unread:["unsure","Front Office could not read this file. Close other programs that use it. Choose the file itself and not a shortcut.","could not be read"]
+  packed:["unsure","Front Office can only check plain .iso files. This one is compressed, or it is not a disc. Rio can tell you: in a lobby with a Game Mode, “Modified game” next to your name means that you need another copy.","compressed, or not a disc image"],
+  unread:["unsure","Front Office could not read this file. Close other programs that use it. Choose the file itself and not a shortcut. If it is in a cloud folder such as OneDrive, download it first.","could not be read"]
 };
 function discLine({disc}) {
   const known=Object.hasOwn(discTexts,disc.state) ? disc.state : "unread";
   const [state,text,copy]=discTexts[known];
-  return line("disc","Your game disc",state,[...(disc.name && known!=="none" ? ["File: "+disc.name] : []),text],copy,
+  const file=disc.name && known!=="none" ? [(state==="ready" ? "The original game. Use this file in Rio: " : "File: ")+disc.name] : [];
+  return line("disc","Your game disc",state,state==="ready" ? file : [...file,text],copy,
     known==="unchecked" ? [] : [["disc",known==="none" ? "Choose your disc…" : "Choose another disc…"]]);
 }
 
 function rosterLines(league,inside,opponent) {
   const own=clubName(league,league.clubId,"your club");
   const old=league.stale ? ["The league's website did not answer, so this compares with the copy from last time."] : [];
+  const current=name=>"Rio has the current roster of "+name+(league.stale ? ", as of your last update." : ".");
   const title="Your roster in Rio", next="Go to “My next game” on this page. It puts the right file there.";
   if (!inside) return [line("roster",title,"todo","Choose Rio's folder first.","not checked, no folder")];
   const own_={
-    same:["ready","Rio has the current roster of "+own+".","current"],
+    same:["ready",current(own),"current"],
     different:["todo","Rio has a different roster of "+own+". "+next,"different from the league's"],
     both:["todo","Rio has the current roster of "+own+" and another one that looks like it. In Rio, select Rosters and delete the one that differs from “My next game”.","current, but there is a second, different one"],
     missing:["todo","The roster of "+own+" is not in Rio yet. "+next,"not there"],
@@ -115,31 +118,34 @@ function rosterLines(league,inside,opponent) {
     incomplete:["unsure","The league's website has no complete lineup for "+own+" yet. Ask your organizer to finish it, then check again.","the website has no complete lineup for the club"]
   };
   const lines=[], [state,text,copy]=own_[inside.rosters[0]] ?? own_.unread;
-  lines.push(line("roster",title,state,[text,...old],copy));
+  lines.push(line("roster",title,state,[text,...(state==="ready" ? [] : old)],copy));
   if (opponent) {
     const them=clubName(league,opponent,"Your next opponent"), skip=" For a game online you do not need it, because both players bring their own roster.";
     const [s,t,c]={
-      same:["ready","Rio has the current roster of "+them+".","current"],
+      same:["ready",current(them),"current"],
       different:["note","Rio has an older roster of "+them+"."+skip+" “My next game” can replace it.","different, not needed online"],
       both:["note","Rio has two different rosters of "+them+"."+skip,"two different ones, not needed online"],
       missing:["note","The roster of "+them+" is not in Rio."+skip,"not there, not needed online"]
     }[inside.rosters[1]] ?? ["note","Front Office could not compare the roster of "+them+"."+skip,"not compared, not needed online"];
-    lines.push(line("opponent","Your next opponent's roster",s,[t,...(s==="ready" ? old : [])],c));
+    lines.push(line("opponent","Your next opponent's roster",s,t,c));
   }
   return lines;
 }
 
+// Read in Rio's code: with a Game Mode, Rio runs the mode's codes and none of the player's own (Gecko::SetActiveCodes).
+// The pictures of a League pack only fit characters that the texture code has marked, so without it the pack does nothing.
+// Without a mode, both players get the host's codes. Then the worst case is a wrong uniform. Neither stops a Quick Match.
 function leftoverLine({oldCode,oldPack}) {
-  const title="Old league textures";
-  if (typeof oldCode!=="boolean" || typeof oldPack!=="boolean") return line("old",title,"unsure",
-    "Front Office could not read Rio's settings. If you used a league texture code or texture pack before, turn it off in Rio.","Rio's settings could not be read");
+  const title="Old league textures", tip="Without a Game Mode, this can show wrong uniforms.";
+  if (typeof oldCode!=="boolean" || typeof oldPack!=="boolean") return line("old",title,"note",
+    "Front Office could not read Rio's settings. If you used a league texture code or texture pack before, you can turn it off. "+tip,"Rio's settings could not be read");
   const on=[...(oldCode ? ["a texture code"] : []),...(oldPack ? ["a League texture pack"] : [])];
-  if (!on.length) return line("old",title,"ready","No old texture code or League pack is turned on.","nothing turned on");
-  return line("old",title,"todo",[
-    "From an earlier way to play league games, "+list(on)+(on.length>1 ? " are" : " is")+" still turned on in Rio. It can show wrong uniforms.",
-    ...(oldCode ? ["In Rio, select Mods in the toolbar. Turn off the old texture code for Mario Superstar Baseball."] : []),
-    ...(oldPack ? ["In Rio, select Textures in the toolbar. Turn off the packs whose names start with “League”."] : []),
-    "Then close Rio once, so that it saves this."],list(on)+" still turned on");
+  if (!on.length) return line("old",title,"ready","None is turned on.","nothing turned on");
+  return line("old",title,"note",[
+    "From an earlier way to play league games, "+list(on)+(on.length>1 ? " are" : " is")+" still turned on in Rio. That does not stop a league game. "+tip,
+    "To turn "+(on.length>1 ? "them" : "it")+" off in Rio: "+[...(oldCode ? ["select Mods in the toolbar for the code"] : []),
+      ...(oldPack ? ["select Textures in the toolbar for the packs whose names start with “League”"] : [])].join(", and ")+"."],
+    list(on)+" still turned on");
 }
 
 function modeLine(league) {
@@ -153,8 +159,14 @@ function modeLine(league) {
 
 /** One entry for each line of the checklist. seen is the answer of check_setup. */
 export function setupLines(league,seen,{opponent}=leagueRosters(league)) {
-  return [folderLine(seen),versionLine(league,seen.inside),discLine(seen),...rosterLines(league,seen.inside,opponent),
-    ...(seen.inside ? [leftoverLine(seen.inside)] : []),modeLine(league)];
+  const inside=seen.inside, version=versionLine(league,inside), rosters=rosterLines(league,inside,opponent);
+  const unread=inside?.onlyInCloud && (inside.lastGame.state==="unread" ? version : inside.rosters[0]==="unread" ? rosters[0] : null);
+  if (unread) {
+    unread.text.push("Some of Rio's files are only in the cloud (OneDrive). In File Explorer, right-click Rio's folder and choose “Always keep on this device”.");
+    unread.copy+="; some of Rio's files are only in the cloud";
+  }
+  return [folderLine(seen),version,discLine(seen),...rosters,
+    ...(inside ? [leftoverLine(inside)] : []),modeLine(league)];
 }
 
 export function summary(lines) {
@@ -198,9 +210,15 @@ export function setupCheck(ctx,league) {
     const [title,more]=summary(lines);
     head.replaceChildren(tag("h3",title),...(more ? [tag("p",more)] : []));
     rows.replaceChildren(...lines.map(l=>{
-      const row=group("lm-game sc-row",tag("b",words[l.state],"sc-state sc-"+l.state),
-        group("lm-cardtext",tag("strong",l.title),...l.text.map(t=>tag("p",t)),
-          ...l.actions.map(([what,label,path])=>group("lm-actions",...(path ? [tag("code",path)] : []),button(label,()=>actions[what](path))))));
+      const done=l.state==="ready", content=group("lm-cardtext",tag("strong",l.title),...l.text.map(t=>tag("p",t)));
+      // One row may cut a long path or name.
+      if (done) content.lastChild.title=l.text[0];
+      for (const [what,label,path] of l.actions) {
+        const press=button(done ? "Change…" : label,()=>actions[what](path));
+        if (done) press.setAttribute("aria-label",label);
+        content.append(done ? press : group("lm-actions",...(path ? [tag("code",path)] : []),press));
+      }
+      const row=group("lm-game sc-row"+(done ? " sc-done" : ""),tag("b",words[l.state],"sc-state sc-"+l.state),content);
       row.dataset.check=l.id;
       return row;
     }),tag("small","Uniforms: Rio does not show league uniforms yet. You do not need to install any."));
