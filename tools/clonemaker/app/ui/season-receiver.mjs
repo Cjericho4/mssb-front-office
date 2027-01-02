@@ -1,6 +1,7 @@
 import {finalScore} from "./season-final.mjs";
 import {cleanOpening,makeProof} from "./season-proof.mjs";
 import {newId} from "./league.mjs";
+import {matchNotice} from "./season-quick.mjs";
 
 const key="league-desk.last-opening.v1";
 const sides=["away","home"];
@@ -30,6 +31,7 @@ export function receiver(ctx,matchup,watchStart,obsSource) {
       try {
         const opening=cleanOpening(lineup,record.opening);
         panel.append(tag("p","Rio "+opening.GameID+" · Opening verified. Compare this ID with your opponent."),
+          ...(lineup.startMethod==="rosters" ? matchNotice(ctx,lineup,opening["Away Roster 0"]["Player ID"] ? "playerId" : "battingOrder") : []),
           group("lm-actions",obsSource(ctx,lineup,opening.GameID),
             button("Save result for organizer…",()=>save(opening,record.capture),"lm-primary"),forget));
       } catch {
@@ -37,9 +39,10 @@ export function receiver(ctx,matchup,watchStart,obsSource) {
       }
       return;
     }
-    panel.append(tag("p","Open Stream Helper. Start watching before the first pitch. After the first event, save the OBS labels here."),
+    panel.append(tag("p",lineup.startMethod==="rosters" ? "Start watching before the first pitch. Do this before the host starts the game. If you stream, open Stream Helper first and save the OBS labels here after the first event." :
+      "Open Stream Helper. Start watching before the first pitch. After the first event, save the OBS labels here."),
       button("Capture opening…",()=>prompt("Watch the opening",[
-        tag("p",(packSha256 ? "Check the selected pack and both hashes" : "Check that both streamers have the same lineup hash and the newest rosters")+". Front Office keeps one opening on this device with the roster and Rio names. It stays here until you replace or forget it."),
+        tag("p",(packSha256 ? "Check the selected pack and both hashes" : "Check that both players have the same lineup hash and chose the rosters saved here")+". Front Office keeps one opening on this device with the roster and Rio names. It stays here until you replace or forget it."),
         ...(record ? [tag("b","This will replace the last opening. Save that result first.")] : [])],
       "Watch first pitch…",async()=>{
         const hud=await watchStart(ctx,lineup,matchup);

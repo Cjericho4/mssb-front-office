@@ -8,6 +8,7 @@ import {club,stadiums} from "./league-book.mjs";
 import {addSeries,scheduleSeason,seriesStandings,reviewPitching} from "./season-series.mjs";
 import {stockLogos,recordStockGame,rosterPack} from "./stock-results.mjs";
 import {startingHud,ensureBootSupported} from "./stock-hud.mjs";
+import {copyNotice,copyWarnings,matchNotice,quickGuide} from "./season-quick.mjs";
 import {loadStockArt,drawArt} from "./season-art.mjs";
 import {sides,makeLineup,saveSnapshot,currentLineup,validateSnapshots} from "./season-match.mjs";
 
@@ -16,7 +17,7 @@ const num=items=>items.map((item,i)=>[i,item]);
 const recap=g=>g.result ? g.result.away+" – "+g.result.home : "at";
 const menu=l=>l.startMethod==="menu";
 const fromRosters=l=>l.startMethod==="rosters";
-const startName=l=>menu(l) ? "Rio menus · pilot" : fromRosters(l) ? "Rio rosters · private test" : "Fast Reset";
+const startName=l=>menu(l) ? "Rio menus · pilot" : fromRosters(l) ? "Quick Match" : "Fast Reset";
 const phase=l=>(l.rehearsal ? "Rehearsal" : "Mode "+l.tagSetId)+" · "+startName(l);
 
 export function drawTable({page,book,tag,table,group,crest}) {
@@ -199,14 +200,15 @@ async function build(ctx,lineup,expected,game,received,install=false) {
   showBuild(ctx,lineup,result,game ? art : null);
 }
 
-// Rio gets the clubs from the two rosters and the looks beside them, so there is nothing to build or install here.
+// Rio gets the clubs from the two rosters, so there is nothing to build or install here.
 async function saveMatchup(ctx,lineup,game) {
   const {book,invoke,commit,message}=ctx;
   const pack=rosterPack(lineup);
   const path=await invoke("save_stock_art",{json:JSON.stringify({format:"mssb-stock-matchup-v1",lineup,...pack})});
   if (!path) return message("Save canceled.");
   await commit({...book,games:book.games.map(g=>g===game ? {...game,pack} : g)},
-    "Saved "+path+". Give this file to both streamers. Then export both clubs in Clubs with Rio roster, so that Rio has the same lineup.");
+    "Saved "+path+". Give this file to both players. They select Open matchup… and follow the steps there.");
+  ctx.form.replaceChildren(quickGuide(ctx,lineup),ctx.button("Close",()=>ctx.form.replaceChildren()));
 }
 
 async function watchStart(ctx,lineup,pack) {
@@ -227,7 +229,7 @@ async function watchStart(ctx,lineup,pack) {
     if (!stopped) status.textContent=(fromRosters(lineup) ? "Rio folder found and lineup checked." : "Files verified.")+" Watching for the first pitch for 15 minutes. Play in Rio now.";
   };
   form.replaceChildren(tag("h3","Watch for the first pitch"),status,
-    tag("p",fromRosters(lineup) ? "Rio must start this game from the two rosters. Turn off League packs and the League texture code. Both streamers must compare the hash." :
+    tag("p",fromRosters(lineup) ? "Now start the Quick Match in Rio. Both players must compare the hash." :
       "Check that the matching pack is active in Rio. Both streamers must compare both hashes."),
     hashes(ctx,pack),cancel);
   try {
@@ -263,8 +265,8 @@ export async function receiveMatchup(ctx,doc) {
   form.replaceChildren();
   if (fromRosters(lineup)) {
     page.replaceChildren(tag("h2","Received matchup"),summary(ctx,lineup),hashes(ctx,matchup),
-      tag("p","Check your lobby name, port, team, batting order and positions. Rio starts this game from the two club rosters. There is no pack to install."),
-      group("lm-actions",button("Back to Front Office",draw)),receiver(ctx,matchup,watchStart,obsSource));
+      tag("p","Check your Rio name, team, batting order and positions. If something is wrong, ask the organizer for a new matchup file."),
+      quickGuide(ctx,lineup),group("lm-actions",button("Back to Front Office",draw)),receiver(ctx,matchup,watchStart,obsSource));
     panel.scrollTop=0;
     return;
   }
@@ -297,11 +299,11 @@ function configure(ctx,g) {
   const shared=!g.playoff && g.gameNumber===3 && book.venues[g.away]?.kind!=="flex" &&
     book.venues[g.away]?.stadium===book.venues[g.home]?.stadium;
   const mode=picker([["test","Offline rehearsal"],["league","Approved league mode"]],old && !old.rehearsal ? "league" : "test");
-  const method=picker([["file","Fast Reset"],["menu","Rio menus · pilot"],["rosters","Rio rosters · private test"]],old?.startMethod ?? "file");
+  const method=picker([["file","Fast Reset"],["menu","Rio menus · pilot"],["rosters","Quick Match"]],old?.startMethod ?? "file");
   const methodNote=tag("p");
   method.onchange=()=>{
     methodNote.textContent=method.value==="rosters" ?
-      "Needs a test version of Rio that starts a new game from two rosters and writes player IDs. Rio 2.3.0 cannot do this. Superstars and looks come from the rosters. No pack, texture code or starting HUD." :
+      "Rio starts a new game from two saved rosters. Both players need Rio 2.3.2. In an approved league mode, the mode needs the tag “Quick Match Allowed” (ID 428). Ask whoever manages the mode. Without the tag Rio says “This Game Mode doesn't allow Quick Match.” Each club needs a captain. Logo, hands and Superstars come from the rosters. There is no pack, texture code or starting HUD, and all copies of a character look the same." :
       method.value==="menu" ?
       "Menu pilot. The mode must support duplicate selection, model loading and slot tags. Enter the approved teams in Rio and set Stars with Y. Choose the actual team logos. No starting HUD will be written." :
       "Fast Reset starts from the verified file. Rio 2.3.0 cannot apply Superstar bonuses this way. If Stars are required, stop or use an approved menu pilot.";
@@ -351,12 +353,13 @@ function configure(ctx,g) {
     const verified=tag("input");
     verified.type="checkbox";
     if (!rehearsal) review.push(field("I verified the mode, approved slot code, stadium, controller assignments and scoring policy with the organizer.", verified));
+    if (fromRosters(lineup)) review.push(...copyNotice(ctx,lineup));
     if (old) review.push(tag("p","This replaces the previous lineup and its fingerprints. Keep the previous lineup if you already played that game."));
     if (!lineup.startMethod) try {ensureBootSupported(lineup);} catch(e) {review.push(tag("p",e.message,"sd-warn"));}
     if (warnings.length) review.push(tag("small",warnings.join(" ")));
     prompt("Confirm "+g.round,review,"Confirm lineup",()=>{
       if (!rehearsal && !verified.checked) throw Error("Confirm the official game settings and data policy before saving.");
-      return commit(saveSnapshot(book,g,lineup),fromRosters(lineup) ? "Lineup saved. Save the matchup for the two streamers next." : "Lineup saved. Check artwork before building the local pack.");
+      return commit(saveSnapshot(book,g,lineup),fromRosters(lineup) ? "Lineup saved. Save the matchup for the two players next." : "Lineup saved. Check artwork before building the local pack.");
     });
   });
 }
@@ -368,6 +371,7 @@ function readGame(ctx,g,finished) {
     const next=linkGame(book,g,hud);
     prompt("Link live game "+hud.GameID+"?",[
       tag("p","Both streamers must confirm this game ID and both hashes. Rio cannot tell two identical characters apart if the wrong artwork is loaded."),
+      ...(fromRosters(g.lineup) ? matchNotice(ctx,g.lineup,hud["Away Roster 0"]["Player ID"] ? "playerId" : "battingOrder") : []),
       hashes(ctx,g.pack)],"Link game",()=>commit(next,"Live game linked. Keep the final decoded HUD and game report."));
   };
   const readFolder=async()=>{
@@ -384,7 +388,7 @@ function readGame(ctx,g,finished) {
     files("Use a saved HUD…",1,([hud])=>use({hud}));
   return button(finished ? "Import result…" : "Link live game…",()=>prompt(finished ? "Record this game" : "Before the first play",[
     tag("p",finished ? "Use the Rio user folder before the next game. Front Office reads the final decoded HUD and the matching decoded report. Both files must refer to the same game." :
-      (fromRosters(g.lineup) ? "Start this game in Rio from the two rosters." : "Install and activate the confirmed matchup.")+" Start Stream Helper. Choose the Rio folder before the first pitch. Front Office will read the opening event. Then confirm the new game ID with your opponent."),
+      (fromRosters(g.lineup) ? "Set up the Quick Match in Rio, but do not start it yet." : "Install and activate the confirmed matchup.")+" Start Stream Helper. Choose the Rio folder before the first pitch. Front Office will read the opening event. Then confirm the new game ID with your opponent."),
     tag("small","In Project Rio, select File → Open User Folder. The check reads only the decoded files and changes nothing."),manual],
   finished ? "Choose Rio folder…" : "Watch first pitch…",readFolder));
 }
@@ -431,11 +435,20 @@ function reviewResult(ctx,g,next,provenance) {
   if (errors.length && !result.rehearsal) throw Error(errors.join(" "));
   const label=result.rehearsal ? "Practice only. Standings and player totals will stay unchanged." :
     "Verify the final Rio game ID against the game you played. Confirm the commissioner’s rulings before recording.";
+  // An official game needs a word from both players where Rio's files cannot show an exchange.
+  const open=!result.rehearsal && fromRosters(g.lineup) && result.matchedBy==="battingOrder" && copyWarnings(g.lineup).length>0;
+  const asked=tag("input");
+  asked.type="checkbox";
   prompt(g.lineup.away.abbreviation+" "+result.away+" – "+result.home+" "+g.lineup.home.abbreviation,[
     tag("p",g.round+" · Rio "+result.gameId+" · "+g.lineup.stadium+" · 18 matched slots"),
-    tag("p",provenance),tag("p",label),...(result.proof ? [startProof(ctx,result)] : []),stints(ctx,recorded),tag("p","Confirm any fatigue exception and fielder swaps with both players."),
+    tag("p",provenance),tag("p",label),...matchNotice(ctx,g.lineup,result.matchedBy),
+    ...(open ? [ctx.field("Both players told me that these copies had the confirmed batting spots and positions in the lobby.",asked)] : []),...(result.proof ? [startProof(ctx,result)] : []),stints(ctx,recorded),tag("p","Confirm any fatigue exception and fielder swaps with both players."),
     ...findings.flatMap(f=>[...f.errors,...f.warnings]).map(text=>tag("small",text)),
-    summary(ctx,g.lineup)],result.rehearsal ? "Save rehearsal" : "Record result",()=>commit(next,label));
+    summary(ctx,g.lineup)],result.rehearsal ? "Save rehearsal" : "Record result",()=>{
+      if (!open) return commit(next,label);
+      if (!asked.checked) throw Error("Ask both players about the copies first. If they are not sure, do not record this game.");
+      return commit({...next,games:next.games.map(x=>x===recorded ? {...x,result:{...result,orderConfirmed:true}} : x)},label);
+    });
 }
 
 function newSeries(ctx) {
@@ -514,6 +527,9 @@ export function drawSchedule(ctx,filters) {
         const {form,panel,table}=ctx;
         form.replaceChildren(summary(ctx,g.lineup));
         if (g.pack) form.append(hashes(ctx,g.pack));
+        if (g.pack && !g.result && fromRosters(g.lineup)) form.append(quickGuide(ctx,g.lineup));
+        if (g.result?.matchedBy) form.append(...matchNotice(ctx,g.lineup,g.result.matchedBy));
+        if (g.result?.orderConfirmed) form.append(tag("p","The organizer asked both players about the order of the copies."));
         if (g.result) form.append(table(["Club","Batter","AB","H","HR","RBI","Outs","K"],g.result.lines.map(p=>[
           abbr(p.teamId),p.name,p.ab,p.hits,p.hr,p.rbi,p.outs,p.strikeouts])));
         if (g.result?.proof) form.append(startProof(ctx,g.result));

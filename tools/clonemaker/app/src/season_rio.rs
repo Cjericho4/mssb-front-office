@@ -1,5 +1,5 @@
-//! Save one club as a Project Rio roster file (format 1 of Rio's `roster-manager` branch), with the
-//! artwork of its players as named looks. Rio 2.3.0 has no roster window yet. See docs/rio-rosters.md.
+//! Save one club as a Project Rio roster file (format 1, Rio 2.3.2), with the artwork of its players as
+//! named uniforms. Rio 2.3.2 keeps the uniform keys but does not show uniforms. See docs/rio-rosters.md.
 use crate::{
     rio_teams::save_json_dialog,
     season_files::{destination, fresh, original},
@@ -17,34 +17,36 @@ use std::{
 };
 use tauri::AppHandle;
 
-const LOOK_KEYS: [&str; 2] = ["Look", "Away Look"];
-const README: &str = "Roster and player looks for Project Rio, from Front Office\n\nThe .json file is one club in the format of Rio's coming Rosters window. Rio 2.3.0 does not have\nthat window. When your Rio has it, close the window, copy the .json file into the Rosters folder of\nyour Rio user folder and open the window again.\n\nThe looks folder has one folder for each player look. The roster names them. Rio does not use them\nyet. Do not put them in TexturePacks: every copy of a character would then ask for the same files.\nUse Build pack in Front Office for games you play today.\n\nKeep the looks private. They can contain pictures from the game disc.\n";
+const UNIFORM_KEYS: [&str; 2] = ["Home Uniform", "Away Uniform"];
+const README: &str = "Roster and uniforms for Project Rio, from Front Office\n\nIn Rio, select File, then Open User Folder. Close Rio. Copy the folders Rosters and Load from here\ninto that folder. Start Rio and select Rosters in the toolbar. The club is in the list.\n\nLoad/Uniforms has one folder for each uniform, sorted by character. The roster names them. A player\nwithout an away uniform wears the home uniform. Rio 2.3.2 keeps these names but does not show uniforms\nyet. Do not put the pictures in TexturePacks: every copy of a character would then ask for the same\nfiles. Use Build pack in Front Office for games you play with uniforms today.\n\nKeep the pictures private. They can contain parts of the game disc.\n";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Club {
     roster: Value,
-    looks: BTreeMap<String, Look>,
+    uniforms: BTreeMap<String, Uniform>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Look {
+struct Uniform {
     character: usize,
     art: stock::Art,
 }
 
 type Files = BTreeMap<String, Vec<u8>>;
+/// The pictures by character and uniform.
+type Uniforms = BTreeMap<(usize, String), Files>;
 
 #[derive(Serialize)]
 pub(crate) struct Saved {
     path: PathBuf,
-    looks: usize,
+    uniforms: usize,
     pictures: usize,
 }
 
-/// A look name is a folder name on every system, and never a path.
-fn look_name(name: &str) -> bool {
+/// A uniform name is a folder name on every system, and never a path.
+fn uniform_name(name: &str) -> bool {
     (1..=60).contains(&name.len())
         && name.contains('-')
         && !name.starts_with('-')
@@ -72,74 +74,70 @@ fn check(club: &Club) -> Result<String, String> {
     };
     let mut used = BTreeSet::new();
     for p in players.iter().chain(bench) {
-        for look in LOOK_KEYS.iter().filter_map(|key| p.get(key)) {
-            let look = look.as_str().ok_or_else(bad)?;
-            // Each look belongs to one player and to the character that wears it.
-            if !look_name(look)
-                || !used.insert(look)
-                || club.looks.get(look).map(|l| json!(l.character)) != p.get("CharID").cloned()
+        for uniform in UNIFORM_KEYS.iter().filter_map(|key| p.get(key)) {
+            let uniform = uniform.as_str().ok_or_else(bad)?;
+            // Each uniform belongs to one player and to the character that wears it.
+            if !uniform_name(uniform)
+                || !used.insert(uniform)
+                || club.uniforms.get(uniform).map(|u| json!(u.character))
+                    != p.get("CharID").cloned()
             {
                 return Err(bad());
             }
         }
     }
-    if used.len() != club.looks.len() {
+    if used.len() != club.uniforms.len()
+        || club
+            .uniforms
+            .values()
+            .any(|u| u.character >= stock::CHARACTERS.len())
+    {
         return Err(bad());
     }
     Ok(safe_name(name))
 }
 
-fn build(
-    disc: &Disc,
-    dol: &Dol,
-    looks: BTreeMap<String, Look>,
-) -> Result<BTreeMap<String, (usize, Files)>, String> {
+fn build(disc: &Disc, dol: &Dol, uniforms: BTreeMap<String, Uniform>) -> Result<Uniforms, String> {
     let mut total = 0;
-    looks
+    uniforms
         .into_iter()
-        .map(|(name, look)| {
-            let art = stock::appearance(look.character, 0x10, look.art, &mut total)?;
+        .map(|(name, uniform)| {
+            let art = stock::appearance(uniform.character, 0x10, uniform.art, &mut total)?;
             let files =
                 stock_pack::build_look(disc, dol, &art).map_err(|e| format!("{name}: {e}"))?;
-            Ok((name, (look.character, files)))
+            Ok(((uniform.character, name), files))
         })
         .collect()
 }
 
-/// Both players compare this value. It covers each path and each picture, with their lengths.
-fn fingerprint(files: &Files) -> String {
+/// The same value as `GetChecksum` in the proposed `MSB_PlayerUniforms.cpp`: for each uniform the character,
+/// the name, and each picture's name without its extension and its data. Each with its length first.
+fn checksum(uniforms: &Uniforms) -> String {
     let mut hash = Sha256::new();
-    for (path, data) in files {
-        for field in [path.as_bytes(), data] {
-            hash.update((field.len() as u64).to_be_bytes());
-            hash.update(field);
+    let mut add = |field: &[u8]| {
+        hash.update((field.len() as u64).to_be_bytes());
+        hash.update(field);
+    };
+    for ((character, name), files) in uniforms {
+        add(stock::CHARACTERS[*character].as_bytes());
+        add(name.as_bytes());
+        let pictures: BTreeMap<_, _> = files
+            .iter()
+            .map(|(file, data)| (file.trim_end_matches(".png"), data))
+            .collect();
+        for (picture, data) in pictures {
+            add(picture.as_bytes());
+            add(data);
         }
     }
     format!("{:x}", hash.finalize())
 }
 
+/// Lays the files out as in Rio's user folder.
 fn write(mut club: Club, name: &str, base: &Path, output: &Path) -> Result<Saved, String> {
-    let looks = std::mem::take(&mut club.looks);
-    let looks = stock::with_clean_disc(base, |disc, dol| build(disc, dol, looks))?;
-    let pack_name = format!("{name} looks");
-    let index = looks
-        .iter()
-        .map(|(look, (character, files))| {
-            let pictures: Vec<_> = files.keys().collect();
-            (look, json!({"CharID":character,"Pictures":pictures}))
-        })
-        .collect::<BTreeMap<_, _>>();
-    let mut files = Files::from([(
-        "looks.json".to_owned(),
-        encode_rio_matchup(json!({"Look Format":1,"Looks":index}))?.into_bytes(),
-    )]);
-    let count = looks.len();
-    for (look, (_, pictures)) in looks {
-        for (picture, png) in pictures {
-            files.insert(format!("{look}/{picture}"), png);
-        }
-    }
-    club.roster["Texture Pack"] = json!({"Name":pack_name,"SHA256":fingerprint(&files)});
+    let uniforms = std::mem::take(&mut club.uniforms);
+    let uniforms = stock::with_clean_disc(base, |disc, dol| build(disc, dol, uniforms))?;
+    club.roster["Texture Pack"] = json!({"Name":name,"SHA256":checksum(&uniforms)});
 
     let parent = output.parent().ok_or("Choose a new folder.")?;
     let message = |e: std::io::Error| e.to_string();
@@ -147,23 +145,26 @@ fn write(mut club: Club, name: &str, base: &Path, output: &Path) -> Result<Saved
         .prefix(".rio-")
         .tempdir_in(parent)
         .map_err(message)?;
-    let root = stage.path().join(&pack_name);
-    fs::create_dir(&root).map_err(message)?;
-    for (path, data) in &files {
-        let target = root.join(path);
-        fs::create_dir_all(target.parent().ok_or("Choose a new folder.")?).map_err(message)?;
-        stock::save(&target, data)?;
+    let pack = stage.path().join("Load/Uniforms").join(name);
+    for ((character, uniform), files) in &uniforms {
+        let dir = pack.join(stock::CHARACTERS[*character]).join(uniform);
+        fs::create_dir_all(&dir).map_err(message)?;
+        for (picture, data) in files {
+            stock::save(&dir.join(picture), data)?;
+        }
     }
+    let rosters = stage.path().join("Rosters");
+    fs::create_dir(&rosters).map_err(message)?;
     stock::save(
-        &stage.path().join(format!("{name}.json")),
+        &rosters.join(format!("{name}.json")),
         encode_rio_matchup(club.roster)?.as_bytes(),
     )?;
     stock::save(&stage.path().join("README.txt"), README.as_bytes())?;
     tournament::publish(stage.path(), output)?;
     Ok(Saved {
         path: output.to_owned(),
-        looks: count,
-        pictures: files.len() - 1,
+        uniforms: uniforms.len(),
+        pictures: uniforms.values().map(BTreeMap::len).sum(),
     })
 }
 
@@ -171,19 +172,22 @@ fn write(mut club: Club, name: &str, base: &Path, output: &Path) -> Result<Saved
 pub(crate) async fn save_rio_club(app: AppHandle, club: Club) -> Result<Option<Saved>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let name = check(&club)?;
-        if club.looks.is_empty() {
+        if club.uniforms.is_empty() {
             let json = encode_rio_matchup(club.roster)?;
             let path = save_json_dialog(&app, json.as_bytes(), &format!("{name}.json"))?;
             return Ok(path.map(|path| Saved {
                 path: path.into(),
-                looks: 0,
+                uniforms: 0,
                 pictures: 0,
             }));
         }
         let Some(base) = original(&app)? else {
             return Ok(None);
         };
-        let Some(dir) = destination(&app, "Choose a private folder for the roster and its looks")?
+        let Some(dir) = destination(
+            &app,
+            "Choose a private folder for the roster and its uniforms",
+        )?
         else {
             return Ok(None);
         };
@@ -198,18 +202,18 @@ pub(crate) async fn save_rio_club(app: AppHandle, club: Club) -> Result<Option<S
 mod tests {
     use super::*;
 
-    fn club(look: &str, character: usize) -> Club {
+    fn club(uniform: &str, character: usize) -> Club {
         let mut players = vec![json!({"CharID":2}); 9];
-        players[0]["Look"] = json!(look);
+        players[0]["Home Uniform"] = json!(uniform);
         serde_json::from_value(json!({
             "roster":{"Roster Format":1,"Name":"Harbor: Lights","Players":players,"Bench":[{"CharID":15}]},
-            "looks":{look:{"character":character,"art":{}}}
+            "uniforms":{uniform:{"character":character,"art":{}}}
         }))
         .unwrap()
     }
 
     #[test]
-    fn looks_are_safe_folder_names_of_the_right_character() {
+    fn uniforms_are_safe_folder_names_of_the_right_character() {
         assert_eq!(check(&club("beacon-04f5", 2)).unwrap(), "Harbor_ Lights");
         assert!(check(&club("beacon-04f5", 3)).is_err());
         for name in [
@@ -229,16 +233,42 @@ mod tests {
         unused.roster["Players"][0] = json!({"CharID":2});
         assert!(check(&unused).is_err());
         let mut shared = club("beacon-04f5", 2);
-        shared.roster["Players"][1]["Look"] = json!("beacon-04f5");
+        shared.roster["Players"][1]["Away Uniform"] = json!("beacon-04f5");
         assert!(check(&shared).is_err());
     }
 
     #[test]
-    fn fingerprint_covers_names_and_content() {
-        let one = |k: &str, v: &str| fingerprint(&Files::from([(k.into(), v.into())]));
-        assert_ne!(one("ab", "c"), one("a", "bc"));
-        assert_ne!(one("a", "b"), one("a", "c"));
-        assert_eq!(one("a", "b"), one("a", "b"));
+    fn a_wrong_character_number_is_refused() {
+        let mut odd = club("beacon-04f5", 99);
+        odd.roster["Players"][0]["CharID"] = json!(99);
+        assert!(check(&odd).is_err());
+    }
+
+    #[test]
+    fn checksum_covers_names_and_content_in_the_order_of_the_client() {
+        let one = |character: usize, uniform: &str, file: &str, data: &str| {
+            let files = Files::from([(format!("tex1_{file}.png"), data.into())]);
+            Uniforms::from([((character, uniform.to_owned()), files)])
+        };
+        let plain = checksum(&one(2, "a-1", "ab", "c"));
+        assert_eq!(plain, checksum(&one(2, "a-1", "ab", "c")));
+        for other in [
+            one(3, "a-1", "ab", "c"),
+            one(2, "a-2", "ab", "c"),
+            one(2, "a-1", "a", "bc"),
+            one(2, "a-1", "ab", "d"),
+        ] {
+            assert_ne!(plain, checksum(&other));
+        }
+        // The fields of two uniforms one after the other: DK (2) comes before Goomba (40).
+        let mut bytes = Vec::new();
+        for field in ["DK", "b-1", "tex1_x", "1", "Goomba", "a-1", "tex1_y", "2"] {
+            bytes.extend((field.len() as u64).to_be_bytes());
+            bytes.extend(field.as_bytes());
+        }
+        let mut both = one(40, "a-1", "y", "2");
+        both.extend(one(2, "b-1", "x", "1"));
+        assert_eq!(checksum(&both), format!("{:x}", Sha256::digest(bytes)));
     }
 
     #[test]
@@ -265,7 +295,7 @@ mod tests {
                 let png = mssb_clone_core::custom_textures::rgba_png(w, h, &ink).unwrap();
                 let encoded = base64::engine::general_purpose::STANDARD.encode(png);
                 let mut input = club("beacon-04f5", 2);
-                input.looks.get_mut("beacon-04f5").unwrap().art =
+                input.uniforms.get_mut("beacon-04f5").unwrap().art =
                     serde_json::from_value(json!({"individual":{key:encoded}})).unwrap();
                 match write(input, "Harbor", Path::new(&base), &output) {
                     Ok(saved) => Some(saved),
@@ -279,20 +309,18 @@ mod tests {
             })
             .unwrap();
         assert!(refused > 0);
-        assert_eq!(saved.looks, 1);
+        assert_eq!(saved.uniforms, 1);
         assert!(saved.pictures > 0);
         let roster: Value =
-            serde_json::from_slice(&fs::read(output.join("Harbor.json")).unwrap()).unwrap();
-        assert_eq!(roster["Texture Pack"]["Name"], "Harbor looks");
-        let looks: Value =
-            serde_json::from_slice(&fs::read(output.join("Harbor looks/looks.json")).unwrap())
-                .unwrap();
-        let picture = looks["Looks"]["beacon-04f5"]["Pictures"][0]
-            .as_str()
-            .unwrap();
-        assert!(output
-            .join("Harbor looks/beacon-04f5")
-            .join(picture)
-            .is_file());
+            serde_json::from_slice(&fs::read(output.join("Rosters/Harbor.json")).unwrap()).unwrap();
+        assert_eq!(roster["Texture Pack"]["Name"], "Harbor");
+        let pictures = fs::read_dir(output.join("Load/Uniforms/Harbor/DK/beacon-04f5"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(pictures.len(), saved.pictures);
+        assert!(pictures
+            .iter()
+            .all(|p| p.starts_with("tex1_") && p.ends_with(".png")));
     }
 }

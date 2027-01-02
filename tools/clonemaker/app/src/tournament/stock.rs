@@ -614,7 +614,7 @@ fn build(input: Input, base: &Path, destination: Destination<'_>) -> Result<Summ
     })
 }
 
-const CHARACTERS: [&str; 54] = [
+pub(crate) const CHARACTERS: [&str; 54] = [
     "Mario",
     "Luigi",
     "DK",
