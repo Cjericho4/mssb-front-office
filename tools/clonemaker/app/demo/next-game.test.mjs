@@ -48,7 +48,9 @@ const click=async(name,box=desk)=>{
 };
 const mount=league=>pg.evaluate(async league=>{
   const {nextGame}=await import("/next-game.mjs");
-  const node=nextGame(window.ctx,league);
+  // The screen of a player has neither of these.
+  const {files,feedStatus,showFeed,...ctx}=window.ctx;
+  const node=nextGame(ctx,league);
   node.id="panel";
   window.ctx.form.replaceChildren();
   window.ctx.message();
@@ -58,12 +60,13 @@ const shot=async name=>{
   if (!shots) return;
   await pg.screenshot({path:path.join(shots,name+".png")});
 };
+// The rest of a long screen, one window height at a time.
 const whole=async name=>{
   if (!shots) return;
-  const height=await desk.locator(".lm-panel").evaluate(n=>n.scrollHeight);
-  await pg.setViewportSize({width:1320,height:height+90});
-  await shot(name);
-  await pg.setViewportSize({width:1320,height:780});
+  const box=desk.locator(".lm-panel");
+  for (let i=1;await box.evaluate((n,i)=>{n.scrollTop=i*(n.clientHeight-40);return n.scrollTop>(i-1)*(n.clientHeight-40)+1;},i);i++)
+    await shot(name+"-down"+i);
+  await box.evaluate(n=>{n.scrollTop=0;});
 };
 const text=()=>panel.innerText();
 try {
@@ -81,7 +84,7 @@ try {
   assert.match(await text(),/Superstars will still change[\s\S]*Ironwood Owls: 1 in this game, 0 on the website/);
   assert.equal(await panel.locator("tbody tr").count(),18);
   await shot("1-website-lineup");
-  await whole("1-website-lineup-whole");
+  await whole("1-website-lineup");
 
   // The first time, there is no folder. After the choice, the same rosters are written.
   await click("Put rosters in Rio");
@@ -116,6 +119,8 @@ try {
   assert.match(await desk.locator(".lm-form").innerText(),/another roster with this name/);
   await click("Replace");
   assert.match(await text(),/Ironwood Owls: replaced[\s\S]*kept as Replaced by Front Office/);
+  await panel.getByText("In Rio's Rosters folder").scrollIntoViewIfNeeded();
+  await shot("2-written");
   await pg.evaluate(()=>{window.inRio=null;});
 
   // Another game first.
@@ -139,6 +144,9 @@ try {
   await mount(league);
   await give(f.matchup);
   await desk.getByText(/This matchup file is from another league/).waitFor();
+  await give("just text");
+  await give({format:"mssb-league-season-v2"});
+  await desk.getByText(/This file is a season backup/).waitFor();
   await mount(pines);
   await give(f.matchup);
   await panel.getByText("These are the confirmed lineups for this game").waitFor();
@@ -146,7 +154,7 @@ try {
   assert.match(await text(),/PIN batter 1[\s\S]*PIN batter 2/);
   assert.match(await text(),/Summit gets port 1[\s\S]*After the game[\s\S]*Capture opening…/);
   await shot("3-matchup-file");
-  await whole("3-matchup-file-whole");
+  await whole("3-matchup-file");
   await click("Put rosters in Rio");
   const call=await pg.evaluate(()=>window.calls.at(-1));
   assert.deepEqual(call.rosters.map(r=>r.Logo),[32,0]);

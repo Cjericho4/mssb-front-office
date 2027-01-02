@@ -209,7 +209,7 @@ test("what the player changed in Rio is shown spot by spot",()=>{
   const rows=rioDifferences(inRio,lineup.home);
   assert.deepEqual(rows.map(([where])=>where),["Name","Logo","Batter 1","Batter 9"]);
   assert.equal(rows[0][1],"My Lights");
-  assert.match(rows[2][1],/★$/);
+  assert.match(rows[2][1],/ · Superstar$/);
   assert.equal(rows[3][1],"—");
   // Nothing in the file is trusted.
   for (const odd of [null,{},{Name:7,Logo:"x",Players:[null,7,{CharID:"2"},{CharID:999,"Batting Hand":{}}]}])

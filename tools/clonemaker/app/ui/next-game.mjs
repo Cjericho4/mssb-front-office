@@ -9,7 +9,7 @@ import {stockCharacters,stockHands,stockLogos} from "./stock-results.mjs";
 import {checkMatchup} from "./season-match.mjs";
 import {readDesigns} from "./season-share.mjs";
 import {copyNotice,gameRoster,parkName,quickGuide} from "./season-quick.mjs";
-import {lineupTables,obsSource,receiveMatchup,watchStart} from "./season-schedule.mjs";
+import {lineupTables,obsSource,watchStart} from "./season-schedule.mjs";
 import {receiver} from "./season-receiver.mjs";
 
 const sides=["away","home"];
@@ -37,7 +37,7 @@ export function readLeague(league) {
   const s=league?.season;
   const id=league?.manifest?.season?.id ?? s?.season?.id;
   if (!record(s) || !isId(id) || !isId(league.clubId) || !Array.isArray(s.clubs) || !Array.isArray(s.games))
-    throw Error("Front Office cannot read what the league website sent. Update the league. If that does not help, tell the organizer.");
+    throw Error("Front Office cannot read what the league website sent. Select Refresh. If that does not help, tell the organizer.");
   const clubs=new Map();
   for (const c of list(s.clubs,64)) {
     if (!record(c) || !isId(c.id)) continue;
@@ -225,7 +225,7 @@ export function starNotes(view,g,lineup) {
 
 const tell=p=>!p ? "—" : (p.number ? "#"+p.number+" " : "")+clean(p.displayName,"No name")+" · "+(p.character ?? "no character")+" · "+
   (positions[p.fieldingPosition] ?? "no position")+" · "+(p.battingHand?.[0] ?? "?")+"/"+(p.fieldingHand?.[0] ?? "?")+
-  (p.captain ? " · C" : "")+(p.superstar ? " ★" : "");
+  (p.captain ? " · captain" : "")+(p.superstar ? " · Superstar" : "");
 
 /** Each batting spot that is not the same: where, before, after. */
 export function spotDifferences(before,after,label="Batter") {
@@ -251,7 +251,7 @@ export function matchupGame(view,lineup) {
   const refuse=why=>{ throw Error(why); };
   if (lineup.bookId!==view.id) refuse("This matchup file is from another league or season. Choose the file for "+view.name+".");
   const g=view.games.find(g=>g.id===lineup.gameId);
-  if (!g) refuse("This game is not on the league website yet. Update the league and open the file again.");
+  if (!g) refuse("This game is not on the league website yet. Select Refresh and open the file again.");
   const clubs=sides.map(side=>lineup[side].teamId);
   if (!clubs.includes(view.me.id)) refuse("This matchup file is for a game of two other clubs. Ask the organizer for yours.");
   if (g.result) refuse("This game is already on the website with a result. Choose the matchup file of your next game.");
@@ -300,8 +300,21 @@ export function rioDifferences(inRio,side) {
 // What the player chose and wrote, while the app is open. The screen around this may be drawn again at any time.
 const memory=new Map();
 
+// The window of an organizer also has controls for the OBS labels. The screen of a player only needs the link.
+function withFeed(ctx) {
+  const {tag,field,input,button,form}=ctx;
+  return {feedStatus(){},showFeed(url) {
+    const link=input(url,256);
+    link.readOnly=true;
+    link.onclick=()=>link.select();
+    form.replaceChildren(tag("h3","Player labels for OBS"),tag("p","Add a Browser Source at 880 × 130 in OBS and paste this link. Keep Front Office and Stream Helper open."),
+      field("Private link on this computer",link),tag("small","Do not show this link on stream. Closing the app stops the labels."),
+      button("Done",()=>form.replaceChildren()));
+  },...ctx};
+}
+
 export function nextGame(ctx,league) {
-  const {tag,group,button,table,files,invoke,message}=ctx;
+  const {tag,group,button,table,invoke,message}=ctx;
   const root=group("sd-detail");
   let view;
   try {view=readLeague(league);}
@@ -316,6 +329,24 @@ export function nextGame(ctx,league) {
     return !other ? "Opponent not decided yet" : g.home===view.me.id ? other.name+" at your place" : "at "+other.name;
   };
   const choose=id=>{mine.gameId=id;draw();root.scrollIntoView({block:"start"});};
+
+  function matchupButton(text) {
+    const file=tag("input");
+    file.type="file";
+    file.hidden=true;
+    file.accept=".json,application/json";
+    file.onchange=()=>ctx.act(async()=>{
+      const [chosen]=file.files;
+      file.value="";
+      if (!chosen) return;
+      if (chosen.size>128*1024*1024) throw Error("This file is too large for a matchup file.");
+      let doc;
+      try {doc=JSON.parse(await chosen.text());}
+      catch {throw Error("This is not a matchup file. Choose the file Matchup.json that the organizer sent you.");}
+      await openMatchup(doc);
+    });
+    return group("lm-file",button(text,()=>file.click()),file);
+  }
 
   async function openMatchup(doc) {
     const {matchup}=await readDesigns(doc);
@@ -363,7 +394,7 @@ export function nextGame(ctx,league) {
   };
 
   function empty(status) {
-    if (status==="no-schedule") return ["The league has no schedule yet.","The organizer adds the games and publishes them. Update the league later to see them here."];
+    if (status==="no-schedule") return ["The league has no schedule yet.","The organizer adds the games and publishes them. Select Refresh later to see them here."];
     if (status==="none-for-club") return ["Your club has no games on the schedule yet.","Ask the organizer if you expected one."];
     const others=view.games.some(g=>!g.result);
     return ["All games of "+view.me.name+" are played. Your record: "+recordText(view,view.me.id)+".",
@@ -385,7 +416,7 @@ export function nextGame(ctx,league) {
 
   function lineups(g,matchup) {
     const website=websiteLineup(view,league.rosters,g);
-    const open=files(matchup ? "Open another matchup file…" : "Open matchup file…",1,([doc])=>openMatchup(doc));
+    const open=matchupButton(matchup ? "Open another matchup file…" : "Open matchup file…");
     if (matchup) {
       const {lineup}=matchup;
       const rows=matchupDifferences(view,g,website.lineup,lineup);
@@ -396,20 +427,19 @@ export function nextGame(ctx,league) {
             "The website has no complete lineups to compare.")]));
       const tables=[lineupTables(ctx,lineup,{ids:false}),legend()];
       if (lineup.startMethod!=="rosters") return [notice,...tables,group("sd-warn",tag("b","This game does not start from rosters"),
-        tag("p","The organizer chose another way to start it. Do not put rosters in Rio for it."),
-        ...(ctx.page ? [button("Show how to start this game",()=>receiveMatchup(ctx,matchup))] : [])),open];
+        tag("p","The organizer chose another way to start it. Do not put rosters in Rio for it. Close this window, select Front Office, then Open matchup… and choose the same file. The steps are there.")),open];
       return [notice,...tables,...copyNotice(ctx,lineup),
         group("lm-actions",button("Put rosters in Rio",()=>put(lineup),"lm-primary"),open),...written(lineup),
         quickGuide(ctx,lineup,{putsRosters:true}),
         tag("h3","After the game"),tag("p",lineup.rehearsal ? "This is a practice game. It does not change the standings." :
           "Save your result and send the file to the organizer. Both players do this. Without both files, the game does not count."),
-        receiver(ctx,matchup,watchStart,obsSource)];
+        receiver(withFeed(ctx),matchup,watchStart,obsSource)];
     }
     const {lineup,problems}=website;
     const notice=group("sd-warn",tag("b","These are not the confirmed lineups yet"),
       tag("p","The website shows each club's lineup of today. The organizer confirms the lineups for every game and sends you a matchup file. For a result that counts, you need that file. Ask the organizer if you do not have it."));
     if (!lineup) {
-      for (const {club,problem} of problems) notice.append(tag("p",problem==="missing" ? "The lineup of "+club.name+" is not on this computer yet. Update the league." :
+      for (const {club,problem} of problems) notice.append(tag("p",problem==="missing" ? "Front Office loads the lineups of your next opponents only. "+club.name+" are not among them yet. The matchup file has both lineups." :
         problem==="incomplete" ? "The lineup of "+club.name+" is not complete on the website." :
         "Front Office cannot read the lineup of "+club.name+" from the website. Tell the organizer."));
       return [notice,group("lm-actions",open)];
@@ -443,7 +473,7 @@ export function nextGame(ctx,league) {
       "Games "+before.map(x=>x.series.game).join(" and ")+" of this series have")+" no result on the website yet. The organizer has to record the games of a series in order.")));
     if (view.version && !rioVersions[view.version].quickMatch) parts.push(group("sd-warn",
       tag("p","Your league plays with Rio "+view.version+". Rosters in Rio need Rio 2.3.2. Ask the organizer how your games start.")));
-    if (!other) parts.push(tag("p","As soon as the opponent is known, both lineups and the steps are here. Update the league later."));
+    if (!other) parts.push(tag("p","As soon as the opponent is known, both lineups and the steps are here. Select Refresh later."));
     else parts.push(...lineups(g,savedMatchups(view).get(g.id)));
 
     const rest=open.filter(x=>x!==g);
