@@ -190,10 +190,15 @@ test("a publish that breaks halfway changes nothing",async()=>{
 test("too large and malformed input is refused",async()=>{
   const s=publicSeason(example());
   assert.equal((await send(s.id,"x".repeat(maxBytes+1))).body.error.code,"too-large");
-  const endless=new ReadableStream({pull(c) { c.enqueue(new Uint8Array(65536).fill(32)); }});
-  const r=await server.fetch("/api/v1/seasons/"+s.id,{method:"PUT",body:endless,duplex:"half",
-    headers:{"Content-Type":"application/json",Authorization:"Bearer "+key}}).catch(()=>null);
-  if (r) assert.equal(r.status,413);
+  // Sent in pieces, so no header tells the size.
+  let left=40;
+  const pieces=new ReadableStream({async pull(c) {
+    await new Promise(done=>setImmediate(done));
+    if (left--) c.enqueue(new Uint8Array(65536).fill(32)); else c.close();
+  }});
+  const r=await server.fetch("/api/v1/seasons/"+s.id,{method:"PUT",body:pieces,duplex:"half",
+    headers:{"Content-Type":"application/json",Authorization:"Bearer "+key}});
+  assert.equal(r.status,413);
   for (const body of ["","{","null","[]","3",'"x"','{"format":"mssb-league-publish-v1"}','\u0000',"[".repeat(50000)]) {
     const {status}=await send(s.id,body);
     assert.ok([400,422].includes(status),body.slice(0,20)+" gave "+status);
