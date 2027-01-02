@@ -1,7 +1,7 @@
 // "My league": the screen of a player who joined somebody else's league.
 import {crest,field,group,input,picker,table,tag} from "./league-manager.mjs";
 import {joinLeague,leaveLeague,listLeagues,lookUpLeague,refreshLeague,seasonLink} from "./joined-league.mjs";
-import {nextGame} from "./next-game.mjs";
+import {gameRosters,nextGame} from "./next-game.mjs";
 import {positions} from "./rio-roster.mjs";
 import {setupCheck} from "./setup-check.mjs";
 import {stockCharacters} from "./stock-hud.mjs";
@@ -19,8 +19,10 @@ export async function openMyLeague({invoke}) {
   const rail=group("lm-rail"), page=group("lm-page"), panel=group("lm-panel",form,note,page);
   // The top of a league's page. An update in the background redraws only this if nothing else is new.
   const head=group("ml-head"), close=button("Close");
-  close.onclick=()=>dialog.close();
-  let leagues=[], shown=null, busy=false;
+  let leagues=[], shown=null, busy=false, reading=false;
+  // Reading the website can be slow and nothing is lost if the player leaves. Other steps have to end first.
+  const mayClose=()=>!busy || reading;
+  close.onclick=()=>mayClose() ? dialog.close() : message("Finish or stop the step that is running first.");
   const updating=new Set();
 
   function message(text="",error=false) {
@@ -37,6 +39,12 @@ export async function openMyLeague({invoke}) {
     catch (e) { message(e?.message || String(e),true); }
     finally { busy=false; dialog.removeAttribute("aria-busy"); }
   }
+  /** For steps that wait for the website. */
+  const online=fn=>async()=>{
+    reading=true;
+    try { await fn(); }
+    finally { reading=false; }
+  };
   function button(text,fn,cls="") {
     const b=tag("button",text,cls);
     b.type="button";
@@ -69,11 +77,12 @@ export async function openMyLeague({invoke}) {
       updating.delete(id);
       const after=find(id);
       if (shown===id && after) {
+        drawHead();
         // Somebody may be in the middle of a step on this page.
         while (busy) await new Promise(done=>setTimeout(done,100));
         if (shown!==id) return;
-        if (after.season.version===before.season.version && after.season.publishedAt===before.season.publishedAt) drawHead();
-        else draw(form.childElementCount>0);
+        if (after.season.version===before.season.version && after.season.publishedAt===before.season.publishedAt) return;
+        draw(form.childElementCount>0);
       }
     }
   }
@@ -104,7 +113,7 @@ export async function openMyLeague({invoke}) {
     const go=tag("button","Find my league","lm-primary");
     go.type="submit";
     box.append(field("Address of your league's website",link),go);
-    box.onsubmit=e=>{ e.preventDefault(); act(()=>choose(link.value)); };
+    box.onsubmit=e=>{ e.preventDefault(); act(online(()=>choose(link.value))); };
     requestAnimationFrame(()=>link.focus());
     return box;
   }
@@ -133,12 +142,12 @@ export async function openMyLeague({invoke}) {
         return card;
       }));
       const club=found.season.clubs.find(c=>c.id===picked);
-      const join=button(club ? "Join with "+club.name : "Join",async()=>{
+      const join=button(club ? "Join with "+club.name : "Join",online(async()=>{
         const league=await joinLeague(seasonLink(found.site,found.id),picked);
         await reload();
         show(league.id);
         message("You joined "+league.season.season.name+".");
-      },"lm-primary");
+      }),"lm-primary");
       join.disabled=!club;
       actions.replaceChildren(join,button("Back",()=>saved ? show(saved.id) : drawJoin()));
     }
@@ -151,7 +160,7 @@ export async function openMyLeague({invoke}) {
   function newerSeason({site,newer,season}) {
     if (!newer) return [];
     return [group("st-alert ml-alert",tag("span",season.season.name+" is not the newest season. The website also has "+newer.name+"."),
-      button("Look at "+newer.name,()=>choose(seasonLink(site,newer.id))))];
+      button("Look at "+newer.name,online(()=>choose(seasonLink(site,newer.id)))))];
   }
 
   function leave(league) {
@@ -175,7 +184,7 @@ export async function openMyLeague({invoke}) {
     head.replaceChildren(group("lm-row",group("lm-pair",clubCrest(club),group("sd-info",tag("h2",club.name),tag("span",league.season.season.name),
       tag("small","Updated "+when(league.fetchedAt)))),
       group("lm-actions",again,button("Open website",()=>invoke("open_league_site",{site:league.site,season:league.id,club:league.clubId})),
-        button("Change club",()=>choose(seasonLink(league.site,league.id))),button("Leave",()=>leave(league)))),
+        button("Change club",online(()=>choose(seasonLink(league.site,league.id)))),button("Leave",()=>leave(league)))),
       ...(league.stale && !now ? [tag("p","Could not update. "+league.problem+" You see the copy from "+when(league.fetchedAt)+".","st-alert")] : []),
       ...newerSeason(league));
   }
@@ -218,12 +227,13 @@ export async function openMyLeague({invoke}) {
     drawRail();
     if (!keepForm) form.replaceChildren();
     drawHead();
-    page.replaceChildren(head,...news(league),setupCheck(ctx,league),nextGame(ctx,league),
+    page.replaceChildren(head,...news(league),setupCheck({...ctx,gameRosters:()=>gameRosters(league)},league),nextGame(ctx,league),
       group("sd-pair",standings(league),roster(league)));
   }
 
   dialog.append(group("lm-header",tag("strong","My league"),tag("span","Saved on this device"),close),
     group("lm-main",rail,panel));
+  dialog.oncancel=e=>{ if (!mayClose()) e.preventDefault(); };
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);
   dialog.showModal();

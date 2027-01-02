@@ -7,6 +7,7 @@ mod native_launch;
 mod planner_textures;
 mod portrait_assets;
 mod portraits;
+mod rio_rosters_folder;
 mod rio_teams;
 mod rio_version;
 mod season_book;
@@ -248,6 +249,7 @@ fn main() {
             season_files::save_stock_art,
             season_files::save_draft_template,
             season_rio::save_rio_club,
+            rio_rosters_folder::put_rio_rosters,
             season_files::save_league_result,
             season_credit::write_league_credit,
             season_files::stock_templates,

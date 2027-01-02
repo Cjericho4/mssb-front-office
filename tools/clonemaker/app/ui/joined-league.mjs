@@ -2,6 +2,7 @@
 // so they can never mix with the seasons that somebody runs in Front Office (league-store.mjs).
 import {idPattern,notALeague,readAnswer,sameRoster} from "./league-answers.mjs";
 import {leagueNews} from "./league-news.mjs";
+import {forgetMatchups,openGames,readLeague} from "./next-game.mjs";
 
 const example="https://my-league.example.workers.dev";
 const badLink="Paste the whole address of your league's website. It looks like "+example;
@@ -37,16 +38,6 @@ export function parseLink(pasted) {
 
 export const seasonLink=(site,season)=>site+"/s/"+season;
 
-/** This club's games without a result: a series that has begun, then week by week. Leaves out playoff games that are not needed. */
-export function gamesToPlay(season,clubId) {
-  const wins=(g,club)=>season.games.filter(x=>x.seriesId===g.seriesId && x.result &&
-    (x.away===club ? x.result.away>x.result.home : x.home===club && x.result.home>x.result.away)).length;
-  const over=g=>g.playoff && [g.away,g.home].some(club=>wins(g,club)>g.of/2);
-  const begun=new Set(season.games.filter(g=>g.seriesId && g.result && (g.away===clubId || g.home===clubId)).map(g=>g.seriesId));
-  const week=g=>begun.has(g.seriesId) ? 0 : Number.isInteger(g.week) ? g.week : g.playoff ? 2000 : 1000;
-  return season.games.filter(g=>!g.result && (g.away===clubId || g.home===clubId) && !over(g)).sort((a,b)=>week(a)-week(b));
-}
-
 class Changed extends Error {}
 
 /**
@@ -81,7 +72,7 @@ export function leagueShelf({read,store,now=Date.now}) {
   async function complete(site,season,clubId) {
     if (!season.clubs.some(c=>c.id===clubId)) throw Error(clubGone);
     const id=season.season.id;
-    const opponents=new Set(gamesToPlay(season,clubId).map(g=>g.away===clubId ? g.home : g.away));
+    const opponents=new Set(openGames(readLeague({season,clubId})).open.map(g=>g.away===clubId ? g.home : g.away));
     const ids=[clubId,...[...opponents].slice(0,nextOpponents)];
     const need=async page=>{
       const {doc}=await get(site,page);
@@ -196,4 +187,7 @@ export const lookUpLeague=async link=>(await open()).lookUp(link);
 export const listLeagues=async()=>(await open()).list();
 export const joinLeague=async(link,clubId)=>(await open()).join(link,clubId);
 export const refreshLeague=async id=>(await open()).refresh(id);
-export const leaveLeague=async id=>(await open()).leave(id);
+export async function leaveLeague(id) {
+  await (await open()).leave(id);
+  forgetMatchups(id);
+}

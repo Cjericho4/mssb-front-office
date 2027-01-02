@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {gamesToPlay,leagueShelf,parseLink,seasonLink} from "../ui/joined-league.mjs";
+import {leagueShelf,parseLink,seasonLink} from "../ui/joined-league.mjs";
 import {readAnswer} from "../ui/league-answers.mjs";
+import {gameRosters,openGames,readLeague} from "../ui/next-game.mjs";
 import {exampleSeason,leagueSite,memoryStore,siteUrl,swapPlayers} from "./league-site-fixture.mjs";
 
 const clone=x=>structuredClone(x);
@@ -78,11 +79,18 @@ test("joining keeps everything that the other screens need, and works offline af
   assert.equal(league.manifest.format,"mssb-league-manifest-v1");
   assert.deepEqual(league.manifest.rio,season.rio);
   assert.equal(league.season.clubs.length,6);
-  const next=gamesToPlay(league.season,own)[0], opponent=next.away===own ? next.home : next.away;
-  for (const id of [own,opponent]) {
+  const opponents=new Set(openGames(readLeague(league)).open.map(g=>g.away===own ? g.home : g.away));
+  const ids=[own,...[...opponents].slice(0,3)];
+  assert.ok(ids.length>1);
+  assert.deepEqual(Object.keys(league.clubs),ids);
+  for (const id of ids) {
     assert.equal(league.clubs[id].club.id,id);
     assert.equal(league.rosters[id].Players.length,9);
   }
+  // What the setup check compares with Rio's folder: both clubs of the next game.
+  const shown=gameRosters(league);
+  assert.equal(shown.opponent,ids[1]);
+  assert.equal(shown.files.length,2);
   // The roster file is the one of the website, field by field.
   const {body}=await site.read({page:{kind:"roster",season:season.id,club:own}});
   assert.deepEqual(league.rosters[own],JSON.parse(body));
@@ -326,15 +334,4 @@ test("lineups, results and moved games are told in plain words",async()=>{
   assert.deepEqual(await lines(s=>{ s.games.push({...clone(g),id:"77777777-2222-4333-8444-555555555555"}); }),["1 new game on your schedule."]);
   assert.deepEqual(await lines(s=>{ s.rio.version="2.3.9"; }),["The league now plays with Rio 2.3.9."]);
   assert.deepEqual(await lines(s=>{ s.clubs[3].name="Somebody Else"; }),[]);
-});
-
-test("the next games finish a series, follow the weeks and skip what a playoff does not need",()=>{
-  const game=(id,more)=>({id,away:own,home:rival,...more});
-  const s={games:[game("f",{week:"Floating"}),game("b",{week:2}),game("a",{week:1}),game("x",{week:1,away:season.id}),
-    game("p1",{playoff:true,week:"Floating",seriesId:"s",of:3,result:{away:1,home:0}}),
-    game("p2",{playoff:true,week:"Floating",seriesId:"s",of:3,result:{away:1,home:0}}),
-    game("p3",{playoff:true,week:"Floating",seriesId:"s",of:3})]};
-  assert.deepEqual(gamesToPlay(s,own).map(g=>g.id),["a","b","f"]);
-  s.games[5].result={away:0,home:1};
-  assert.deepEqual(gamesToPlay(s,own).map(g=>g.id),["p3","a","b","f"]);
 });

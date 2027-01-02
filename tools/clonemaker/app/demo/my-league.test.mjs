@@ -103,7 +103,7 @@ try {
   await saw("You're ready to play");
   assert.equal(await unfolded(),false);
   await shot("3-my-league");
-  const rows=await screen.locator(".sd-pair .lm-table").nth(1).locator("tbody tr").allInnerTexts();
+  const rows=await screen.locator(".sd-pair .lm-table").last().locator("tbody tr").allInnerTexts();
   assert.equal(rows.length,10);
   const first=season.players[season.clubs[0].lineup[0].player];
   assert.ok(rows[0].includes(first.name) && rows[0].includes(first.number) && rows[0].includes("DK"));
