@@ -76,6 +76,17 @@ Front Office cannot tell whether a new game came from rosters or from the menus.
 
 An official Quick Match follows the rules that already apply to official games: an approved mode ID, two people online, and a result from each that agrees with the other. Practice games never count.
 
+## For players who joined a league
+
+**My next game** shows the next open game of the player's club, both lineups and the same steps as above. **Put rosters in Rio** writes both clubs into the folder `Rosters` of the Rio folder that the setup check remembers.
+
+- The league website has the clubs' current lineups, without logos. Front Office says that they are not confirmed. When the player opens the organizer's `Matchup.json`, its lineups replace them, and the differences are listed. The result only counts with that file.
+- Front Office looks for a club by the `ID` inside the files. So it also finds a roster that was renamed in Rio, and it never makes a second file with the same ID.
+- It asks, and shows each difference, before it replaces a roster that is not as Front Office wrote it, or another roster with the same name. The key `Front Office SHA256` in the file tells whether it is unchanged. Rio keeps the key.
+- The replaced file goes to `Rosters/Replaced by Front Office`. Rio does not read folders inside `Rosters`.
+- The file has the name that Rio would choose. If a club name would be a risky file name, the file is called `Club` and the start of the ID.
+- Links are never followed. If `Rosters`, the copies folder or the file with the club's name is a link, nothing is replaced.
+
 ## Save a club without a game
 
 1. Open **Clubs** and choose the club. Select **Rio roster…**.
@@ -149,6 +160,9 @@ With the released Rio, **Build pack…** with the 65-line code stays the way to 
 - A mode needs tag 428 (`TagSet.h:37`, `TagSet.h:226`). It can also demand a captain (`TagSet.h:232`).
 - Any character of the twelve captains can be captain, and any copy of it (`MSB_Roster.cpp:396-413`, `MSB_NewMatch.cpp:32-65`).
 - `Loaded from HUD` is 0 for these games (`MSB_StatTracker.cpp:197`). Rows in the files have no player ID (`MSB_StatTracker.cpp:1526-1534`).
+
+- Rio loads each `.json` file directly in `Rosters`. If two have the same ID, the one named after its roster keeps it, and Rio writes a new ID into the other (`MSB_Roster.cpp`, `LoadAll`). Saving in Rio renames the file to the roster's name (`Save`).
+- An open Rosters window needs **Refresh**. That also updates an open lobby (`MainWindow.cpp`, `ShowRosterManager`). Opening the window, or a new lobby, reads the files anyway.
 
 **Tested with made-up game files:** matchup, rosters, both result files and the import, including wrong settings and exchanged copies.
 

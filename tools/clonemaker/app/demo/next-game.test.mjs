@@ -27,6 +27,8 @@ await pg.route("**/*",async r=>{
 });
 await pg.addInitScript(()=>{
   window.calls=[];
+  window.told=0;
+  window.addEventListener("rio-rosters-changed",()=>{window.told++;});
   window.__TAURI__={core:{Channel:class {},invoke:async(op,arg)=>{
     if (op==="sources" || op==="stat_schema") return [];
     if (op==="choose_rio_folder") {window.folder="/rio";return window.folder;}
@@ -46,6 +48,12 @@ const click=async(name,box=desk)=>{
   await box.getByRole("button",{name,exact:true}).first().click();
   await pg.locator(".league-manager[aria-busy]").waitFor({state:"detached"});
 };
+// What the setup check sees, and how often it was told to look again.
+const check=league=>pg.evaluate(async league=>{
+  const {gameRosters}=await import("/next-game.mjs"),told=window.told;
+  window.told=0;
+  return {...gameRosters(league),told};
+},league);
 const mount=league=>pg.evaluate(async league=>{
   const {nextGame}=await import("/next-game.mjs");
   // The screen of a player has neither of these.
@@ -92,6 +100,11 @@ try {
   const [first,second]=await pg.evaluate(()=>window.calls);
   assert.deepEqual(first,second);
   assert.deepEqual(first.rosters.map(r=>r.Name),["Ironwood Owls","Copper Canyon Comets"]);
+  // Once for the new folder, once for the files.
+  assert.deepEqual(await check(league),{opponent:ccc,files:first.rosters,told:2});
+  await pg.evaluate(()=>window.dispatchEvent(new Event("rio-folder-changed")));
+  assert.doesNotMatch(await text(),/In Rio's Rosters folder/);
+  await click("Put rosters in Rio");
 
   // The refreshed website has another lineup: what is in Rio is old.
   const newer=structuredClone(league);
@@ -126,7 +139,9 @@ try {
   // Another game first.
   await click("Show this game",panel);
   assert.match(await text(),/The game you chose[\s\S]*Game 3 of 3[\s\S]*Game 2 of this series has no result/);
+  await pg.evaluate(()=>{window.told=0;});
   await click("Back to that game");
+  assert.equal((await check(league)).told,1);
   assert.match(await text(),/^Your next game/);
 
   // A matchup file from the organizer, while the website already has another lineup.
@@ -150,6 +165,9 @@ try {
   await mount(pines);
   await give(f.matchup);
   await panel.getByText("These are the confirmed lineups for this game").waitFor();
+  const seen=await check(pines);
+  assert.deepEqual([seen.told,...seen.files.map(r=>r.Logo)],[1,32,0]);
+  assert.equal(seen.files[0].Players[0]["Player ID"],f.matchup.lineup.away.players[0].playerId);
   assert.match(await text(),/The matchup file counts/);
   assert.match(await text(),/PIN batter 1[\s\S]*PIN batter 2/);
   assert.match(await text(),/Summit gets port 1[\s\S]*After the game[\s\S]*Capture opening…/);

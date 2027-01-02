@@ -4,7 +4,7 @@ import {executeTrade,proposeTrade,schedule,createSeason,saveClub} from "../ui/le
 import {addSeries} from "../ui/season-series.mjs";
 import {changePlayer} from "../ui/season-match.mjs";
 import {copyWarnings,gameRoster,quickSteps} from "../ui/season-quick.mjs";
-import {clean,gameFacts,gameLabel,matchupDifferences,matchupGame,openGames,readClubRoster,readLeague,rioDifferences,
+import {clean,gameFacts,gameLabel,gameRosters,matchupDifferences,matchupGame,openGames,readClubRoster,readLeague,rioDifferences,
   seriesScore,starNotes,stadiumOf,websiteLineup} from "../ui/next-game.mjs";
 import {fixture} from "./proof-fixture.mjs";
 import {clubs,joined} from "./joined-fixture.mjs";
@@ -267,4 +267,21 @@ test("wrong values from a website are left out or named, never used",()=>{
     change(f);
     assert.deepEqual(readClubRoster(f,ccc),{problem:"incomplete"},change.toString());
   }
+});
+
+test("the setup check gets the rosters of the game on the screen",()=>{
+  const book=league(),[iro,ccc]=ids(book);
+  const data=joined(book,iro),{opponent,files}=gameRosters(data);
+  assert.equal(opponent,ccc);
+  // The next game is at home, and the own club still comes first.
+  assert.deepEqual(files.map(f=>f.ID),[iro,ccc].map(id=>id.replaceAll("-","")));
+  // Nothing in it differs from the website, except the bench, which no game needs.
+  const {Bench,...own}=data.rosters[iro];
+  assert.deepEqual(JSON.parse(JSON.stringify(files[0])),own);
+  const alone={opponent:null,files:[data.rosters[iro]]};
+  delete data.rosters[ccc];
+  assert.deepEqual(gameRosters(data),alone);
+  const empty=clubs(),me=ids(empty)[0],quiet=joined(empty,me);
+  assert.deepEqual(gameRosters(quiet),{opponent:null,files:[quiet.rosters[me]]});
+  for (const broken of [null,{},{clubId:iro}]) assert.deepEqual(gameRosters(broken),{opponent:null,files:[null]});
 });

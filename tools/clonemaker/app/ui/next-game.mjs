@@ -300,6 +300,38 @@ export function rioDifferences(inRio,side) {
 // What the player chose and wrote, while the app is open. The screen around this may be drawn again at any time.
 const memory=new Map();
 
+function shownGame(view) {
+  const {open}=openGames(view);
+  return open.find(g=>g.id===memory.get(view.id)?.gameId) ?? open[0];
+}
+/** The two roster files for Rio, away first. */
+function rosterFiles(lineup) {
+  const clubs=separateNames(lineup);
+  return sides.map(side=>gameRoster(clubs,side));
+}
+
+/**
+ * What “Put rosters in Rio” writes for the game on the screen: {opponent, files: [own club, opponent]}.
+ * From the matchup file if the player opened one, else from the website. Without both lineups there is only the own club,
+ * as the website has it.
+ */
+export function gameRosters(league) {
+  const alone={opponent:null,files:[record(league?.rosters) ? league.rosters[league.clubId] ?? null : null]};
+  let view;
+  try {view=readLeague(league);}
+  catch {return alone;}
+  const g=shownGame(view);
+  if (!g || !opponentOf(view,g)) return alone;
+  const confirmed=savedMatchups(view).get(g.id)?.lineup;
+  const lineup=confirmed ?? websiteLineup(view,league.rosters,g).lineup;
+  if (!lineup || confirmed && confirmed.startMethod!=="rosters") return alone;
+  const files=rosterFiles(lineup);
+  return {opponent:opponentOf(view,g).id,files:lineup.home.teamId===view.me.id ? files.reverse() : files};
+}
+
+// The setup check compares Rio's folder with gameRosters() and looks again after this.
+const tellCheck=()=>window.dispatchEvent(new Event("rio-rosters-changed"));
+
 // The window of an organizer also has controls for the OBS labels. The screen of a player only needs the link.
 function withFeed(ctx) {
   const {tag,field,input,button,form}=ctx;
@@ -328,7 +360,7 @@ export function nextGame(ctx,league) {
     const other=opponentOf(view,g);
     return !other ? "Opponent not decided yet" : g.home===view.me.id ? other.name+" at your place" : "at "+other.name;
   };
-  const choose=id=>{mine.gameId=id;draw();root.scrollIntoView({block:"start"});};
+  const choose=id=>{mine.gameId=id;draw();root.scrollIntoView({block:"start"});tellCheck();};
 
   function matchupButton(text) {
     const file=tag("input");
@@ -354,27 +386,30 @@ export function nextGame(ctx,league) {
     storeMatchups(view.id,savedMatchups(view).set(g.id,matchup));
     mine.gameId=g.id;
     draw();
+    tellCheck();
     message("Opened the matchup for "+gameLabel(g)+".");
   }
 
   async function put(lineup,agreed=[]) {
-    const clubs=separateNames(lineup);
-    const args={rosters:sides.map(side=>gameRoster(clubs,side)),agreed};
+    const args={rosters:rosterFiles(lineup),agreed};
     let done=await invoke("put_rio_rosters",args);
     if (!done) {
       message("Choose Rio's user folder. In Rio, File → Open User Folder shows where it is.");
       if (!await invoke("choose_rio_folder")) return message("No folder chosen. Nothing was written.");
+      tellCheck();
       done=await invoke("put_rio_rosters",args);
       if (!done) throw Error("Front Office does not know Rio's user folder yet. Choose it in the setup check, then try again.");
     }
-    if (done.questions.length) return ask(lineup,clubs,done.questions,agreed);
+    if (done.questions.length) return ask(lineup,done.questions,agreed);
     ctx.form?.replaceChildren();
-    mine.written={gameId:lineup.gameId ?? shown().id,rosters:JSON.stringify(args.rosters),files:done.written};
+    mine.written={gameId:lineup.gameId ?? shownGame(view).id,rosters:JSON.stringify(args.rosters),files:done.written};
     draw();
+    tellCheck();
     message("Both rosters are in Rio's folder. Now open Rosters in Rio, or select Refresh there.");
   }
 
-  function ask(lineup,clubs,questions,agreed) {
+  function ask(lineup,questions,agreed) {
+    const clubs=separateNames(lineup);
     const parts=questions.map(q=>{
       const side=sides.map(s=>clubs[s]).find(s=>s.teamId.replaceAll("-","")===q.id);
       const rows=rioDifferences(q.inRio,side);
@@ -388,11 +423,6 @@ export function nextGame(ctx,league) {
     "Replace",()=>put(lineup,[...agreed,...questions.map(q=>q.answer)]));
   }
 
-  const shown=()=>{
-    const {open}=openGames(view);
-    return open.find(g=>g.id===mine.gameId) ?? open[0];
-  };
-
   function empty(status) {
     if (status==="no-schedule") return ["The league has no schedule yet.","The organizer adds the games and publishes them. Select Refresh later to see them here."];
     if (status==="none-for-club") return ["Your club has no games on the schedule yet.","Ask the organizer if you expected one."];
@@ -404,9 +434,8 @@ export function nextGame(ctx,league) {
 
   function written(lineup) {
     const w=mine.written;
-    if (!w || w.gameId!==shown().id) return [];
-    const clubs=separateNames(lineup);
-    if (w.rosters!==JSON.stringify(sides.map(side=>gameRoster(clubs,side))))
+    if (!w || w.gameId!==shownGame(view).id) return [];
+    if (w.rosters!==JSON.stringify(rosterFiles(lineup)))
       return [group("sd-warn",tag("b","The lineups are not the ones you put in Rio"),tag("p","Select Put rosters in Rio again."))];
     const words={new:"new",updated:"replaced",unchanged:"was already there, nothing changed"};
     return [group("sd-reserve",tag("b","In Rio's Rosters folder"),
@@ -460,7 +489,7 @@ export function nextGame(ctx,league) {
       const [title,next]=empty(status);
       return root.replaceChildren(tag("h3","Your next game"),tag("strong",title),tag("p",next));
     }
-    const g=shown(),other=opponentOf(view,g),first=open[0];
+    const g=shownGame(view),other=opponentOf(view,g),first=open[0];
     const crest=club=>ctx.crest ? ctx.crest({abbreviation:club.code,primaryColor:club.primaryColor,secondaryColor:club.secondaryColor}) : tag("b",club.code);
     const parts=[tag("h3",g===first ? "Your next game" : "The game you chose")];
     if (g!==first) parts.push(group("lm-actions",tag("span","By the schedule, "+gameLabel(first)+" is next."),button("Back to that game",()=>choose(null))));
@@ -492,6 +521,16 @@ export function nextGame(ctx,league) {
     }
     root.replaceChildren(...parts);
   }
+  // With another Rio folder, what was written is not there.
+  let seen=false;
+  const moved=()=>{
+    if (!root.isConnected) return seen && window.removeEventListener("rio-folder-changed",moved);
+    if (!mine.written) return;
+    delete mine.written;
+    draw();
+  };
+  window.addEventListener("rio-folder-changed",moved);
+  requestAnimationFrame(()=>{seen=true;});
   draw();
   return root;
 }
