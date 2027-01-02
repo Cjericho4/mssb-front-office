@@ -1,3 +1,4 @@
+use crate::rio_version;
 use serde_json::Value;
 use std::{
     fs::{self, File},
@@ -7,8 +8,6 @@ use std::{
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 
-/// Quick Match came with this Rio. Only a game from rosters can be from it.
-const QUICK_MATCH_VERSION: &str = "2.3.2";
 const LIMIT: u64 = 16 * 1024 * 1024;
 const FOLDER: &str =
     "Select the local Project Rio user folder. Avoid links and redirected folders.";
@@ -17,6 +16,8 @@ const CHANGED: &str =
 const HUD: &str = "Cannot read a complete decoded HUD. Check the Rio user folder and try again.";
 const REPORT: &str =
     "Cannot read a complete decoded report for this game. Wait for the final result.";
+
+const OTHER_RIO: &str = "The HUD in this folder is from";
 
 pub(crate) fn local_profile_path(path: &Path) -> bool {
     #[cfg(windows)]
@@ -142,20 +143,19 @@ fn read_game(root: &Path, finished: bool) -> Result<Value, String> {
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         })
         .ok_or(HUD)?;
-    if !(hud["Version"] == "2.3.0" || hud["Version"] == QUICK_MATCH_VERSION)
-        || !hud["Away Roster 0"]["CharID"].is_string()
-    {
+    if !hud["Away Roster 0"]["CharID"].is_string() {
         return Err(HUD.into());
     }
+    rio_version::check(OTHER_RIO, &hud["Version"])?;
     let report = if finished {
         let report_path = find_report(root, id)?;
         let raw = read_file(&report_path, REPORT)?;
         let doc: Value = serde_json::from_slice(&raw).map_err(|_| REPORT)?;
-        if doc["GameID"] != id || doc["Version"] != hud["Version"] || doc["Quitter Team"] != "None"
-        {
-            return Err(
-                "Check the game ID and Rio version. A quit game cannot be recorded.".into(),
-            );
+        if doc["Version"] != hud["Version"] {
+            return Err("The report and the HUD are from different Rio versions. Use the two files of one game.".into());
+        }
+        if doc["GameID"] != id || doc["Quitter Team"] != "None" {
+            return Err("Check the game ID. A quit game cannot be recorded.".into());
         }
         let last = doc["Events"]
             .as_array()
@@ -229,15 +229,8 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
     let pitcher = hud["Pitcher Roster Loc"].as_u64()?;
     let event = hud["Event Num"].as_str()?;
     let number = event.strip_suffix(['a', 'b'])?;
-    let quick_match =
-        lineup["startMethod"] == "rosters" && lineup["version"] == QUICK_MATCH_VERSION;
-    let version = if quick_match {
-        QUICK_MATCH_VERSION
-    } else {
-        "2.3.0"
-    };
     if hud["GameID"] != live_id
-        || hud["Version"] != version
+        || hud["Version"] != lineup["version"]
         || hud["Innings Selected"] != 9
         || hud["StadiumID"].as_str()? != lineup["stadium"].as_str()?
         || hud["TagSetID"].as_i64()? != lineup["tagSetId"].as_i64()?
@@ -310,7 +303,8 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
         }
     }
     // The private test build, which calls itself 2.3.0, always writes them.
-    if lineup["startMethod"] == "rosters" && !quick_match && ids != Some(true) {
+    let test_build = lineup["startMethod"] == "rosters" && lineup["version"] == "2.3.0";
+    if test_build && ids != Some(true) {
         return None;
     }
     let batting = &lineup[["away", "home"][half as usize]]["players"];
@@ -323,6 +317,7 @@ fn project_frame(hud: &Value, lineup: &Value, live_id: &str) -> Option<Value> {
 
 pub(crate) fn label_frame(root: &Path, lineup: &Value, live_id: &str) -> Result<Value, String> {
     let data = read_game(root, false)?;
+    rio_version::check_same(lineup, &data["hud"])?;
     let frame = project_frame(&data["hud"], lineup, live_id)
         .ok_or("The active Rio game differs from the verified lineup.")?;
     if report_present(root, live_id)? {
@@ -540,7 +535,14 @@ impl Armed {
                 );
             }
             // Rio removes and recreates the decoded HUD twice per play.
-            if let Ok(data) = read_game(&self.root, false) {
+            let read = read_game(&self.root, false);
+            // Waiting does not help here. Every later event comes from the same Rio.
+            if let Err(e) = &read {
+                if e.starts_with(OTHER_RIO) {
+                    return Err(e.clone());
+                }
+            }
+            if let Ok(data) = read {
                 let hud = &data["hud"];
                 if hud["GameID"].as_str() != self.previous.as_deref() {
                     if hud["Event Num"] != "0a" {
@@ -637,7 +639,7 @@ mod tests {
             "Pitcher Roster Loc":5,"Batter Roster Loc":2,"Away Score":0,"Home Score":6});
         let p = json!({"character":"DK","battingHand":"Right","fieldingHand":"Left","captain":false,"superstar":false});
         let lineup = json!({"away":{"player":"Summit","port":0,"players":vec![p.clone();9]},"home":{"player":"CPU","port":5,"players":vec![p;9]},
-            "starSkills":true,"mercy":false,"tagSetId":-1,"stadium":"DK Jungle"});
+            "version":"2.3.0","starSkills":true,"mercy":false,"tagSetId":-1,"stadium":"DK Jungle"});
         for (team, label) in ["Away", "Home"].iter().enumerate() {
             for (slot, pos) in ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"]
                 .iter()
@@ -1123,6 +1125,53 @@ mod tests {
             fs::write(&report, invalid).unwrap();
             assert!(read_game(&root, true).is_err());
         }
+    }
+
+    #[test]
+    fn supported_versions_are_read_and_others_are_named() {
+        let (_tmp, root, hud, report) = fixture();
+        let save = |path: &Path, version: &str| {
+            let mut doc: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+            doc["Version"] = json!(version);
+            fs::write(path, doc.to_string()).unwrap();
+        };
+        for version in ["2.3.0", "2.3.1", "2.3.2"] {
+            save(&hud, version);
+            save(&report, version);
+            assert_eq!(read_game(&root, true).unwrap()["hud"]["Version"], version);
+        }
+        save(&report, "2.3.0");
+        assert!(read_game(&root, true)
+            .unwrap_err()
+            .contains("different Rio versions"));
+        save(&hud, "2.3.3");
+        let error = read_game(&root, false).unwrap_err();
+        assert!(error.contains("from Rio 2.3.3") && error.contains("supports Rio 2.3.2"));
+        // A watch says so at once instead of waiting for 15 minutes.
+        let watch = Armed {
+            root,
+            previous: None,
+        };
+        let error = watch
+            .capture(&AtomicU64::new(0), 0, Duration::from_secs(5))
+            .unwrap_err();
+        assert!(error.contains("from Rio 2.3.3"));
+    }
+
+    #[test]
+    fn labels_need_the_version_of_the_lineup() {
+        let (mut hud, mut lineup) = pair();
+        assert!(project_frame(&hud, &lineup, "abc").is_some());
+        hud["Version"] = json!("2.3.2");
+        assert!(project_frame(&hud, &lineup, "abc").is_none());
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        fs::create_dir_all(root.join("HudFiles")).unwrap();
+        fs::write(root.join("HudFiles/decoded.hud.json"), hud.to_string()).unwrap();
+        let error = label_frame(&root, &lineup, "abc").unwrap_err();
+        assert!(error.contains("for Rio 2.3.0") && error.contains("from Rio 2.3.2"));
+        lineup["version"] = json!("2.3.2");
+        assert!(label_frame(&root, &lineup, "abc").is_ok());
     }
 
     #[test]

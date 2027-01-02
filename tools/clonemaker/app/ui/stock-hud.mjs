@@ -1,4 +1,5 @@
 import {captainSlots} from "./rio-roster.mjs";
+import {checkStartVersion,checkSupportedRio,rioVersions} from "./rio-versions.mjs";
 
 export const stockHands = Object.freeze(["Right", "Left"]);
 export const stockCharacters = Object.freeze([
@@ -17,10 +18,6 @@ export const stockStadiums = Object.freeze([
 
 // Without a start method the game starts from a Fast Reset file. "rosters" is Rio's Quick Match: a new game from two roster files.
 export const newGameMethods = Object.freeze(["menu","rosters"]);
-// Quick Match came with Rio 2.3.2. Before that, a private test build did the same and called itself 2.3.0.
-export const quickMatchVersion = "2.3.2";
-export const versionFits = lineup => lineup.version === "2.3.0" ||
-  (lineup.startMethod === "rosters" && lineup.version === quickMatchVersion);
 
 const integer = (n,max) => Number.isInteger(n) && n >= 0 && n <= max;
 const text = s => typeof s === "string" && s.length > 0 && s.trim() === s && !/\p{Cc}/u.test(s);
@@ -81,9 +78,11 @@ function requireFile(lineup) {
 
 export function ensureBootSupported(lineup) {
   requireFile(lineup);
+  checkSupportedRio(lineup.version);
+  if (rioVersions[lineup.version].fastResetStars) return lineup;
   for (const side of [lineup.away,lineup.home]) {
     check(side.players.every(p=>p.superstar===false),
-      "Rio 2.3.0 Fast Reset records the Superstar request but leaves the Star table and bonuses unchanged. Keep the planned lineup and stop this export.");
+      "Fast Reset with Superstars needs Rio 2.3.2. Rio 2.3.0 starts them without their bonus. Confirm this lineup for Rio 2.3.2, or keep it and stop this export.");
   }
   return lineup;
 }
@@ -91,9 +90,10 @@ export function ensureBootSupported(lineup) {
 export function validateLineup(lineup) {
   check(lineup && (!Object.hasOwn(lineup,"startMethod") || newGameMethods.includes(lineup.startMethod)),"Check the start method.");
   check(lineup?.format === "mssb-stock-lineup-v1" && lineup.confirmed === true &&
-    versionFits(lineup) && text(lineup.bookId) && text(lineup.gameId) &&
+    text(lineup.bookId) && text(lineup.gameId) &&
     typeof lineup.startGameId === "string" && /^[1-9a-f][0-9a-f]{0,12}$/.test(lineup.startGameId),
-    "Use a confirmed lineup for a supported Rio version with a starting game ID.");
+    "Use a confirmed lineup with a starting game ID.");
+  checkStartVersion(lineup);
   const {away,home,tagSetId,rehearsal,starSkills,mercy} = lineup;
   check(text(away?.teamId) && text(home?.teamId) && away.teamId !== home.teamId &&
     away.player !== home.player && (away.port === 0) !== (home.port === 0),

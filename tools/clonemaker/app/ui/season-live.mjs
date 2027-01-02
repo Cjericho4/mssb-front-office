@@ -2,6 +2,7 @@ import {ensureBootSupported} from "./stock-hud.mjs";
 import {stockLogos,checkPack,checkOpening,checkPlayerIds} from "./stock-results.mjs";
 import {positions} from "./rio-roster.mjs";
 import {validateBook} from "./league-book.mjs";
+import {checkRioVersion} from "./rio-versions.mjs";
 import {currentLineup,validateSnapshot,sides} from "./season-match.mjs";
 
 export const liveId=value=>typeof value==="string" && /^[1-9a-f][0-9a-f]{0,12}$/.test(value);
@@ -72,9 +73,10 @@ export function linkGame(book,g,hud) {
 export function checkLiveStart(l,hud) {
   validateSnapshot(l);
   if (!l.startMethod) ensureBootSupported(l);
-  if (l.startMethod==="rosters" && hud?.Version===l.version && hud["Loaded from HUD"]===0) checkLobby(l,hud);
+  checkRioVersion(l,hud,"opening HUD");
+  if (l.startMethod==="rosters" && hud["Loaded from HUD"]===0) checkLobby(l,hud);
   check(liveId(hud?.GameID) && hud.GameID!==l.startGameId && hud["Loaded from HUD"]===Number(!l.startMethod) &&
-    hud.Version===l.version && hud.TagSetID===l.tagSetId && hud.StadiumID===l.stadium &&
+    hud.TagSetID===l.tagSetId && hud.StadiumID===l.stadium &&
     hud["Innings Selected"]===9 && hud["Mercy On"]===Number(l.mercy) &&
     hud["Star Skills On"]===Number(l.starSkills),"Choose the live decoded HUD after this matchup starts in Rio.");
   check(hud.Inning===1 && hud["Half Inning"]===0 && hud["Away Score"]===0 && hud["Home Score"]===0 &&

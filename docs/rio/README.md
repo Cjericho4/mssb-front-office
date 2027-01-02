@@ -28,7 +28,8 @@ How the parts work:
 
 **Does not work today, and why**
 - **Player stats of a Fast Reset game on Rio Web.** Rio marks the game `Loaded from HUD: 1`. The server then records the result and skips the player stats. A match started from rosters has to be a new game.
-- **Superstars and chemistry stars in Fast Reset.** Both have small patches, tested offline. See [HELP.md](HELP.md).
+- **Chemistry stars in Fast Reset.** There is a small patch, tested offline. See [HELP.md](HELP.md).
+- **Superstars in Fast Reset, on 2.3.0.** Rio fixed this in 2.3.1. We read the fix in the code of 2.3.2 and have not tested it in a game.
 - **Telling three DKs apart in Rio's own files.** Rio knows the roster spot, but nothing connects that spot to a drafted player outside Front Office.
 
 **What the plan for Rio changes.** With saved rosters, fast setup and a player ID, Front Office no longer needs a starting HUD file, a texture pack for every matchup, or its own link between roster spot and player. It becomes what it should be: the season book that writes rosters and reads results.

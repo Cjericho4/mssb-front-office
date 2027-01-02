@@ -226,6 +226,11 @@ try {
   await click("Captain · #51 · Juniper");
   await click("Schedule");
   await click("Change lineup");
+  const rio=desk.getByRole("combobox",{name:/Rio version/}),start=desk.getByRole("combobox",{name:/Start game/});
+  await rio.selectOption("2.3.0");
+  await start.selectOption("rosters");
+  assert.equal(await rio.inputValue(),"2.3.2");
+  assert.deepEqual(await rio.locator("option:disabled").allTextContents(),["2.3.1","2.3.0"]);
   await desk.getByRole("combobox",{name:/Start game/}).selectOption("menu");
   await click("Review both teams");
   await click("Confirm lineup");

@@ -65,11 +65,11 @@ Only a private test build of Rio writes IDs so far. It calls itself 2.3.0. A mat
 
 | | Fast Reset | Rio menus | Quick Match |
 |---|---|---|---|
-| Rio version | 2.3.0 | 2.3.0 | 2.3.2 |
+| Rio version | 2.3.0 to 2.3.2. Superstars need 2.3.2 | 2.3.0 to 2.3.2 | 2.3.2 |
 | Rio's mark `Loaded from HUD` | 1 | 0 | 0 |
 | Fingerprints | Pack and starting HUD | Pack and lineup | Lineup |
 | Captain, if the club has several copies | Any | The last copy in the batting order | Any |
-| Superstars | No | Yes | Yes |
+| Superstars | Rio 2.3.2 only | Yes | Yes |
 | Different textures for copies | Yes, with the pack | Yes, with the pack | No |
 
 Front Office cannot tell whether a new game came from rosters or from the menus. If the lineup and the settings are right, Front Office accepts both.

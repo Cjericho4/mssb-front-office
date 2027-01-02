@@ -86,7 +86,6 @@ export function overlayState(lineup,score,liveId) {
   if (!gameId(liveId) || score?.restored!==false ||
       score.game_over!==false || score.game_completed!==false ||
       lineup?.format!=="mssb-stock-lineup-v1" || lineup.confirmed!==true ||
-      !(lineup.version==="2.3.0" || lineup.startMethod==="rosters" && lineup.version==="2.3.2") ||
       !gameId(lineup.startGameId) || lineup.startGameId===liveId ||
       !lineup.home || !lineup.away || lineup.home.teamId===lineup.away.teamId ||
       lineup.home.player===lineup.away.player || (lineup.home.port===0)===(lineup.away.port===0) ||

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fixture} from "./proof-fixture.mjs";
 import {checkPack,checkPlayerIds,recordEvidence,sameCopies} from "../ui/stock-results.mjs";
-import {validateLineup,versionFits} from "../ui/stock-hud.mjs";
+import {validateLineup} from "../ui/stock-hud.mjs";
 import {validateBook} from "../ui/league-book.mjs";
 import {checkMatchup} from "../ui/season-match.mjs";
 import {checkLiveStart} from "../ui/season-live.mjs";
@@ -142,8 +142,7 @@ test("a matchup for the private test build still needs all IDs, and the released
   assert.equal(f.opening.Version,"2.3.0");
   assert.throws(()=>result(f,"away"),/no player IDs\. This matchup is for the private test build/);
   assert.equal(admit(withIds(structuredClone(f))).games[0].result.matchedBy,"playerId");
-  assert.throws(()=>checkLiveStart(lineup,{...f.opening,Version:"2.3.2"}),/live decoded HUD/);
-  for (const other of ["2.3.1","2.4.0"]) assert.throws(()=>validateLineup({...lineup,version:other}),/supported Rio version/);
+  assert.throws(()=>checkLiveStart(lineup,{...f.opening,Version:"2.3.2"}),/for Rio 2\.3\.0, but the opening HUD is from Rio 2\.3\.2/);
 });
 
 test("Quick Match without IDs goes by the batting order, and the result says so",()=>{
@@ -199,10 +198,12 @@ test("copies that changed only their batting spots show up by their positions",(
   assert.equal(admit(fixture({rosters:true,sameHands:true})).games[0].result.matchedBy,"battingOrder");
 });
 
-test("only a Quick Match can be from Rio 2.3.2",()=>{
+test("Quick Match needs a release that has it, or the private test build",()=>{
   const {matchup:{lineup}}=fixture({rosters:true});
-  assert.ok(versionFits(lineup));
-  assert.ok(!versionFits({...lineup,startMethod:"menu"}));
+  assert.equal(lineup.version,"2.3.2");
+  for (const version of ["2.3.2","2.3.0"]) assert.ok(validateLineup({...lineup,version}));
+  assert.throws(()=>validateLineup({...lineup,version:"2.3.1"}),/Quick Match needs Rio 2\.3\.2\. This lineup is for Rio 2\.3\.1\./);
+  assert.throws(()=>validateLineup({...lineup,version:"2.3.3"}),/supports Rio/);
 });
 
 test("rosters can have any copy as the captain, the menus only the last one",()=>{

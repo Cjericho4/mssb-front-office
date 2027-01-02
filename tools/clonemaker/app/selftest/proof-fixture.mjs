@@ -38,7 +38,7 @@ export function fixture({cpu=false,rosters=false,menu=rosters,rehearsal=cpu,merc
     rows[label+" Port"]=side.port;
     for (const [i,p] of side.players.entries()) {
       const key=label+" Roster "+i, pitcher=p.fieldingPosition===0;
-      const row={Team:String(index),RosterID:i,CharID:p.character,Superstar:0,Captain:Number(p.captain),
+      const row={Team:String(index),RosterID:i,CharID:p.character,Superstar:Number(p.superstar),Captain:Number(p.captain),
         "Batting Hand":p.battingHand,"Fielding Hand":p.fieldingHand};
       rows[key]={...row,"Fielding Position":positions[p.fieldingPosition]};
       stats[key]={...row,"Offensive Stats":{"At Bats":4,Hits:i%3,Homeruns:0,RBI:0,"Walks (4 Balls)":0},
