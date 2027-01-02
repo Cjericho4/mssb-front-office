@@ -38,14 +38,14 @@ export function quickSteps(lineup) {
       "Here, select the Save button of your own club. Put the file in that folder. You do not need the other club.",
     "If a file with this name is already there, replace it. Do not keep an older copy.",
     "In Rio's Rosters window, select Refresh. The club must be in the list without “(incomplete)”."];
-  const watch=["In Front Office, select Capture opening… → Watch first pitch…. Choose Rio's user folder. In Rio, File → Open User Folder shows where it is.",
+  const watch=["In Front Office, select Capture opening…, then Watch first pitch…, and choose Rio's user folder. In Rio, File → Open User Folder shows where it is.",
     "Wait for “Rio folder found and lineup checked”. It stays ready for 15 minutes."];
   const finish="After the last out, select Save result for organizer… and send that file to the organizer.";
   if (cpu) return [
     ["1. Put both rosters in Rio",roster],
     ["2. Get Front Office ready",watch],
     ["3. Start the game",["In Rio's settings, choose no Game Mode. Player 1 must be "+first.player+".",
-      "In the Rosters window, select Test Game….","Players: Player 1 vs. CPU · "+settings,
+      "In the Rosters window, select Test Game…","Players: Player 1 vs. CPU · "+settings,
       "Player 1: "+first.displayName+" · Player 2: "+second.displayName+". Do not change the lineups.",
       "Compare both lineups with the list above. Then select Start Game and play the first pitch.",finish]]];
   return [
@@ -70,13 +70,13 @@ export function quickSteps(lineup) {
 export const quickProblems=Object.freeze([
   ["“This Game Mode doesn't allow Quick Match.” Or the host cannot turn on Quick Match Set-up.",
     "You cannot fix this in the lobby. Tell the organizer: the league's Game Mode needs the tag “Quick Match Allowed”. Whoever manages the mode has to add it."],
-  ["“This Game Mode needs a captain”, or the same message with “and …'s roster doesn't have one.”",
+  ["“This Game Mode needs a captain, and …'s roster doesn't have one.”",
     "The roster has no captain. Rosters from Front Office always have one, so this is a different or changed file. Save your roster here again, replace the file, select Refresh and choose it again."],
   ["“No complete rosters”, or your club is missing from the list.",
     "The file is not in the Rosters folder, or Rio could not read it. Do part 1 again."],
   ["“… isn't ready for the Quick Match.”","That player has to check both lineups and select Ready."],
   ["Front Office says that a setting or a player differs.",
-    "Stop the game. Correct what the message names. Then start again, with a new Capture opening…."]
+    "Stop the game. Correct what the message names. Then capture a new opening and start again."]
 ].map(Object.freeze));
 
 /** Shown to the organizer and to both players before the game. */

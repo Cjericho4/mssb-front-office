@@ -36,7 +36,7 @@ test("the steps name the accounts, ports and settings of this game in Rio's word
 test("the help quotes what Rio says about game modes and captains",()=>{
   const find=said=>quickProblems.find(([says])=>says.includes(said))[1];
   assert.match(find("This Game Mode doesn't allow Quick Match."),/Tell the organizer: .*“Quick Match Allowed”/);
-  assert.match(find("This Game Mode needs a captain"),/no captain/);
+  assert.match(find("This Game Mode needs a captain, and …'s roster doesn't have one."),/no captain/);
 });
 
 test("a pair that Rio cannot tell apart is named, other lineups get no warning",()=>{
