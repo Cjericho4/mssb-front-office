@@ -56,9 +56,11 @@ export function quickSteps(lineup,{putsRosters=false}={}) {
     ["1. Put both rosters in Rio",roster],
     ["2. Get Front Office ready",watch],
     ["3. Start the game",["In Rio's settings, choose no Game Mode. Player 1 must be "+first.player+".",
+      "Rio hides the button for a practice game at first. Select Config in the toolbar, then the Interface tab, and turn on “Enable Debugging UI”. Rio then also shows extra panels and messages.",
       "In the Rosters window, select Test Game…","Players: Player 1 vs. CPU · "+settings,
       "Player 1: "+first.displayName+" · Player 2: "+second.displayName+". Do not change the lineups.",
-      "Compare both lineups with the list above. Then select Start Game and play the first pitch.",finish]]];
+      "Compare both lineups with the list above. Then select Start Game and play the first pitch.",finish,
+      "Afterwards you can turn “Enable Debugging UI” off again."]]];
   return [
     [putsRosters ? "1. Put the rosters in Rio · both players" : "1. Put your roster in Rio · both players",roster],
     ["2. Set up the lobby · host",[

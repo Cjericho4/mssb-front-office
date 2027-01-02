@@ -26,7 +26,7 @@ You need Project Rio 2.3.2, Front Office and the file `Matchup.json` from the or
 5. Before the host selects **Start**, both select **Capture opening…** in Front Office, then **Watch first pitch…**, and choose Rio's user folder. In Rio, **File → Open User Folder** shows where it is. Wait for **Rio folder found and lineup checked**.
 6. Play. After the last out, select **Save result for organizer…** and send the file to the organizer.
 
-A practice game against the CPU works on one computer: put both clubs in the folder, then **Rosters → Test Game…** in Rio.
+A practice game against the CPU works on one computer: put both clubs in the folder, then **Rosters → Test Game…** in Rio. Rio hides that button at first. To show it, select **Config** in Rio's toolbar, then the **Interface** tab, and turn on **Enable Debugging UI**. Rio then also shows extra panels and messages. Turn it off again after the practice.
 
 ### If something does not work
 
@@ -168,4 +168,4 @@ With the released Rio, **Build pack…** with the 65-line code stays the way to 
 
 **Tested in a game:** only with the private test build, in December 2026. See [what was tested](../../../../docs/rio/TESTED.md).
 
-**Not tested:** a Quick Match of the released 2.3.2 with Front Office, on any system. Practice against the CPU with **Test Game…**. Whether Rio's website shows full player stats for such a game.
+**Not tested:** a Quick Match of the released 2.3.2 with Front Office, on any system. Practice against the CPU with **Test Game…**, which Rio only shows with **Config → Interface → Enable Debugging UI** (`RosterManagerDialog.cpp:167`, `InterfacePane.cpp:159`). Whether Rio's website shows full player stats for such a game.
