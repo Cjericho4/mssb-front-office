@@ -28,11 +28,13 @@ test("the steps name the accounts, ports and settings of this game in Rio's word
   // The watcher has to run before the host starts the game.
   assert.ok(steps.indexOf("Watch first pitch")<steps.indexOf("the host selects Start"));
   const practice=text(fixture({rosters:true,cpu:true}).matchup.lineup);
-  assert.ok(practice.includes("Test Game…") && practice.includes("Home team: Player 2") && practice.includes("Put both files"));
-  // Rio hides Test Game… without this setting.
-  const [on,start,off]=["turn on “Enable Debugging UI”","select Test Game…","turn “Enable Debugging UI” off again"].map(part=>practice.indexOf(part));
-  assert.ok(practice.includes("Select Config in the toolbar, then the Interface tab") && on>0 && on<start && start<off);
-  assert.ok(!steps.includes("Debugging"));
+  assert.ok(practice.includes("Home team: Player 2") && practice.includes("Put both files"));
+  // The names of the boxes in Rio Config, in the order in which the player needs them.
+  const order=["Rio Config","Rio Accounts, choose Summit as Player 1","Game Mode, choose No Game Mode Selected","Local Quick Match, turn on Quick Match Set-up",
+    "Players: Player 1 vs. CPU","“The match is ready.”","turn Quick Match Set-up off"].map(part=>practice.indexOf(part));
+  assert.ok(order.every((at,i)=>at>0 && (!i || at>order[i-1])),order.join());
+  // Rio shows that button only to developers.
+  assert.ok(!practice.includes("Test Game"));
   assert.ok(!practice.includes("Quick Match Allowed") && !practice.includes("Assign"));
   assert.ok(text(fixture({rosters:true,rehearsal:true}).matchup.lineup).includes("Choose no Game Mode."));
 });
