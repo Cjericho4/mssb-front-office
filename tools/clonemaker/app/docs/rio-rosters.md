@@ -26,7 +26,7 @@ You need Project Rio 2.3.2, Front Office and the file `Matchup.json` from the or
 5. Before the host selects **Start**, both select **Capture opening…** in Front Office, then **Watch first pitch…**, and choose Rio's user folder. In Rio, **File → Open User Folder** shows where it is. Wait for **Rio folder found and lineup checked**.
 6. Play. After the last out, select **Save result for organizer…** and send the file to the organizer.
 
-A practice game against the CPU works on one computer: put both clubs in the folder, then **Rosters → Test Game…** in Rio.
+A practice game against the CPU works on one computer: put both clubs in the folder and select **Rio Config** in Rio's toolbar. Choose your account as **Player 1** and **No Game Mode Selected**. Under **Local Quick Match**, turn on **Quick Match Set-up**, choose **Player 1 vs. CPU**, the settings and both clubs, then start the game from Rio's game list. Turn **Quick Match Set-up** off afterwards. While it is on, every game you start there is this match again.
 
 ### If something does not work
 
@@ -168,4 +168,4 @@ With the released Rio, **Build pack…** with the 65-line code stays the way to 
 
 **Tested in a game:** only with the private test build, in December 2026. See [what was tested](../../../../docs/rio/TESTED.md).
 
-**Not tested:** a Quick Match of the released 2.3.2 with Front Office, on any system. Practice against the CPU with **Test Game…**. Whether Rio's website shows full player stats for such a game.
+**Not tested:** a Quick Match of the released 2.3.2 with Front Office, on any system. Practice against the CPU with **Rio Config → Local Quick Match**. By Rio's code it writes the same files as a lobby game: `Loaded from HUD` is 0 (`MSB_StatTracker.cpp:197`), the person has the name of Player 1 and port 0, the CPU is called `CPU` and has port 5, and Rio uploads no game with a CPU or without a Game Mode (`MSB_StatTracker.cpp:1867`, `:1915`). Whether Rio's website shows full player stats for such a game.
