@@ -51,6 +51,12 @@ test("official opening frame uses roster indices even when the board reverses it
   assert.equal(frame.away.score,2);
 });
 
+test("labels follow every way to start a game",()=>{
+  const {lineup,score,liveId}=fixture();
+  for (const start of [{},{startMethod:"menu"},{startMethod:"rosters"}])
+    assert.equal(overlayState({...lineup,version:"2.3.2",...start},score,liveId).batter.playerId,"PIN5");
+});
+
 test("same-name duplicates keep slot identity through a pitcher change",()=>{
   const {lineup,score,liveId}=fixture();
   const copy=(side,n,i,j)=>{

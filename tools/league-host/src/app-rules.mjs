@@ -75,6 +75,13 @@ function seriesStandings(book) {
   return rows;
 }
 
+// ../clonemaker/app/ui/rio-versions.mjs
+var rioVersions = Object.freeze({
+  "2.3.2": { fastResetStars: true, quickMatch: true },
+  "2.3.1": { fastResetStars: false, quickMatch: false },
+  "2.3.0": { fastResetStars: false, quickMatch: false }
+});
+
 // ../clonemaker/app/ui/stock-hud.mjs
 var stockHands = Object.freeze(["Right", "Left"]);
 var stockCharacters = Object.freeze([
@@ -211,13 +218,13 @@ var crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
 });
 
 // ../clonemaker/app/ui/season-rio.mjs
-function rioRoster(book, teamId, { logo, looks = {} } = {}) {
+function rioRoster(book, teamId, { logo, uniforms = {} } = {}) {
   const team = club(book, teamId);
   if (!team) throw Error("Choose a club.");
   const person = (r) => {
     if (r.source == null) return {};
     const hands = book.hands[r.playerId] ?? { bat: 0, field: 0 };
-    const [look, away] = looks[r.playerId] ?? [];
+    const [home, away] = uniforms[r.playerId] ?? [];
     return {
       CharID: r.source,
       "Batting Hand": hands.bat,
@@ -225,8 +232,8 @@ function rioRoster(book, teamId, { logo, looks = {} } = {}) {
       "Player ID": r.playerId,
       "Player Name": r.label || stockCharacters[r.source],
       ...r.number ? { "Jersey Number": r.number } : {},
-      ...look ? { Look: look } : {},
-      ...away ? { "Away Look": away } : {}
+      ...home ? { "Home Uniform": home } : {},
+      ...away ? { "Away Uniform": away } : {}
     };
   };
   const reserve = book.reserves?.[teamId];

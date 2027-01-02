@@ -18,6 +18,7 @@ pub(crate) fn render(mut lineup: Value, live_id: &str) -> Result<String, String>
     {
         return Err("Use the confirmed matchup and the live Rio game ID.".into());
     }
+    crate::rio_version::check("This lineup is for", &lineup["version"])?;
     for key in ["bookId", "gameId", "agreed"] {
         if let Some(doc) = lineup.as_object_mut() {
             doc.remove(key);
@@ -160,7 +161,7 @@ mod tests {
     fn only_static_source_and_encoded_roster_enter_html() {
         let bad = "</script><img src=bad>";
         let p = json!({"displayName":bad});
-        let mut l = json!({"format":"mssb-stock-lineup-v1","confirmed":true,"startGameId":"f",
+        let mut l = json!({"format":"mssb-stock-lineup-v1","confirmed":true,"version":"2.3.2","startGameId":"f",
             "away":{"players":vec![p.clone();9]},"home":{"players":vec![p;9]}});
         for id in ["", "0", "0ab", "ABC", "f", "invalid", "12345678901234"] {
             assert!(render(l.clone(), id).is_err());
@@ -171,6 +172,10 @@ mod tests {
         assert!(page.contains("connect-src 'self';"));
         assert!(!page.contains("127.0.0.1:5260") && !page.contains("WebSocket"));
         assert!(!page.contains("sourceMappingURL="));
+        l["version"] = json!("2.3.3");
+        assert!(render(l.clone(), "b2").unwrap_err().contains("Rio 2.3.3"));
+        l["version"] = json!("2.3.0");
+        assert!(render(l.clone(), "b2").is_ok());
         l["home"]["players"] = json!([]);
         assert!(render(l, "2").is_err());
     }

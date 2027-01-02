@@ -56,7 +56,7 @@ if(!packDir){
   season=addSeries(season,A,B);
   const game=season.games.at(-3);
   assert.equal(game.home,A);
-  const {lineup}=makeLineup(season,game,{tagSetId:-1,rehearsal:true,starSkills:true,mercy:false,stadium:"Mario Stadium",
+  const {lineup}=makeLineup(season,game,{version:original.version,tagSetId:-1,rehearsal:true,starSkills:true,mercy:false,stadium:"Mario Stadium",
     away:{port:5,player:"CPU",logo:original.home.logo},home:{port:0,player:original.away.player,logo:original.away.logo}});
   season=saveSnapshot(season,game,lineup);
 }else{

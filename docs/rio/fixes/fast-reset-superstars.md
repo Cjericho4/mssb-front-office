@@ -4,6 +4,8 @@
 
 A game with superstars is started again with Fast Reset. Every superstar is an ordinary player in the new game: no bonus on the stats, and "Superstar" is 0 in the HUD file and the stat file. All systems, Rio 2.3.0.
 
+Rio already solved this itself in 2.3.1 (695dfb4f15). We read that fix in the code and have not tested it in a game. This page is only for people who stay on 2.3.0.
+
 ## 2. Cause
 
 Rio puts the right superstar flags into the payload of the Boot To Match code (`Source/Core/Core/MSB_GenerateQuickMatchSetupGeckoCode.cpp:599` at commit 7e5b6a54). The Gecko code itself (`TestBoot_ApplyGameState` in "Boot To Match.c", ProjectRio-Modding) writes them to `inMemRoster[team][slot].stats.UnusedBytes[0]`. Nothing in the game reads that byte.

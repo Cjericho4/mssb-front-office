@@ -1,6 +1,8 @@
 # Superstar selection in Rio 2.3.0 Fast Reset
 
-**Stop the export if any active player requires Superstar.** Keep the confirmed lineup. Do not clear a selection or change a result to make it pass. Use Fast Reset for an all-off lineup only when the rules permit it. See [result checks](stock-report-contract.md).
+**Rio 2.3.2 fixes this. We read it in the code and have not tested it in a game.** See [the fix](#the-fix-in-rio). Front Office allows Superstars in a Fast Reset lineup for 2.3.2 only. The rest of this page is about 2.3.0.
+
+**On 2.3.0, stop the export if any active player requires Superstar.** Keep the confirmed lineup. Do not clear a selection or change a result to make it pass. Use Fast Reset for an all-off lineup only when the rules permit it. See [result checks](stock-report-contract.md).
 
 ## Evidence from the full9 rehearsal
 
@@ -24,9 +26,20 @@ Compare the private files in `mssb-league-evidence/runs/full9`. Use `hud.json`, 
 4. In the USA decompilation `c12146e51`, see `src/main/team_management/orderchange.c` lines 71–133. The menu calls `transferStatsToInMemRoster` for the current cursor. It checks eligibility, toggles `Static_Stats_Tables.charIsStarred[team][slot]`, updates a menu copy and applies 12 attribute bonuses. It adds two points to each of the four stat bars, up to ten points per bar. Turning a Star off reloads the stock row.
 5. [StatTracker::logDefensiveStats](https://github.com/ProjectRio/client/blob/047575e5a0a2aedb5b0cf4e78e00ff3cba2e82cf/Source/Core/Core/MSB_StatTracker.cpp#L682-L695) reads the 18 flags at `0x8035323B` by controller team and roster slot. Rio maps these to Away and Home for both outputs. Changing only the tracker would misreport play.
 
+## The fix in Rio
+
+Rio changed the Boot To Match code in client commit `695dfb4f15`, which is in 2.3.1 and 2.3.2. We disassembled the code inside both.
+
+- The client still writes the flags to the same place ([line 667](https://github.com/ProjectRio/client/blob/d9ef8a4808b529c9a022634f98b6d472c1b6e4d3/Source/Core/Core/MSB_GenerateQuickMatchSetupGeckoCode.cpp#L648-L670)).
+- For each of the 18 players, the new code compares the wanted flag with the Star table at `0x8035323B`. Rio's tracker reads the same table.
+- If they differ, it calls the menu's own function, `transferStatsToInMemRoster` at `0x800426DC` ([line 179](https://github.com/ProjectRio/client/blob/d9ef8a4808b529c9a022634f98b6d472c1b6e4d3/Source/Core/Core/MSB_GenerateQuickMatchSetupGeckoCode.cpp#L179)). The first call loads the normal stats. A second call adds the bonus if the player is a Star. Repeating this cannot add the bonus twice.
+- It unlocks the character for the call and then puts the lock, the cursor and both hands back.
+
+**Not tested:** a game on 2.3.1 or 2.3.2. Nobody here has compared the bonuses with a menu start, or tried it in NetPlay. Front Office checks the Star flags in the opening HUD and refuses a game without them. That does not prove the bonuses. Before league use, run the checks at the end of this page.
+
 ## Existing options
 
-No setting in the reviewed release applies an arbitrary subset during Fast Reset. Star Skills controls a match rule. Team Stars and Star Chance control game state. [Auto Superstar](https://github.com/ProjectRio/gecko/blob/8200260b0993bcbc111c6eebda2fcf2a3b083a98/docs/auto_superstar.md) requests all 18 players through team management. Instant Randoms selects all or none. Hybrid Star Mode limits the bonuses for active Superstars. No live mode catalog or private mode configuration was tested.
+No setting in 2.3.0 applies an arbitrary subset during Fast Reset. Star Skills controls a match rule. Team Stars and Star Chance control game state. [Auto Superstar](https://github.com/ProjectRio/gecko/blob/8200260b0993bcbc111c6eebda2fcf2a3b083a98/docs/auto_superstar.md) requests all 18 players through team management. Instant Randoms selects all or none. Hybrid Star Mode limits the bonuses for active Superstars. No live mode catalog or private mode configuration was tested.
 
 For a menu start, check eligibility, duplicate captains and batting slots separately. Do not assume that a menu start reproduces the locked HUD lineup.
 
@@ -53,9 +66,11 @@ node selftest/menu-star.mjs "$RUNS/menu_star" defaults
 node selftest/menu-star.mjs "$RUNS/menu9" nine complete
 ```
 
-The check derives temporary IDs for the observed roster and uses the opening logos. It cannot prove the order for two identical characters. It does not create a pack or add a result to a season. Require a separate check with the approved mode, repeated characters and a locked order. Keep the Fast Reset restriction.
+The check derives temporary IDs for the observed roster and uses the opening logos. It cannot prove the order for two identical characters. It does not create a pack or add a result to a season. Require a separate check with the approved mode, repeated characters and a locked order. Keep the Fast Reset restriction for 2.3.0.
 
 ## Upstream change and acceptance
+
+This was written before the fix. The checks still apply to 2.3.2.
 
 Keep the HUD schema and payload layout. Correct the application step in ProjectRio/gecko after the final roster reorder and before play reads the stats. Apply each eligible selection once to its controller team and natural slot. Preserve hands and captain identity. Respect mode restrictions. Reject unsupported selections. A per-frame toggle can undo a selection. Repeated addition can stack bonuses. Setting the flag alone cannot apply the bonuses.
 

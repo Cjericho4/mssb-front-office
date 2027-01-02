@@ -90,7 +90,7 @@ function prepare(book,index,rehearsal) {
 
 // Totals that could come from a game. Nobody threw a pitch for them.
 function invent(lineup,index) {
-  const shared={Version:"2.3.0",GameID:(0x2000000000000+index).toString(16),TagSetID:lineup.tagSetId,StadiumID:lineup.stadium,
+  const shared={Version:lineup.version,GameID:(0x2000000000000+index).toString(16),TagSetID:lineup.tagSetId,StadiumID:lineup.stadium,
     "Innings Selected":9,"Loaded from HUD":0};
   const stats={}, hud={"Star Skills On":1,"Mercy On":0,"Away Score":0,"Home Score":0,Inning:1,"Half Inning":0,"Event Num":"0a","Batter Roster Loc":0};
   const pitcher=sides.map(side=>lineup[side].players.findIndex(p=>p.fieldingPosition===0));

@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fixture} from "./proof-fixture.mjs";
-import {checkPack,checkPlayerIds,recordEvidence} from "../ui/stock-results.mjs";
+import {checkPack,checkPlayerIds,recordEvidence,sameCopies} from "../ui/stock-results.mjs";
 import {validateLineup} from "../ui/stock-hud.mjs";
+import {validateBook} from "../ui/league-book.mjs";
 import {checkMatchup} from "../ui/season-match.mjs";
 import {checkLiveStart} from "../ui/season-live.mjs";
 import {cleanOpening,creditStatement,makeProof,reconcileProofs} from "../ui/season-proof.mjs";
 
-// A prototype of Rio writes "Player ID" into every row of a game that was started from two rosters.
+// A private build of Rio writes "Player ID" into every row of a game that was started from two rosters.
 function withIds(f,change=()=>{}) {
   const lineup=f.book.games[0].lineup;
   const add=rows=>{
@@ -99,7 +100,7 @@ for (const [name,options] of games) {
     for (const part of [0,1,2]) {
       const f=withIds(fixture(options));
       for (const r of Object.values(sources(f)[part])) if (r && typeof r==="object") delete r["Player ID"];
-      assert.throws(()=>result(f,"away"),options.rosters ? /has no player IDs/ : /Only some of the opening/);
+      assert.throws(()=>result(f,"away"),/Only some of the opening/);
       const one=withIds(fixture(options));
       delete sources(one)[part]["Home Roster 3"]["Player ID"];
       assert.throws(()=>result(one,"home"),/batter 4: the .* has no player ID for/);
@@ -110,12 +111,6 @@ for (const [name,options] of games) {
       }
     }
     const f=fixture(options),withId=withIds(structuredClone(f));
-    if (options.rosters) {
-      // Without IDs nobody can see an exchange, so a game from rosters has to have them.
-      assert.throws(()=>cleanOpening(f.matchup.lineup,f.opening),/opening HUD has no player IDs\. Rio did not start this game/);
-      assert.throws(()=>result(f,"away"),/has no player IDs/);
-      return;
-    }
     assert.throws(()=>reconcileProofs(f.book,f.book.games[0],[result(withId,"away"),result(f,"home")]),/disagree/);
     const plain=[result(f,"away"),result(f,"home")];
     assert.equal(JSON.stringify(plain).includes("Player ID"),false);
@@ -142,9 +137,73 @@ test("a game from rosters has one fingerprint, its lineup, and no pack",()=>{
   assert.throws(()=>validateLineup({...lineup,startMethod:"other"}),/start method/);
 });
 
-test("a game from the menus instead of the rosters is named as such, whatever else differs",()=>{
-  const {matchup:{lineup},opening}=fixture({rosters:true});
-  assert.throws(()=>checkLiveStart(lineup,{...opening,"Batter Roster Loc":4,"Pitcher Roster Loc":8}),/did not start this game from the two rosters/);
+test("a matchup for the private test build still needs all IDs, and the released Rio does not fit it",()=>{
+  const f=fixture({rosters:true,version:"2.3.0"}),{lineup}=f.matchup;
+  assert.equal(f.opening.Version,"2.3.0");
+  assert.throws(()=>result(f,"away"),/no player IDs\. This matchup is for the private test build/);
+  assert.equal(admit(withIds(structuredClone(f))).games[0].result.matchedBy,"playerId");
+  assert.throws(()=>checkLiveStart(lineup,{...f.opening,Version:"2.3.2"}),/for Rio 2\.3\.0, but the opening HUD is from Rio 2\.3\.2/);
+});
+
+test("Quick Match without IDs goes by the batting order, and the result says so",()=>{
+  const f=fixture({rosters:true}),done=admit(f).games[0];
+  assert.equal(f.matchup.lineup.version,"2.3.2");
+  assert.equal(done.result.matchedBy,"battingOrder");
+  assert.equal(done.result.rehearsal,false);
+  assert.deepEqual(done.result.lines.map(p=>p.id),["away","home"].flatMap(s=>f.matchup.lineup[s].players.map(p=>p.playerId)));
+  assert.equal(admit(withIds(fixture({rosters:true}))).games[0].result.matchedBy,"playerId");
+  const book=admit(f);
+  book.games[0].result.matchedBy="somehow";
+  assert.throws(()=>validateBook(book),/how this result was matched/);
+});
+
+test("without IDs a wrong character, hand, star, captain, logo, account or setting still stops the game",()=>{
+  const refuse=(change,message)=>{
+    const f=fixture({rosters:true});
+    change(f.opening);
+    assert.throws(()=>result(f,"home"),message);
+  };
+  const row=(key,value)=>h=>{h["Home Roster 3"][key]=value;};
+  refuse(row("CharID","Boo"),/Harbor Lights, batter 4 .*character is Boo in Rio and /);
+  refuse(row("Batting Hand","Left"),/batter 4 .*batting hand is Left in Rio and Right in/);
+  refuse(row("Superstar",1),/batter 4 .*Superstar is yes in Rio and no in/);
+  refuse(row("Captain",1),/batter 4 .*captain is yes in Rio and no in/);
+  refuse(h=>{h["Home Logo"]="Mario Heroes";},/Harbor Lights has the logo Mario Heroes in Rio.*Save the roster from this matchup again/);
+  refuse(h=>{h["Home Player"]="Somebody";},/Home team is Somebody in Rio/);
+  refuse(h=>{h["Away Port"]=2;},/Away name, controller/);
+  refuse(h=>{h.StadiumID="Yoshi Park";},/Stadium is Yoshi Park in Rio\. The confirmed matchup has DK Jungle/);
+  refuse(h=>{h["Innings Selected"]=7;},/Innings is 7 in Rio/);
+  refuse(h=>{h["Mercy On"]=1;},/Mercy is on in Rio\. The confirmed matchup has off/);
+  refuse(h=>{h["Star Skills On"]=0;},/Star skills is off/);
+  refuse(h=>{h.TagSetID=-1;},/Game Mode ID is -1/);
+  // The same values are checked again at the end.
+  const late=fixture({rosters:true});
+  for (const rows of [late.hud,late.report["Character Game Stats"]]) rows["Home Roster 3"]["Fielding Hand"]="Left";
+  assert.throws(()=>result(late,"home"),/confirmed player at Home Roster 3/);
+});
+
+test("copies with the same hands are listed, other copies are not",()=>{
+  const list=options=>sameCopies(fixture({rosters:true,...options}).matchup.lineup).map(c=>[c.side,c.players.map(p=>p.number)]);
+  // Summit has three DKs: one throws left, one is captain. Harbor has two, and one throws left.
+  assert.deepEqual(list({}),[]);
+  assert.deepEqual(list({sameHands:true}),[["home",["19","63"]]]);
+});
+
+test("copies that changed only their batting spots show up by their positions",()=>{
+  const f=fixture({rosters:true,sameHands:true}),[a,b]=twins(f.matchup.lineup);
+  const field="Fielding Position",{opening}=f;
+  [opening[a][field],opening[b][field]]=[opening[b][field],opening[a][field]];
+  assert.throws(()=>result(f,"away"),/batter 2 \(#19 Beacon\): position is .*#63 Jetty, also DK\. The two may have changed places/);
+  // With both exchanged, Rio's files are the same as for the confirmed lineup. This is the gap that the app tells people about.
+  assert.equal(admit(fixture({rosters:true,sameHands:true})).games[0].result.matchedBy,"battingOrder");
+});
+
+test("Quick Match needs a release that has it, or the private test build",()=>{
+  const {matchup:{lineup}}=fixture({rosters:true});
+  assert.equal(lineup.version,"2.3.2");
+  for (const version of ["2.3.2","2.3.0"]) assert.ok(validateLineup({...lineup,version}));
+  assert.throws(()=>validateLineup({...lineup,version:"2.3.1"}),/Quick Match needs Rio 2\.3\.2\. This lineup is for Rio 2\.3\.1\./);
+  assert.throws(()=>validateLineup({...lineup,version:"2.3.3"}),/supports Rio/);
 });
 
 test("rosters can have any copy as the captain, the menus only the last one",()=>{
@@ -152,7 +211,7 @@ test("rosters can have any copy as the captain, the menus only the last one",()=
   const [first]=twins(lineup).map(k=>+k.at(-1));
   players.forEach((p,i)=>{p.captain=i===first;});
   assert.equal(validateLineup(lineup),lineup);
-  assert.throws(()=>validateLineup({...lineup,startMethod:"menu"}),/last copy/);
+  assert.throws(()=>validateLineup({...lineup,version:"2.3.0",startMethod:"menu"}),/last copy/);
 });
 
 test("the statement for Stream Helper has the fields that it compares, without IDs",()=>{

@@ -4,7 +4,7 @@ This change is for the roster window on Rio's branch `roster-manager`. It is not
 
 ## 1. Problem
 
-A roster file can say who a player is, with extra keys that another program wrote: `Player ID`, `Player Name`, `Jersey Number`, `Look`, `Away Look`. Rio does not know these keys and writes them back as they were.
+A roster file can say who a player is, with extra keys that another program wrote: `Player ID`, `Player Name`, `Jersey Number`, `Home Uniform`, `Away Uniform` (called `Look` and `Away Look` until January 2027). Rio does not know these keys and writes them back as they were.
 
 If you pick another character for a place in the lineup and save, the new character has the keys of the old player. In the file, Mario is then "Rocky, number 19", with the ID and the look that belong to a DK.
 

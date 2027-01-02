@@ -18,15 +18,15 @@ function club(code) {
 }
 
 // Synthetic decoded fields from Rio 2.3.0 MSB_StatTracker.cpp.
-function fixture({rehearsal=false,reverse=false}={}) {
+function fixture({rehearsal=false,reverse=false,version="2.3.0"}={}) {
   const a = club("EAS"), h = club("WES");
   const clubs = saveClub(saveClub(createSeason("Test"),a),h);
   const book = schedule(clubs,a.league.teamId,h.league.teamId,"Game three");
   const id = book.games[0].id;
-  const lineup = {format:"mssb-stock-lineup-v1",bookId:book.id,gameId:id,version:"2.3.0",
+  const lineup = {format:"mssb-stock-lineup-v1",bookId:book.id,gameId:id,version,
     confirmed:true,starSkills:true,mercy:false,tagSetId:rehearsal ? -1 : 123,stadium:"Mario Stadium",rehearsal};
   book.games[0].lineup = lineup;
-  const shared = {Version:"2.3.0",GameID:"51239b4944f74",TagSetID:lineup.tagSetId,
+  const shared = {Version:version,GameID:"51239b4944f74",TagSetID:lineup.tagSetId,
     "Away Logo":"DK Explorers","Home Logo":"DK Wild Ones",
     StadiumID:"Mario Stadium","Innings Selected":9,"Loaded from HUD":Number(rehearsal),
     "Away Score":14,"Home Score":1,"Away Player":"East","Home Player":rehearsal?"CPU":"West"};
@@ -189,6 +189,7 @@ function seriesFixture({menu,practice=false,previous}={}) {
     obj.GameID="fd1234567890"+index;
     obj["Loaded from HUD"]=Number(!menu);
     obj.StadiumID=lineup.stadium;
+    obj.Version=lineup.version;
   }
   for (const e of report.Events) {
     e.Pitch={};

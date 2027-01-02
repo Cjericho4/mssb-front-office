@@ -4,6 +4,7 @@ import {club,createSeason,lockSeason,ownersAt,saveClub,setReserve,setVenue,valid
 import {addSeries,checkSeriesGame} from "./season-series.mjs";
 import {stockCharacters,stockHands,checkPack} from "./stock-results.mjs";
 import {validateLineup} from "./stock-hud.mjs";
+import {defaultRio} from "./rio-versions.mjs";
 import {checkCreditRecord} from "./season-credit.mjs";
 
 export const sides=["away","home"];
@@ -86,8 +87,8 @@ function sideOf(book,teamId,{port,logo,player}) {
 
 export function makeLineup(book,game,settings) {
   check(book.locked && book.allStar && book.games.includes(game) && !game.result,"Choose an unplayed series game.");
-  const {tagSetId,rehearsal,starSkills,mercy,stadium,agreed}=settings;
-  const lineup={format:"mssb-stock-lineup-v1",bookId:book.id,gameId:game.id,version:"2.3.0",confirmed:true,
+  const {version=defaultRio,tagSetId,rehearsal,starSkills,mercy,stadium,agreed}=settings;
+  const lineup={format:"mssb-stock-lineup-v1",bookId:book.id,gameId:game.id,version,confirmed:true,
     tagSetId,stadium,rehearsal,starSkills,mercy,startGameId:gameKey(),agreed:Boolean(agreed),
     away:sideOf(book,game.away,settings.away),home:sideOf(book,game.home,settings.home)};
   if (Object.hasOwn(settings,"startMethod")) lineup.startMethod=settings.startMethod;

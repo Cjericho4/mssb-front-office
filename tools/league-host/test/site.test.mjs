@@ -253,7 +253,7 @@ test("the manifest leads to roster files that Front Office accepts",async()=>{
   const {body}=await get("/"+s.id+"/manifest");
   assert.equal(body.format,"mssb-league-manifest-v1");
   assert.deepEqual(body.season,{id:s.id,name:s.name});
-  assert.deepEqual(body.rio,{version:"2.3.0",tag_set_id:41});
+  assert.deepEqual(body.rio,{version:"2.3.2",tag_set_id:41});
   assert.deepEqual(body.uniforms,[]);
   assert.ok(Date.parse(body.publishedAt)>0);
   for (const c of body.clubs) {

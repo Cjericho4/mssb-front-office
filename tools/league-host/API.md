@@ -63,7 +63,7 @@ For a future "join this league" button in Front Office.
   "season": {"id": "…", "name": "Sample League"},
   "version": 4,
   "publishedAt": "2027-01-01T20:15:00.000Z",
-  "rio": {"version": "2.3.0", "tag_set_id": 41},
+  "rio": {"version": "2.3.2", "tag_set_id": 41},
   "clubs": [{"id": "…", "name": "Ironwood Owls", "code": "IRO", "rio": null, "roster": "rosters/….json"}],
   "uniforms": []
 }

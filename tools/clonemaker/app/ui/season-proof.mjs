@@ -4,6 +4,7 @@ import {checkPack,checkPlayerIds,readStockEvidence,recordEvidence} from "./stock
 import {positions} from "./rio-roster.mjs";
 import {validateBook} from "./league-book.mjs";
 import {newId,uuid} from "./league.mjs";
+import {checkRioVersion} from "./rio-versions.mjs";
 import {checkStartingFile,creditFormat,finishOf,freshOpening,needsProof} from "./season-credit.mjs";
 import {encodeRio,sha256} from "./sha256.mjs";
 
@@ -112,6 +113,8 @@ function evidence(lineup,pack,side,opening,{hud,report},capture) {
   const key=checkPack(lineup,pack);
   const {bookId,gameId}=lineup;
   check(sides.includes(side) && lineup[side].player!=="CPU","Choose the human side that supplied this result.");
+  for (const [data,file] of [[opening,"opening HUD"],[hud,"final HUD"],[report,"final report"]])
+    checkRioVersion(lineup,data,file+" from the "+side+" side");
   const doc={format,side,bookId,gameId,...(pack.packSha256 ? {packSha256:pack.packSha256} : {}),[key]:pack[key],
     opening:cleanOpening(lineup,opening),hud:frame(hud),report:gameReport(report)};
   const ids=[[doc.opening,"opening HUD"],[doc.hud,"final HUD"],[doc.report["Character Game Stats"],"final report"]]

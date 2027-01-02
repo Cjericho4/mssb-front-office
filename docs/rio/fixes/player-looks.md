@@ -2,6 +2,8 @@
 
 A prototype for Rio's coming rosters, not a bug fix. It shows how custom textures can belong to a player instead of to a character.
 
+> **Names since January 2027:** the roster keys are now `Home Uniform` and `Away Uniform`, and the pictures go to `Load/Uniforms/<pack>/<character>/<uniform>/tex1_….png`. Away falls back to Home. There is no `looks.json` any more. Front Office writes this layout. Released Rio (2.3.2) keeps the keys but does not show uniforms. The tests below were made with the older names and folder.
+
 ## 1. Problem
 
 Rio finds a custom texture by the texture's content. Two copies of a character have the same content, so they always look the same. Different characters share pictures as well: 144 of the 494 character pictures belong to more than one character.
@@ -35,7 +37,7 @@ Considered and rejected:
 - **Copy numbers instead of roster spots.** The shared pictures above clash.
 - **Telling the players apart by memory address, without any Gecko code.** Read only, not built. It looks possible and has advantages: no changed game memory, no table to keep equal. The texture cache would have to mix the roster spot into its hash. The graphics thread runs behind the game, so the spots have to be noted when a model is loaded.
 
-**The folder with the looks:** `looks.json` lists each look with its character and pictures. `<look>/<picture>.png` has the pictures, named like custom textures for the unchanged game.
+**The folder with the looks, as it was tested:** `looks.json` lists each look with its character and pictures. `<look>/<picture>.png` has the pictures, named like custom textures for the unchanged game.
 
 ## 4. How to test it
 
@@ -75,7 +77,7 @@ Cost: about 75 microseconds for each new texture with 5 looks, 0.7 milliseconds 
 - A full game, the MVP screen, 18 looks at the same time, and superstars together with looks.
 - Windows: see the table.
 - A pack file with a wildcard for the texture hash can miss a marked palette texture.
-- **For the Rio developers:** Would you rather have the markers or the memory addresses? Are the roster keys `Look`, `Away Look` and `Texture Pack` all right? When does the lobby know the final lineup, and can it call `StartMatch` then? How should the looks reach the other player?
+- **For the Rio developers:** Would you rather have the markers or the memory addresses? Are the roster keys `Home Uniform`, `Away Uniform` and `Texture Pack` all right? When does the lobby know the final lineup, and can it call `StartMatch` then? How should the looks reach the other player?
 - Editing a roster in the roster manager keeps the extra keys when the character changes. The new character then has the old player's look, and Rio refuses it because the character does not match.
 
 ## 7. Where it is

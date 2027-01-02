@@ -1,8 +1,8 @@
-# Set up one private matchup in Project Rio 2.3.0
+# Set up one private matchup in Project Rio
 
-Use the same confirmed matchup on both computers. Keep each texture pack and all disc-derived art local. Use the Rio controls. No separate installer or profile editor is necessary.
+Use the same confirmed matchup on both computers. Both need the Rio version that the matchup names. Keep each texture pack and all disc-derived art local. Use the Rio controls. No separate installer or profile editor is necessary.
 
-**Stop before an official game** until the mode owner approves the slot tags. A texture pack alone cannot give repeated characters separate looks. Stop a Fast Reset export if the lineup requires Superstar bonuses. See [Check a stock Rio result](stock-report-contract.md).
+**Stop before an official game** until the mode owner approves the slot tags. A texture pack alone cannot give repeated characters separate looks. A Fast Reset lineup with Superstars needs Rio 2.3.2. See [Check a stock Rio result](stock-report-contract.md).
 
 ## Find the active folder
 
@@ -34,7 +34,7 @@ Front Office reads `Config/GFX.ini` and the four game files that Rio merges from
 
 Do not paste personal codes into an official mode. Give the mode owner the exact code and the [review notes](league-review.md). Require confirmation of the mode ID, code revision and private test procedure. A tagged human game can publish activity before the final out. The app checks the local pack. It cannot certify the mode's code. Stop if the owner cannot confirm the mode.
 
-A starred player needs the native menu path. Select the player with **Y**. Check the individual bonuses. Stop if the mode cannot set a legal lineup. See the [Superstar review](stock-star-review.md).
+With Rio 2.3.2 a starred player can start by Fast Reset. Older versions need the native menu path. There, select the player with **Y**. Check the individual bonuses. Stop if the mode cannot set a legal lineup. See the [Superstar review](stock-star-review.md).
 
 
 ## Install a verified matchup
@@ -81,7 +81,7 @@ Before another game, save the last `HudFiles/decoded.hud.json` and its matching 
 
 ## Source checks
 
-Rio paths below start at `Source/Core/` in client `2.3.0` (`047575e5`). The references below describe source checks. Verify the installed build on each computer.
+Rio paths below start at `Source/Core/` in client `2.3.0` (`047575e5`). Line numbers differ in later versions. The references below describe source checks. Verify the installed build on each computer.
 
 - Game files and codes — `Core/ConfigLoaders/GameConfigLoader.cpp` 35–62 and 170–200, `Core/GeckoCodeConfig.cpp` 288–352, `Core/CheatCodes.h`, `Common/IniFile.cpp` 238–316. A selected game mode ignores saved personal codes (`Core/GeckoCode.cpp` 71–110).
 - User folder and paths — `DolphinQt/MenuBar.cpp` 217–218, `UICommon/UICommon.cpp` 283–289, 317–400 and 405–479, `Common/CommonPaths.h` 16–22 and 61–63, `Common/FileUtil.cpp` 841–843 and 866.

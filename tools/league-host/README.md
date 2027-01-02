@@ -49,7 +49,7 @@ Do the same after each game day. The new copy replaces the old one in one step. 
 
 **"It looks like an old backup."** The website has results or trades that your file does not have, or your file was saved earlier. Save a fresh backup in Front Office. If you removed a result on purpose, add `--allow-older`.
 
-**Before the first league game** the website cannot know the Rio version and game mode. Add them with `--rio-version 2.3.0 --game-mode 123`.
+**Before the first league game** the website cannot know the Rio version and game mode. Add them with `--rio-version 2.3.2 --game-mode 123`.
 
 **A new season** gets its own page. The front page shows the season that was added last. The older ones stay linked at the bottom.
 
