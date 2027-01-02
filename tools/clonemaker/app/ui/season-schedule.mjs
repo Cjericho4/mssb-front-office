@@ -32,19 +32,25 @@ export function drawTable({page,book,tag,table,group,crest}) {
   page.append(tag("small","Keep unresolved ties with the commissioners. Rehearsals and playoff games do not affect these standings."));
 }
 
-function summary(ctx,lineup) {
-  const {group,table,tag}=ctx;
+/** Both lineups side by side. Players who look at their next game do not need the short IDs. */
+export function lineupTables({group,table,tag},lineup,{ids=true}={}) {
   const lineups=group("sd-pair");
   for (const s of sides) {
     const t=lineup[s];
     lineups.append(group("sd-order",tag("strong",(s==="away" ? "Away" : "Home")+" · "+t.displayName),
-      tag("small",t.player+" · "+(t.port>3 ? "CPU" : "Port "+(t.port+1))+" · "+stockLogos[t.logo]),
+      // A lineup from the league website has no account, port and logo.
+      ...(lineup.confirmed ? [tag("small",t.player+" · "+(t.port>3 ? "CPU" : "Port "+(t.port+1))+" · "+stockLogos[t.logo])] : []),
       table(["Bat","Player","Field","B/T"],t.players.map((p,i)=>[i+1,
         group("sd-info",tag("b",(p.number ? "#"+p.number+" " : "")+p.displayName+(p.captain ? " · C" : "")+(p.superstar ? " ★" : "")),
-          tag("small",p.character+" · "+p.playerId.slice(0,8))),positions[p.fieldingPosition],p.battingHand[0]+"/"+p.fieldingHand[0]]))));
+          tag("small",p.character+(ids ? " · "+p.playerId.slice(0,8) : ""))),positions[p.fieldingPosition],p.battingHand[0]+"/"+p.fieldingHand[0]]))));
   }
+  return lineups;
+}
+
+function summary(ctx,lineup) {
+  const {group,tag}=ctx;
   return group("sd-detail",tag("p",phase(lineup)+" · "+lineup.stadium+" · 9 innings · Star Skills "+
-    (lineup.starSkills ? "on" : "off")+" · Mercy "+(lineup.mercy ? "on" : "off")),lineups);
+    (lineup.starSkills ? "on" : "off")+" · Mercy "+(lineup.mercy ? "on" : "off")),lineupTables(ctx,lineup));
 }
 
 function hashes({group,tag},pack) {
@@ -212,7 +218,7 @@ async function saveMatchup(ctx,lineup,game) {
   ctx.form.replaceChildren(quickGuide(ctx,lineup),ctx.button("Close",()=>ctx.form.replaceChildren()));
 }
 
-async function watchStart(ctx,lineup,pack) {
+export async function watchStart(ctx,lineup,pack) {
   const {tag,form,message,invoke}=ctx;
   const cancel=tag("button","Stop watching");
   cancel.type="button";
@@ -245,7 +251,7 @@ async function watchStart(ctx,lineup,pack) {
   }
 }
 
-function obsSource(ctx,lineup,liveId) {
+export function obsSource(ctx,lineup,liveId) {
   const {button,tag,prompt,invoke,feedStatus,showFeed}=ctx;
   return button("OBS player labels…",()=>prompt("Connect to the local Stream Helper",[
     tag("p","Use Scoreboard 1 on this computer. Select the same Rio user folder again. Front Office checks the pitcher and batter directly against the local game."),

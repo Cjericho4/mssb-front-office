@@ -10,6 +10,7 @@ const list=names=>names.length<3 ? names.join(" and ") : names.slice(0,-1).join(
 const parks={"Peach Garden":"Peach's Garden","Wario Palace":"Wario's Palace","Yoshi Park":"Yoshi's Park",
   "DK Jungle":"DK's Jungle","Bowser Castle":"Bowser's Castle"};
 const onOff=value=>value ? "on" : "off";
+export const parkName=stadium=>parks[stadium] ?? stadium;
 
 /** One club exactly as confirmed for this game, with its logo. Rio keeps the three keys with the identity and does not use them. */
 export function gameRoster(lineup,side) {
@@ -27,13 +28,23 @@ export const copyWarnings=lineup=>sameCopies(lineup).map(({side,players})=>
 
 const gap="Rio does not write down which copy is which. If two of them trade both their batting spot and their position, nobody can see it afterwards, and the stats go to the wrong player.";
 
-export function quickSteps(lineup) {
-  const {away,home,rehearsal}=lineup;
+/** For a player who uses Put rosters in Rio. It writes both clubs, so there is nothing to save and to move. */
+export const putSteps=Object.freeze(["Here, select “Put rosters in Rio”. Front Office writes both clubs.",
+  "In Rio, select Rosters in the toolbar. If that window was open already, select Refresh. If Rio asks whether to save your changes, select Discard.",
+  "Both clubs must be in the list without “(incomplete)”."]);
+
+/**
+ * putsRosters: Front Office writes the roster files itself.
+ * The lineup of a club on the league website is not confirmed. It has no accounts, ports and settings, so the steps say who knows them.
+ */
+export function quickSteps(lineup,{putsRosters=false}={}) {
+  const {away,home,rehearsal,confirmed}=lineup;
   const cpu=sides.some(s=>lineup[s].player==="CPU");
   const [first,second]=away.port===0 ? [away,home] : [home,away];
-  const settings="Home team: "+(cpu ? "Player "+(home===first ? 1 : 2) : home.player)+" · Stadium: "+(parks[lineup.stadium] ?? lineup.stadium)+
-    " · Innings: 9 · Star skills: "+onOff(lineup.starSkills)+" · Mercy: "+onOff(lineup.mercy);
-  const roster=["In Rio, select Rosters in the toolbar. Then select Open Rosters Folder. This is where the file has to go.",
+  const settings="Home team: "+(cpu ? "Player "+(home===first ? 1 : 2) : home.player ?? "the player of "+home.displayName)+
+    " · Stadium: "+(lineup.stadium ? parkName(lineup.stadium) : "the one for this game")+" · Innings: 9 · "+
+    (confirmed ? "Star skills: "+onOff(lineup.starSkills)+" · Mercy: "+onOff(lineup.mercy) : "Star skills and Mercy: ask the organizer");
+  const roster=putsRosters ? putSteps : ["In Rio, select Rosters in the toolbar. Then select Open Rosters Folder. This is where the file has to go.",
     cpu ? "Here, select both Save buttons below. Put both files in that folder." :
       "Here, select the Save button of your own club. Put the file in that folder. You do not need the other club.",
     "If a file with this name is already there, replace it. Do not keep an older copy.",
@@ -49,19 +60,22 @@ export function quickSteps(lineup) {
       "Player 1: "+first.displayName+" · Player 2: "+second.displayName+". Do not change the lineups.",
       "Compare both lineups with the list above. Then select Start Game and play the first pitch.",finish]]];
   return [
-    ["1. Put your roster in Rio · both players",roster],
+    [putsRosters ? "1. Put the rosters in Rio · both players" : "1. Put your roster in Rio · both players",roster],
     ["2. Set up the lobby · host",[
       rehearsal ? "Choose no Game Mode." :
-        "Choose the league's Game Mode, ID "+lineup.tagSetId+". It needs the tag “Quick Match Allowed”.",
-      "Select Assign Controller Ports. "+first.player+" gets port 1. "+second.player+" gets port "+(second.port+1)+". Nobody else gets a port.",
+        "Choose the league's Game Mode"+(lineup.tagSetId ? ", ID "+lineup.tagSetId : "")+". It needs the tag “Quick Match Allowed”.",
+      "Select Assign Controller Ports. "+(confirmed ? first.player+" gets port 1. "+second.player+" gets port "+(second.port+1)+"." :
+        "One of you gets port 1, the other one port 2.")+" Nobody else gets a port.",
       "Turn on Quick Match Set-up.",settings,
       "If you used a League texture pack or texture code before, turn it off."]],
     ["3. Choose your roster · both players",[
-      "Choose your club in the list next to your name. "+first.player+" plays "+first.displayName+", "+second.player+" plays "+second.displayName+".",
+      "Choose your club in the list next to your name."+(confirmed ? " "+first.player+" plays "+first.displayName+", "+second.player+" plays "+second.displayName+"." : ""),
       "Compare both lineups with the list above: order, position, batting hand (B), throwing hand (T) and Superstars (★).",
       "Do not change the lineup here. If you did, select Reset.",
       "Select Ready. If anybody changes something after that, both of you have to check and select Ready again."]],
-    ["4. Play · both players",[...watch,
+    ["4. Play · both players",!confirmed ? [
+      "Open the matchup file of this game here before you start. Only then can Front Office check the first pitch and make the file with your result.",
+      "When both of you are ready, the host selects Start."] : [...watch,
       "When both of you are ready, the host selects Start. Play the first pitch.",
       "Compare the Rio game ID that Front Office shows. It must be the same for both of you.",finish]]];
 }
@@ -95,7 +109,8 @@ export function matchNotice({group,tag},lineup,matchedBy) {
       tag("p",gap+" Ask both players whether the order in the lobby was the confirmed one."))] : [])];
 }
 
-export function quickGuide(ctx,lineup) {
+/** With putsRosters, the screen around this has the button for the rosters and the notice about copies. */
+export function quickGuide(ctx,lineup,{putsRosters=false}={}) {
   const {group,tag,button,invoke,message}=ctx;
   const save=side=>button("Save "+lineup[side].displayName+" for Rio…",async()=>{
     const saved=await invoke("save_rio_club",{club:{roster:gameRoster(lineup,side),uniforms:{}}});
@@ -108,8 +123,8 @@ export function quickGuide(ctx,lineup) {
   };
   const help=tag("details");
   help.append(tag("summary","Something does not work"),...quickProblems.map(([says,fix])=>group("sd-info",tag("b",says),tag("p",fix))));
-  const [roster,...rest]=quickSteps(lineup);
+  const [roster,...rest]=quickSteps(lineup,{putsRosters});
   return group("sd-detail",tag("h3","How to play this game with Quick Match"),
     tag("p","You need Project Rio 2.3.2. There is nothing to build here. Rio does not show uniforms yet, so all copies of a character look the same."),
-    ...copyNotice(ctx,lineup),steps(...roster),group("lm-actions",...sides.map(save)),...rest.map(part=>steps(...part)),help);
+    ...(putsRosters ? [] : copyNotice(ctx,lineup)),steps(...roster),...(putsRosters ? [] : [group("lm-actions",...sides.map(save))]),...rest.map(part=>steps(...part)),help);
 }
