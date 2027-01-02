@@ -4,7 +4,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 
 | # | What | For | State |
 |---|---|---|---|
-| 1 | Superstars in Boot To Match | gecko | Patch, tested offline |
+| 1 | Superstars in Boot To Match | gecko | Already solved in Rio 2.3.1 |
 | 2 | Chemistry stars in Boot To Match (Q1) | gecko | Patch, tested offline |
 | 3 | New match from rosters, player ID in the files | client | Prototype. A nine-inning NetPlay game between a Mac and a Linux computer is complete |
 | 4 | Looks that follow a player | gecko and client | Prototype, tested online between Mac and Linux: two lineups, four innings |
@@ -15,7 +15,7 @@ Each entry says in what state it is, how to test it, and what is missing. "In wo
 | 9 | Two improvements for the roster window | client, `roster-manager` | One commit each in our public fork, tested on Linux without a display |
 
 ## 1. Superstars in Boot To Match
-Today the superstar setting goes to `stats.UnusedBytes[0]`, which nothing reads. The patch calls the game's own `transferStatsToInMemRoster` once per starred player, as Instant Randoms does. Five Superstars on two teams gave the same flags and the same 18 roster rows as a match from the menus. The payload keeps its layout. The template inside the client has to be refreshed.
+Rio solved this itself in 2.3.1, in the same way as our patch. In 2.3.0 the superstar setting goes to `stats.UnusedBytes[0]`, which nothing reads. The patch calls the game's own `transferStatsToInMemRoster` once per starred player, as Instant Randoms does. Five Superstars on two teams gave the same flags and the same 18 roster rows as a match from the menus. The payload keeps its layout. The template inside the client has to be refreshed.
 
 **To test:** star two players on each team in a HUD file, boot it, and compare the bonuses with the same teams from the menus.
 
@@ -65,7 +65,7 @@ Nine branches in our public fork, each with one commit on the official `master` 
 | [Rio closes itself if the "stop?" question is open when the game ends](fixes/mac-stop-question-crash.md) | macOS | 8 of 16 window cases failed before, none after, in the same test on Linux and on a Mac. Not yet with the full program on a Mac |
 | [The last batter is missing in the fielders' counts](fixes/last-batter-fielding.md) | All | New tests fail without it. No complete game yet |
 | [The live file shows the old positions right after a swap](fixes/hud-positions-after-swap.md) | All | 3 of 3 swaps wrong before, none after, offline. In NetPlay all four swaps right on both sides, two programs on one computer. Its tests fail without it |
-| [Superstars are lost in a Fast Reset](fixes/fast-reset-superstars.md) | All | All 18 roster rows equal to the menu, offline |
+| [Superstars are lost in a Fast Reset](fixes/fast-reset-superstars.md). Already solved in 2.3.1 | All | All 18 roster rows equal to the menu, offline |
 | [The game freezes with custom textures](fixes/texture-monitor-freeze.md) | Seen on Linux | Tests only |
 | [Unchanged textures are loaded again and again](fixes/unchanged-textures-reload.md) | All | Test fails without it |
 | [A baseball mod with its own name gets the golf lobby](fixes/lobby-game-id.md) | All | Seen before, gone after. The lobby of the normal game is the same, pixel for pixel |

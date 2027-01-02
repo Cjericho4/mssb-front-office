@@ -92,7 +92,7 @@ function lineupPage(){
  moveControls()+breakdown()+forward(1,"Check both streams");
 }
 function lock(){
- const game=book.games[0], settings={stadium:stadiumFor(book,game.venueTeam),rehearsal:true,tagSetId:-1,starSkills:true,mercy:false,
+ const game=book.games[0], settings={version:"2.3.0",stadium:stadiumFor(book,game.venueTeam),rehearsal:true,tagSetId:-1,starSkills:true,mercy:false,
   away:{logo:32,port:1,player:club(book,game.away).player},home:{logo:0,port:0,player:club(book,game.home).player}};
  const {lineup}=makeLineup(book,game,settings);
  ensureBootSupported(lineup);
@@ -207,7 +207,7 @@ function pilotPage(){
  `<section class="decision"><div><div class="eyebrow">Proposed trial</div><h2>Two players. Nine innings.</h2><p>Use the approved All-Star Superstar Baseball League And Streamer Tournament settings. Test five distinct looks, two local broadcasts and one result after a sample trade.</p></div>
  <div class="stamp">PRIVATE<br><strong>PILOT</strong><br>APPROVAL NEEDED</div></section>
  <div class="guard"><div><div class="eyebrow">Try the export rule</div><h3 role="status">${supported?"No Superstars requested":"Export blocked · Superstar required"}</h3>
- <p>${supported?"This lineup passes the Superstar check only. Try a later game where a club must use one.":"Rio 2.3.0 Fast Reset skips the bonus. The normal menu applied one Star in an offline test. Keep the required Star and verify duplicate selection in the approved mode."}</p></div>
+ <p>${supported?"This lineup passes the Superstar check only. Try a later game where a club must use one.":"This sample uses Rio 2.3.0, where Fast Reset skips the bonus. The normal menu applied one Star in an offline test. Keep the required Star and verify duplicate selection in the approved mode."}</p></div>
  <button class="neutral" data-do="star">${star?"Return to Game 1":"Test a required Superstar"}</button></div>
  <section class="examples">${seasonExample()}</section>
  ${rehearsal()}

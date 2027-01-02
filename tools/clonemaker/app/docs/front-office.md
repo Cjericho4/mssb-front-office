@@ -67,9 +67,11 @@ A shirt number in the roster labels the player. It does not paint a number on th
 
 | Start method | The app exports | Check before play |
 | --- | --- | --- |
-| Fast Reset | Local pack, matchup, numeric starting HUD | No required Superstars. Confirm the mode accepts the HUD and supports duplicate models. |
+| Fast Reset | Local pack, matchup, numeric starting HUD | Superstars need Rio 2.3.2. Confirm the mode accepts the HUD and supports duplicate models. |
 | Rio menus · pilot | Local pack and matchup. No starting HUD. | Confirm native duplicates, model fixes and slot tags in the approved mode. Enter all 18 rows after the game sorts the draft. Set Stars with Y. Check hands, captain and logos. |
 | Rio rosters · private test | A matchup file with one fingerprint. No pack, disc, texture code or HUD. | Needs a test version of Rio that starts a new game from two rosters and writes player IDs. See [a game from rosters](rio-rosters.md#play-a-game-from-rosters). |
+
+Choose the **Rio version** for the game. New lineups start with 2.3.2. Front Office also supports 2.3.1 and 2.3.0. Both players need the chosen version, because Front Office refuses files from any other. To change it, confirm the lineup again and build a new pack. Saved 2.3.0 lineups keep their version.
 
 1. Select the exact Rio display names and lobby controller numbers. P1 means controller 1. Treat hosting, batting first and park ownership as separate decisions. **Host** in the schedule is the club that should open the lobby by the league's plan. Front Office does not check who really did, and Rio's files do not say. Use **Offline rehearsal** for a private local practice. An official match needs the approved numeric mode. A tagged human game can post data after the first event. Get an approved private test route before play.
 2. Check the park, settings and start method. Review both teams. Confirm each duplicate by name, number, player ID and batting row. A later change requires a new confirmation and pack.

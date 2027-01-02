@@ -54,7 +54,7 @@ Two further rules follow from this goal:
 These are the places that need a decision or help from others:
 
 - **The texture code.** A texture pack alone cannot tell two identical characters apart, because the game loads the same picture for both. A 65-line Gecko code marks each picture with its lineup spot. In an official game mode, the mode's owner would have to include it.
-- **Superstars.** Fast Reset in Rio 2.3.0 does not give chosen Superstars their bonus. Front Office refuses to export those lineups and does not work around it.
+- **Superstars.** Fast Reset in Rio 2.3.0 does not give chosen Superstars their bonus, so Front Office refuses to export those lineups for that version. Rio has since fixed it, and Front Office allows them for 2.3.2. We read the fix in the code and have not tested it in a game.
 - **Counting Fast Reset games in Stream Helper.** Official Stream Helper skips every game loaded from a HUD file. A changed version of ours can accept one when Front Office has signed for it.
 - **Public Rio stats.** Rio's service does not know about draft picks. League totals stay local.
 
@@ -112,7 +112,7 @@ flowchart TB
         UI --> RS --> CORE
         UI --> DB
     end
-    RS -->|"hud.json, texture pack"| RIO["Project Rio 2.3.0"]
+    RS -->|"hud.json, texture pack"| RIO["Project Rio"]
     RIO -->|"decoded HUD, reports"| RS
     RIO --> SH["Stream Helper"]
     RS -->|"address book, signed credit"| SH
@@ -318,7 +318,8 @@ State of 25 December 2026. [Newer tests](docs/rio/TESTED.md) go further, for exa
 | Credit through Stream Helper | Tested on running servers with **simulated games only** |
 | Two live streams in OBS | Tested with simulated feeds in a browser. **OBS itself is untested** |
 | Windows | **Not tested** by a person |
-| Lineups with Superstars | **Blocked** in Fast Reset. Starting from Rio's menus is a pilot |
+| Lineups with Superstars | **Allowed** in Fast Reset with Rio 2.3.2, but **not tested in a game**. Blocked with older versions. Starting from Rio's menus is a pilot |
+| Rio 2.3.1 and 2.3.2 | File formats **compared in Rio's code**. No game played yet |
 
 **Next steps:** one complete nine-inning online game, then a test on Windows. We are also testing a second texture code that goes by club logo and character. It would allow one pack per club for a whole season instead of a new pack for each game. It is not part of this version.
 
@@ -330,8 +331,7 @@ This version is built for one league format: 14 clubs, ten players each, three-g
 2. Is Fast Reset acceptable for scheduled league games? If so, could Rio mark a fresh start differently from a resumed one?
 3. Is there a way to run a private test in a real game mode without posting to public stats?
 4. Would an optional league player ID in Rio's HUD and reports be useful to anyone else?
-5. Should Fast Reset apply Superstars, or is leaving them out intended?
-6. Which field names should the roster files use for the player ID, name, number, look and reserve? Front Office writes [these](tools/clonemaker/app/docs/rio-rosters.md) for now.
+5. Which field names should the roster files use for the player ID, name, number, look and reserve? Front Office writes [these](tools/clonemaker/app/docs/rio-rosters.md) for now.
 
 ## Build and test
 
