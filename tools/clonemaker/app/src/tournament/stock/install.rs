@@ -48,14 +48,7 @@ pub(super) fn metadata(path: &Path) -> Result<Option<fs::Metadata>, String> {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(message(e)),
     };
-    #[cfg(windows)]
-    let linked = {
-        use std::os::windows::fs::MetadataExt;
-        m.file_attributes() & 0x400 != 0
-    };
-    #[cfg(not(windows))]
-    let linked = m.is_symlink();
-    if linked {
+    if crate::links::is_link(&m) {
         return Err(format!(
             "Use a local path without links. Check {}.",
             path.display()
@@ -310,6 +303,28 @@ mod tests {
         fs::write(pack.join("image.png"), [7]).unwrap();
         fs::write(pack.join("extra"), []).unwrap();
         blocked();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn refuses_junctions_and_accepts_cloud_folders() {
+        use crate::links::testing::{junction, mark};
+        let (tmp, root, files) = fixture();
+        let alias = fs::canonicalize(tmp.path()).unwrap().join("alias");
+        junction(&alias, &root);
+        assert!(publish_received(&alias, "League", &files, b"new").is_err());
+        let (packs, real) = (root.join("TexturePacks"), root.join("real"));
+        fs::rename(&packs, &real).unwrap();
+        junction(&packs, &real);
+        assert!(publish_received(&root, "League", &files, b"new").is_err());
+        assert_eq!(fs::read_dir(&real).unwrap().count(), 0);
+        fs::remove_dir(&packs).unwrap();
+        fs::rename(&real, &packs).unwrap();
+
+        // OneDrive marks folders, and that is no link.
+        mark(&root.join("Config"));
+        profile(&root).unwrap();
+        publish_received(&root, "League", &files, b"new").unwrap();
     }
 
     #[cfg(unix)]

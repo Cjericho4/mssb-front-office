@@ -81,7 +81,8 @@ test("the rosters",()=>{
   for (const own of ["missing","different","both"]) assert.deepEqual(both(own,"same"),["todo","ready"]);
   for (const own of ["unread","incomplete",undefined]) assert.deepEqual(both(own,"same"),["unsure","ready"]);
   const stale=league(l=>{l.stale=true;});
-  assert.match(at(stale,seen(),"roster").text.join(" "),/did not answer/);
+  assert.match(at(stale,seen(),"roster").text.join(" "),/as of your last update/);
+  assert.match(at(stale,seen({},{rosters:["missing","same"]}),"roster").text.join(" "),/did not answer/);
   // Season over, or only the own roster is known
   const over=league(l=>{l.season.games=l.season.games.map(g=>({...g,result:{}}));});
   assert.equal(nextOpponent(over),null);
@@ -91,11 +92,25 @@ test("the rosters",()=>{
 test("old codes and packs",()=>{
   const line=(oldCode,oldPack)=>at(league(),seen({},{oldCode,oldPack}),"old");
   assert.equal(line(false,false).state,"ready");
-  assert.match(line(true,true).text.join(" "),/a texture code and a League texture pack are still .* Mods .* Textures /);
-  assert.equal(line(true,false).state,"todo");
+  // Rio does not use them in a game with a Game Mode, so they never keep anybody from playing.
+  assert.match(line(true,true).text.join(" "),/a texture code and a League texture pack are still .* does not stop .* Mods .* Textures /);
+  for (const on of [[true,false],[false,true],[true,true],[null,null]]) assert.equal(line(...on).state,"note");
   assert.ok(!/Textures in/.test(line(true,false).text.join(" ")));
-  assert.equal(line(false,true).state,"todo");
-  assert.equal(line(null,null).state,"unsure");
+  assert.equal(summary(setupLines(league(),seen({},{oldCode:true,oldPack:true})))[0],"You're ready to play");
+});
+
+test("files that are only in the cloud",()=>{
+  const cloud=inside=>setupLines(league(),seen({},{onlyInCloud:true,...inside})).filter(l=>/OneDrive/.test(l.text.join(" "))).map(l=>[l.id,l.state]);
+  assert.deepEqual(cloud({rosters:["unread","unread"]}),[["roster","unsure"]]);
+  assert.deepEqual(cloud({lastGame:{state:"unread",version:null}}),[["version","unsure"]]);
+  assert.deepEqual(cloud({}),[]);
+});
+
+test("a ready line is one short text",()=>{
+  for (const l of [...setupLines(league(),seen()),...setupLines(league(l=>{l.stale=true;}),seen())].filter(l=>l.state==="ready")) {
+    assert.equal(l.text.length,1,l.id);
+    assert.ok(l.text[0].length<90,l.text[0]);
+  }
 });
 
 test("nonsense from the website stays harmless",()=>{
@@ -131,7 +146,7 @@ test("the text for the organizer has nothing private",()=>{
     "Front Office, setup check: One thing to do before you play",
     "- Rio's folder: Ready (found)",
     "- Rio's version: Ready (the last game was with Rio 2.3.2)",
-    "- Your game disc: Ready (the original USA disc)",
+    "- Your game disc: Ready (the original game)",
     "- Your roster in Rio: To do (not there)",
     "- Your next opponent's roster: Ready (current)",
     "- Old league textures: Ready (nothing turned on)",

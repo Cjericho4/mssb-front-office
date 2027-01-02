@@ -3,10 +3,12 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod league_site;
+mod links;
 mod native_launch;
 mod planner_textures;
 mod portrait_assets;
 mod portraits;
+mod rio_disc;
 mod rio_rosters_folder;
 mod rio_teams;
 mod rio_version;

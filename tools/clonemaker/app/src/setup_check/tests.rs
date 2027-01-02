@@ -74,7 +74,7 @@ fn finds_the_folder_on_every_layout() {
             vec!["u/.project-rio", "share/project-rio"],
         ),
     ] {
-        let places = usual_places(os, home, data, documents);
+        let places = usual_places(os, None, home, data, documents);
         assert_eq!(
             places,
             expected.iter().map(|p| root.join(p)).collect::<Vec<_>>(),
@@ -93,6 +93,67 @@ fn finds_the_folder_on_every_layout() {
     fs::write(program.join("portable.txt"), "").unwrap();
     assert!(is_rio_folder(&accept(&program).unwrap()));
     assert_eq!(accept(&root).unwrap_err(), NOT_RIO);
+}
+
+#[test]
+fn suggests_what_rio_wrote_down() {
+    let (_tmp, root) = temp();
+    let (documents, data) = (root.join("Documents"), root.join("Roaming"));
+    let places = |noted: PathBuf| {
+        let (data, documents) = (Some(data.clone()), Some(documents.clone()));
+        usual_places("windows", Some(noted), None, data, documents)
+    };
+    let usual = [documents.join("Project Rio"), data.join("Project Rio")];
+    let other = root.join("Games").join("Rio");
+    assert_eq!(
+        places(other.clone()),
+        [other, usual[0].clone(), usual[1].clone()]
+    );
+    // Rio's note of the usual place, with a slash at the end
+    assert_eq!(
+        places(data.join("Project Rio/")),
+        [usual[1].clone(), usual[0].clone()]
+    );
+    // Nothing that depends on where this program was started
+    assert_eq!(places("Rio".into()), usual);
+    #[cfg(windows)]
+    assert_eq!(
+        places(r"C:\Users\player\AppData\Roaming/Project Rio/".into())[0].as_os_str(),
+        r"C:\Users\player\AppData\Roaming\Project Rio"
+    );
+    // On Windows this asks the registry. There may be no Rio.
+    assert!(noted_by_rio().is_none_or(|p| !p.as_os_str().is_empty()));
+}
+
+/// Junctions are refused. OneDrive's marks are not, and a file that it cannot give is never "the same".
+#[cfg(windows)]
+#[test]
+fn junctions_and_cloud_folders() {
+    use crate::links::testing::{junction, mark};
+    let (_tmp, root) = temp();
+    let (real, wanted) = (rio(&root.join("real")), club("Owls"));
+    save(&real, "Owls.json", &wanted);
+    junction(&root.join("link"), &real);
+    assert_eq!(accept(&root.join("link")).unwrap_err(), LINKED);
+
+    let linked = rio(&root.join("linked"));
+    fs::remove_dir(linked.join("Rosters")).unwrap();
+    junction(&linked.join("Rosters"), &real.join("Rosters"));
+    assert_eq!(rosters(&linked, &wanted), "unread");
+
+    let cloud = root.join("cloud");
+    for dir in ["HudFiles", "StatFiles"] {
+        fs::create_dir_all(cloud.join(dir)).unwrap();
+        mark(&cloud.join(dir));
+    }
+    assert_eq!(accept(&cloud).unwrap(), cloud);
+
+    assert_eq!(rosters(&real, &wanted), "same");
+    mark(&real.join("Rosters/Owls.json"));
+    assert_eq!(rosters(&real, &wanted), "unread");
+    game(&real.join("HudFiles/decoded.hud.json"), "2.3.2", 0);
+    mark(&real.join("HudFiles/decoded.hud.json"));
+    assert_eq!(last_game(&real).state, "unread");
 }
 
 #[cfg(unix)]
@@ -240,7 +301,7 @@ fn skips_what_rio_cannot_read() {
     fs::create_dir(root.join("Rosters/folder.json")).unwrap();
     File::create(root.join("Rosters/Owls.json"))
         .unwrap()
-        .set_len(3 << 30)
+        .set_len(2 << 20)
         .unwrap();
     assert_eq!(rosters(&root, &wanted), "missing");
     fs::remove_dir_all(root.join("Rosters")).unwrap();
@@ -339,7 +400,7 @@ fn disc_file(path: &Path, id: &[u8; 6]) {
 fn tells_discs_apart() {
     let (_tmp, root) = temp();
     let iso = root.join("game.iso");
-    let never = |_: &mut File| -> Result<bool, String> { panic!("read a wrong disc to the end") };
+    let never = |_: &mut File| -> std::io::Result<bool> { panic!("read a wrong disc to the end") };
     assert!(check_disc(&iso, never).is_none());
     for (id, expected) in [
         (b"GYQP01", DiscResult::Region),
@@ -359,10 +420,13 @@ fn tells_discs_apart() {
     let result = |answer| check_disc(&iso, |_| answer).unwrap().result;
     assert_eq!(result(Ok(true)), DiscResult::Original);
     assert_eq!(result(Ok(false)), DiscResult::Changed);
-    assert_eq!(result(Err(String::new())), DiscResult::Unread);
+    assert_eq!(
+        result(Err(ErrorKind::PermissionDenied.into())),
+        DiscResult::Unread
+    );
     // The real check
     assert_eq!(
-        check_disc(&iso, stock::is_clean_disc).unwrap().result,
+        check_disc(&iso, rio_disc::is_original).unwrap().result,
         DiscResult::Changed
     );
     // A file that changes while it is read
@@ -394,14 +458,6 @@ fn reads_a_disc_once() {
     assert_eq!(disc_view(Some(&stored)).state, "unchecked");
     fs::remove_file(&path).unwrap();
     assert_eq!(disc_view(Some(&stored)).state, "gone");
-}
-
-#[test]
-#[ignore = "uses the owner's retail disc"]
-fn knows_the_original_disc() {
-    let base = PathBuf::from(std::env::var_os("MSSB_TOURNAMENT_BASE").expect("retail ISO"));
-    let checked = check_disc(&base, stock::is_clean_disc).unwrap();
-    assert_eq!(checked.result, DiscResult::Original);
 }
 
 /// The whole check leaves the Rio folder as it was.

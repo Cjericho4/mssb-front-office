@@ -2,6 +2,7 @@
 //! Rio user folder and the disc. Only the chosen places are stored, in the app's own settings.
 //! The facts about Rio's files were read in Rio's code, version 2.3.2.
 use crate::{
+    links, rio_disc,
     season_reports::{read_file, safe_path},
     selftest,
     tournament::stock,
@@ -11,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     fs::{self, File},
-    io::{ErrorKind, Read},
+    io::{self, ErrorKind, Read},
     path::{Path, PathBuf},
     sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
@@ -54,8 +55,9 @@ struct Checked {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum DiscResult {
+    /// The original game by Rio's own rule. It can be a trimmed copy.
     Original,
-    /// The USA game, but not an exact copy of the original disc.
+    /// The USA game, but Rio refuses it with a Game Mode: changed, or incomplete.
     Changed,
     /// Another region.
     Region,
@@ -115,9 +117,40 @@ fn accept(chosen: &Path) -> Result<PathBuf, String> {
     Err(NOT_RIO.into())
 }
 
-/// Where Rio keeps its files if nobody changed it, in the order in which Rio looks.
+/// Rio for Windows writes down where its user folder is, and reads it at the next start.
+#[cfg(windows)]
+fn noted_by_rio() -> Option<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::{
+        w,
+        Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ},
+    };
+    let mut text = [0u16; 2048];
+    let mut size = size_of_val(&text) as u32;
+    // SAFETY: the two names are constants, and the buffer is as long as the size says.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Project Rio"),
+            w!("UserConfigPath"),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            text.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    let end = text.iter().position(|c| *c == 0)?;
+    (status == 0 && end > 0).then(|| std::ffi::OsString::from_wide(&text[..end]).into())
+}
+#[cfg(not(windows))]
+fn noted_by_rio() -> Option<PathBuf> {
+    None
+}
+
+/// Where Rio keeps its files if it is not a portable copy, in the order in which Rio looks.
 fn usual_places(
     os: &str,
+    noted: Option<PathBuf>,
     home: Option<PathBuf>,
     data: Option<PathBuf>,
     documents: Option<PathBuf>,
@@ -127,16 +160,25 @@ fn usual_places(
         "macos" => (None, "Project Rio"),
         _ => (home.map(|h| h.join(".project-rio")), "project-rio"),
     };
-    first
-        .into_iter()
-        .chain(data.map(|d| d.join(name)))
-        .collect()
+    let mut places: Vec<PathBuf> = Vec::new();
+    for place in [noted, first, data.map(|d| d.join(name))] {
+        // Rio's note mixes both slashes and ends with one.
+        let Some(place) = place.map(|p| p.components().collect::<PathBuf>()) else {
+            continue;
+        };
+        let same = |p: &PathBuf| p.as_os_str().eq_ignore_ascii_case(place.as_os_str());
+        if place.is_absolute() && !places.iter().any(same) {
+            places.push(place);
+        }
+    }
+    places
 }
 
 fn places(app: &AppHandle) -> Vec<PathBuf> {
     let path = app.path();
     usual_places(
         std::env::consts::OS,
+        noted_by_rio(),
         path.home_dir().ok(),
         path.data_dir().ok(),
         path.document_dir().ok(),
@@ -216,14 +258,14 @@ fn stamp(meta: &fs::Metadata) -> (u64, u64) {
 /// The first bytes say what it is. Only the USA game is read to the end.
 fn inspect_disc(
     path: &Path,
-    is_original: impl FnOnce(&mut File) -> Result<bool, String>,
+    is_original: impl FnOnce(&mut File) -> io::Result<bool>,
 ) -> DiscResult {
-    let inner = || -> Result<DiscResult, String> {
-        let mut file = File::open(path).map_err(|_| UNREAD)?;
+    let inner = || -> io::Result<DiscResult> {
+        let mut file = File::open(path)?;
         let mut head = [0; 32];
         match file.read_exact(&mut head) {
             Err(e) if e.kind() == ErrorKind::UnexpectedEof => return Ok(DiscResult::Packed),
-            other => other.map_err(|_| UNREAD)?,
+            other => other?,
         }
         // The mark of a plain GameCube disc image
         if head[28..] != [0xC2, 0x33, 0x9F, 0x3D] {
@@ -246,7 +288,7 @@ fn inspect_disc(
 
 fn check_disc(
     path: &Path,
-    is_original: impl FnOnce(&mut File) -> Result<bool, String>,
+    is_original: impl FnOnce(&mut File) -> io::Result<bool>,
 ) -> Option<Checked> {
     let before = fs::symlink_metadata(path).ok()?;
     let result = if before.is_file() {
@@ -335,7 +377,7 @@ pub(crate) async fn check_setup_disc(app: AppHandle) -> Result<(), String> {
         if disc_view(Some(&disc)).state != "unchecked" {
             return Ok(());
         }
-        let checked = check_disc(&disc.path, stock::is_clean_disc);
+        let checked = check_disc(&disc.path, rio_disc::is_original);
         change(&folder, |saved| {
             // The player may have chosen another one in the meantime.
             if let Some(now) = saved.disc.as_mut().filter(|d| d.path == disc.path) {
@@ -615,15 +657,36 @@ struct InFolder {
     /// None if the settings are not readable.
     old_code: Option<bool>,
     old_pack: Option<bool>,
+    /// Something was not readable, and OneDrive has files that are not on this computer.
+    only_in_cloud: bool,
+}
+
+fn any_in_cloud(root: &Path, settings: &Path) -> bool {
+    let inside = |dir: PathBuf| {
+        let entries = fs::read_dir(&dir).into_iter().flatten().flatten();
+        std::iter::once(dir).chain(entries.take(MAX_ROSTERS).map(|e| e.path()))
+    };
+    ["Rosters", "HudFiles", "GameSettings"]
+        .iter()
+        .flat_map(|name| inside(root.join(name)))
+        .chain(inside(
+            root.join("StatFiles").join("MarioSuperstarBaseball"),
+        ))
+        .chain([settings.to_owned(), settings.join("GFX.ini")])
+        .any(|p| links::only_in_cloud(&p))
 }
 
 fn look(root: &Path, settings: &Path, rosters: &[Value]) -> InFolder {
     let found = rio_rosters(root);
     let (old_code, old_pack) = stock::hook::leftovers(root, settings).ok().unzip();
+    let last_game = last_game(root);
+    let rosters: Vec<_> = rosters.iter().map(|r| compare(r, &found)).collect();
+    let unread = last_game.state == "unread" || rosters.contains(&"unread") || old_code.is_none();
     InFolder {
-        last_game: last_game(root),
+        only_in_cloud: unread && any_in_cloud(root, settings),
+        last_game,
         rosters_folder: fs::symlink_metadata(root.join("Rosters")).is_ok(),
-        rosters: rosters.iter().map(|r| compare(r, &found)).collect(),
+        rosters,
         old_code,
         old_pack,
     }
