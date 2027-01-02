@@ -69,9 +69,13 @@ function prepareGame(book,index,prior) {
     assert.equal(players.filter(p=>p.character==="DK").length,3);
     assert.equal(players.find(p=>p.captain).character,"DK");
   }
-  if (game.gameNumber===1) ensureBootSupported(lineup);
-  else assert.throws(()=>ensureBootSupported(lineup),/Superstar/);
-  const selected = game.gameNumber===1 ? lineup : makeLineup(book,game,{...settings,startMethod:"menu"}).lineup;
+  // The clubs move from Rio 2.3.0 to 2.3.2 between games. Only 2.3.2 starts a lineup with Stars by Fast Reset.
+  const old = {...lineup,version:"2.3.0"};
+  if (game.gameNumber===1) ensureBootSupported(old);
+  else assert.throws(()=>ensureBootSupported(old),/Superstar/);
+  ensureBootSupported(lineup);
+  const selected = game.gameNumber===1 ? old : game.gameNumber===2 ?
+    makeLineup(book,game,{...settings,version:"2.3.0",startMethod:"menu"}).lineup : lineup;
   return saveSnapshot(book,game,selected);
 }
 
@@ -79,7 +83,7 @@ function hypotheticalEvidence(lineup,index) {
   const away = (index*11+3)%19;
   const home = away===5 ? 2 : 5;
   const shared = {
-    Version:"2.3.0", GameID:(0x1000000000000+index).toString(16), TagSetID:123,
+    Version:lineup.version, GameID:(0x1000000000000+index).toString(16), TagSetID:123,
     StadiumID:lineup.stadium, "Innings Selected":9, "Loaded from HUD":Number(lineup.startMethod!=="menu")
   };
   const stats = {};
@@ -212,7 +216,8 @@ function run() {
     restores++;
   }
   assert.equal(blocked,182);
-  assert.equal(book.games.filter(g=>g.lineup.startMethod==="menu").length,182);
+  assert.equal(book.games.filter(g=>g.lineup.startMethod==="menu").length,91);
+  assert.equal(book.games.filter(g=>g.lineup.version==="2.3.2").length,91);
   assert.equal(book.trades.length,6);
   assert.equal(restores,273);
   book.games.forEach((g,i)=>assert.equal(JSON.stringify(g),saved[i]));

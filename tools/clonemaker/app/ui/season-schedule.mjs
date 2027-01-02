@@ -9,6 +9,7 @@ import {addSeries,scheduleSeason,seriesStandings,reviewPitching} from "./season-
 import {stockLogos,recordStockGame,rosterPack} from "./stock-results.mjs";
 import {startingHud,ensureBootSupported} from "./stock-hud.mjs";
 import {loadStockArt,drawArt} from "./season-art.mjs";
+import {rioVersions,defaultRio} from "./rio-versions.mjs";
 import {sides,makeLineup,saveSnapshot,currentLineup,validateSnapshots} from "./season-match.mjs";
 
 const id=t=>t.league.teamId;
@@ -17,7 +18,7 @@ const recap=g=>g.result ? g.result.away+" – "+g.result.home : "at";
 const menu=l=>l.startMethod==="menu";
 const fromRosters=l=>l.startMethod==="rosters";
 const startName=l=>menu(l) ? "Rio menus · pilot" : fromRosters(l) ? "Rio rosters · private test" : "Fast Reset";
-const phase=l=>(l.rehearsal ? "Rehearsal" : "Mode "+l.tagSetId)+" · "+startName(l);
+const phase=l=>(l.rehearsal ? "Rehearsal" : "Mode "+l.tagSetId)+" · "+startName(l)+" · Rio "+l.version;
 
 export function drawTable({page,book,tag,table,group,crest}) {
   page.append(tag("h2","Regular season"),tag("p","Rank by wins, then head-to-head wins and run differential. The differential counts up to ten runs per game. Head-to-head requires the full series against every tied club."));
@@ -304,9 +305,10 @@ function configure(ctx,g) {
       "Needs a test version of Rio that starts a new game from two rosters and writes player IDs. Rio 2.3.0 cannot do this. Superstars and looks come from the rosters. No pack, texture code or starting HUD." :
       method.value==="menu" ?
       "Menu pilot. The mode must support duplicate selection, model loading and slot tags. Enter the approved teams in Rio and set Stars with Y. Choose the actual team logos. No starting HUD will be written." :
-      "Fast Reset starts from the verified file. Rio 2.3.0 cannot apply Superstar bonuses this way. If Stars are required, stop or use an approved menu pilot.";
+      "Fast Reset starts from the verified file. Superstars need Rio 2.3.2 this way: Rio 2.3.0 starts them without their bonus. Nobody has tested Stars after a Fast Reset in a game yet. Check them before the first pitch.";
   };
   method.onchange();
+  const version=picker(Object.keys(rioVersions).map(v=>[v,v]),old?.version ?? defaultRio);
   const modeId=input(old && !old.rehearsal ? old.tagSetId : "",10);
   const stadium=picker(stadiums.map(n=>[n,n]),old?.stadium ?? v?.stadium);
   stadium.disabled=!shared && v?.kind!=="flex";
@@ -335,8 +337,8 @@ function configure(ctx,g) {
     tag("b","Host "+club(book,g.host).league.displayName+" · Stadium owner "+club(book,g.venueTeam).league.displayName),
     tag("p","Match the lobby controller order. P1 is controller 1. The host and the home team can differ. P1 must be a person. Use CPU only against P1 in rehearsal."),
     group("sd-pair",...panels),group("lm-actions",field("Game type",mode),field("Mode ID",modeId),field("Stadium",stadium)),
-    group("lm-actions",field("Start game",method),field("Star Skills",skills),field("Mercy",mercy)),methodNote,
-    tag("small","Rio 2.3.0 · nine innings. Confirm the mode ID and game settings with the commissioner. Tagged human matches can post game data after the first event. Confirm a nonposting route before any private test. Stream Helper can send both names and the mode to Rio for a stats lookup.")];
+    group("lm-actions",field("Rio version",version),field("Start game",method),field("Star Skills",skills),field("Mercy",mercy)),methodNote,
+    tag("small","Nine innings. Both players need the Rio version you choose here. Confirm the mode ID and game settings with the commissioner. Tagged human matches can post game data after the first event. Confirm a nonposting route before any private test. Stream Helper can send both names and the mode to Rio for a stats lookup.")];
   if (shared) fields.push(tag("p","Shared park in Game 3. Select the agreed stadium or the result of the Rio lobby draw before you confirm."));
   prompt("Set up "+g.round,fields,"Review both teams",()=>{
     const rehearsal=mode.value==="test";
@@ -345,7 +347,7 @@ function configure(ctx,g) {
       return {port:+port.value,logo:+logo.value,player:port.value==="5" ? "CPU" : player.value.trim()};
     }
     const {lineup,warnings}=makeLineup(book,g,{away:controls(widgets.away),home:controls(widgets.home),
-      tagSetId:rehearsal ? -1 : +modeId.value,starSkills:skills.value==="1",mercy:mercy.value==="1",
+      version:version.value,tagSetId:rehearsal ? -1 : +modeId.value,starSkills:skills.value==="1",mercy:mercy.value==="1",
       stadium:stadium.value,agreed:shared,rehearsal,...(method.value==="file" ? {} : {startMethod:method.value})});
     const review=[summary(ctx,lineup),tag("p","Confirm both batting orders and the identity of every duplicate. Changing a field position does not change that identity.")];
     const verified=tag("input");

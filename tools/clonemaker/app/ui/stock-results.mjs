@@ -2,6 +2,7 @@ import {stockCharacters,stockHands,newGameMethods,validateLineup,ensureBootSuppo
 import {encodeRio,sha256} from "./sha256.mjs";
 import {reviewPitching} from "./season-series.mjs";
 import {validateBook} from "./league-book.mjs";
+import {checkRioVersion} from "./rio-versions.mjs";
 import {needsProof} from "./season-credit.mjs";
 
 export {stockCharacters,stockHands};
@@ -174,10 +175,12 @@ export function readStockEvidence(game, {report,hud}, book) {
   const lineup = game?.lineup;
   check(game && !game.result && lineup?.format === "mssb-stock-lineup-v1" &&
     lineup.confirmed === true && (!book || lineup.bookId === book.id) && lineup.gameId === game.id &&
-    lineup.version === "2.3.0" && (lineup.away?.port === 0) !== (lineup.home?.port === 0) &&
+    (lineup.away?.port === 0) !== (lineup.home?.port === 0) &&
     lineup.away?.player !== lineup.home?.player &&
     [game.away,game.home].every(id => id === lineup.away?.teamId || id === lineup.home?.teamId),
     "Choose an unplayed game with a confirmed stock lineup.");
+  checkRioVersion(lineup,hud,"final HUD");
+  checkRioVersion(lineup,report,"final report");
   const {tagSetId,rehearsal,stadium} = lineup;
   const fresh=Object.hasOwn(lineup,"startMethod");
   check(!fresh || (newGameMethods.includes(lineup.startMethod) && game.seriesId),"Check the start method.");
@@ -199,9 +202,9 @@ export function readStockEvidence(game, {report,hud}, book) {
       tagSetId > 0 && report?.Netplay === 1 && lineup.away.player && lineup.home.player &&
       lineup.away.player !== lineup.home.player) &&
     typeof stadium === "string" && stadium.trim() && [hud,report].every(obj =>
-      obj?.Version === lineup.version && obj.TagSetID === tagSetId && obj.StadiumID === stadium &&
+      obj.TagSetID === tagSetId && obj.StadiumID === stadium &&
       obj["Innings Selected"] === 9 && [0,1].includes(obj["Loaded from HUD"])) &&
-    report["Loaded from HUD"] === hud["Loaded from HUD"], "Check Rio version, mode, stadium and nine innings.");
+    report["Loaded from HUD"] === hud["Loaded from HUD"], "Check the mode, stadium and nine innings.");
   for (const [field,key] of [["starSkills","Star Skills On"],["mercy","Mercy On"]]) {
     if (lineup[field] !== undefined)
       check(typeof lineup[field] === "boolean" && hud[key] === Number(lineup[field]), "Check " + key + ".");
