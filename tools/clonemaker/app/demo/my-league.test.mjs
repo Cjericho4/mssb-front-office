@@ -33,11 +33,14 @@ season.clubs[5].name=evil;
 const other={...structuredClone(season),id:"88888888-2222-4333-8444-555555555555",name:"Harbor Cup 2027"};
 const sites={[siteUrl]:leagueSite(season),"https://harbor-cup.example":leagueSite(other)};
 const opened=[];
-let hold=null;
+let hold=null, ready=false;
 await pg.exposeFunction("tauriInvoke",async(op,arg)=>{
   if (op==="launch_options") return {selftest:false};
   if (op==="sources" || op==="stat_schema") return [];
   if (op==="open_league_site") return void opened.push(arg);
+  if (op==="check_setup") return ready ? {folder:"found",path:"/home/player/.project-rio",places:[],disc:{state:"original",name:"game.iso"},
+    inside:{lastGame:{state:"found",version:"2.3.2"},rostersFolder:true,rosters:["same","same"],oldCode:false,oldPack:false}} :
+    {folder:"none",path:null,places:["/home/player/.project-rio"],inside:null,disc:{state:"none",name:null}};
   if (op!=="read_league_site") return null;
   if (hold) await hold;
   try { return {ok:await (sites[arg.site]?.read(arg) ?? Promise.reject("The website cannot be reached. Check the address and your internet connection."))}; }
@@ -90,6 +93,15 @@ try {
   await shot("2-choose-club");
   await btn("Join with "+nameOf(own)).click();
   await saw("You joined "+season.name+".");
+  // The setup check is open while something is left to do. Then only its top line stays.
+  const unfolded=()=>screen.locator(".sc-check details").evaluate(d=>d.open);
+  await saw("3 things to do before you play");
+  assert.equal(await unfolded(),true);
+  await shot("3a-setup-open");
+  ready=true;
+  await pg.evaluate(()=>window.dispatchEvent(new Event("focus")));
+  await saw("You're ready to play");
+  assert.equal(await unfolded(),false);
   await shot("3-my-league");
   const rows=await screen.locator(".sd-pair .lm-table").nth(1).locator("tbody tr").allInnerTexts();
   assert.equal(rows.length,10);

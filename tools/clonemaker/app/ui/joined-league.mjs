@@ -37,12 +37,13 @@ export function parseLink(pasted) {
 
 export const seasonLink=(site,season)=>site+"/s/"+season;
 
-/** This club's games without a result, in the order of the schedule. Leaves out playoff games that are not needed. */
+/** This club's games without a result: a series that has begun, then week by week. Leaves out playoff games that are not needed. */
 export function gamesToPlay(season,clubId) {
   const wins=(g,club)=>season.games.filter(x=>x.seriesId===g.seriesId && x.result &&
     (x.away===club ? x.result.away>x.result.home : x.home===club && x.result.home>x.result.away)).length;
   const over=g=>g.playoff && [g.away,g.home].some(club=>wins(g,club)>g.of/2);
-  const week=g=>Number.isInteger(g.week) ? g.week : g.playoff ? 2000 : 1000;
+  const begun=new Set(season.games.filter(g=>g.seriesId && g.result && (g.away===clubId || g.home===clubId)).map(g=>g.seriesId));
+  const week=g=>begun.has(g.seriesId) ? 0 : Number.isInteger(g.week) ? g.week : g.playoff ? 2000 : 1000;
   return season.games.filter(g=>!g.result && (g.away===clubId || g.home===clubId) && !over(g)).sort((a,b)=>week(a)-week(b));
 }
 

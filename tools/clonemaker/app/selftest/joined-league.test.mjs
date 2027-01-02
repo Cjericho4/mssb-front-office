@@ -328,7 +328,7 @@ test("lineups, results and moved games are told in plain words",async()=>{
   assert.deepEqual(await lines(s=>{ s.clubs[3].name="Somebody Else"; }),[]);
 });
 
-test("the next games follow the weeks and skip what a playoff does not need",()=>{
+test("the next games finish a series, follow the weeks and skip what a playoff does not need",()=>{
   const game=(id,more)=>({id,away:own,home:rival,...more});
   const s={games:[game("f",{week:"Floating"}),game("b",{week:2}),game("a",{week:1}),game("x",{week:1,away:season.id}),
     game("p1",{playoff:true,week:"Floating",seriesId:"s",of:3,result:{away:1,home:0}}),
@@ -336,5 +336,5 @@ test("the next games follow the weeks and skip what a playoff does not need",()=
     game("p3",{playoff:true,week:"Floating",seriesId:"s",of:3})]};
   assert.deepEqual(gamesToPlay(s,own).map(g=>g.id),["a","b","f"]);
   s.games[5].result={away:0,home:1};
-  assert.deepEqual(gamesToPlay(s,own).map(g=>g.id),["a","b","f","p3"]);
+  assert.deepEqual(gamesToPlay(s,own).map(g=>g.id),["p3","a","b","f"]);
 });

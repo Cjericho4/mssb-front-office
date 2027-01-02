@@ -1,0 +1,15 @@
+.sc-list, .sc-list > .sd-detail { gap:10px; }
+.sc-check summary { display:flex; gap:10px; align-items:baseline; cursor:pointer; }
+.sc-check summary::-webkit-details-marker { display:none; }
+.sc-check summary::before { content:"▸"; color:var(--ink-2); }
+.sc-check details[open] > summary::before { content:"▾"; }
+.sc-head { display:grid; gap:4px; min-width:0; }
+.sc-list { margin-top:12px; }
+.league-manager .sc-row { flex-wrap:nowrap; align-items:flex-start; justify-content:flex-start; padding:12px 14px; }
+.sc-row .lm-cardtext { flex:1; font-size:14px; }
+.sc-row code { font:12px/1.4 var(--mono); overflow-wrap:anywhere; user-select:text; }
+.sc-state { flex:none; width:112px; padding:4px 8px; border-radius:6px; font-size:12px; text-align:center; background:var(--ice-soft); color:#132c47; }
+.sc-ready { background:#d5f4e7; color:#0f5744; }
+.sc-todo { background:#ffe4df; color:#921e13; }
+.sc-unsure { background:#ffedcd; color:#673d0c; }
+.sc-check textarea { width:100%; font:13px/1.5 Inter,sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--rule); border-radius:7px; padding:9px 12px; }
