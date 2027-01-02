@@ -10,36 +10,36 @@ import {positions} from "./rio-roster.mjs";
 import {openSeasons} from "./league-store.mjs";
 import {backupNote, club, createSeason, recordGame, saveClub, schedule, standings, totals, trade, validateBook} from "./league-book.mjs";
 
-function tag(type, text="", cls="") {
+export function tag(type, text="", cls="") {
   const node = document.createElement(type);
   if (text !== "") node.textContent = text;
   node.className = cls;
   return node;
 }
-function group(cls, ...nodes) {
+export function group(cls, ...nodes) {
   const node = tag("div","",cls);
   node.append(...nodes);
   return node;
 }
-function field(name, control) {
+export function field(name, control) {
   const label = tag("label",name);
   label.append(control);
   return label;
 }
-function input(value="", max=64) {
+export function input(value="", max=64) {
   const node = tag("input");
   node.type = "text";
   node.maxLength = max;
   node.value = value;
   return node;
 }
-function picker(items, value) {
+export function picker(items, value) {
   const node = tag("select");
   for (const [id,label] of items) node.add(new Option(label,id));
   if (value !== undefined) node.value = value;
   return node;
 }
-function crest(info) {
+export function crest(info) {
   const node = tag("span",info.abbreviation,"lm-crest");
   node.style.backgroundColor = info.primaryColor;
   node.style.borderColor = info.secondaryColor;
@@ -47,7 +47,7 @@ function crest(info) {
   node.style.color = rgb[0]*.299 + rgb[1]*.587 + rgb[2]*.114 > 150 ? "#0e1827" : "#fff";
   return node;
 }
-function table(headings, rows) {
+export function table(headings, rows) {
   const node = tag("table");
   const head = node.createTHead().insertRow();
   for (const h of headings) head.append(tag("th",h));
@@ -59,7 +59,7 @@ function table(headings, rows) {
   return group("lm-table",node);
 }
 
-export async function openManager({names,teams,side,validateTeam,invoke,loadTeam,loadMatchup}) {
+export async function openManager({names,teams,side,validateTeam,invoke,loadTeam,loadMatchup,openMyLeague}) {
   const store = await openSeasons();
   const dialog = tag("dialog","","league-manager");
   dialog.setAttribute("aria-label","League manager");
@@ -409,6 +409,7 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
           label,r.games,r.ab,r.hits,r.hr,r.rbi,r.walks,r.outs,r.strikeouts];
       })));
   }
+  const myLeague=()=>button("My league",()=>{dialog.close();return openMyLeague();});
   function go(tab) {view=tab;draw();}
   function selectClub(id) {chosen=id;draw();}
   async function createDemo() {
@@ -424,13 +425,14 @@ export async function openManager({names,teams,side,validateTeam,invoke,loadTeam
       files,prompt,commit,draw,invoke,add,validateTeam,selectClub,go,feedStatus,showFeed};
     header.replaceChildren(tag("strong","Front Office"),tag("span","Saved on this device"),button("Back to editor",()=>dialog.close()));
     rail.replaceChildren(button("+ New season",newSeason,"lm-new"),files("Restore backup…",1,restore),
-      files("Open matchup…",1,([doc])=>receiveMatchup(ctx,doc)),feedControls);
+      files("Open matchup…",1,([doc])=>receiveMatchup(ctx,doc)),myLeague(),feedControls);
     if (!book) {
       page.append(group("sd-welcome",tag("small","ALL-STAR  /  SEASON SETUP"),tag("h2","From draft night to game day"),
         tag("p","Save the draft once. Change the batting order, make trades and keep each player’s record with them."),
         group("lm-actions",button("Create your first season",newSeason,"lm-primary"),button("Try an exhibition",createDemo))),
         tag("h3","Already have a draft?"),draftTools(),
-        tag("h3","Playing a scheduled game?"),tag("p","Open the organizer’s Matchup.json. Check your lineup, add your local artwork and compare the pack with the other streamer."));
+        tag("h3","Playing a scheduled game?"),tag("p","Open the organizer’s Matchup.json. Check your lineup, add your local artwork and compare the pack with the other streamer."),
+        tag("h3","Playing in somebody else’s league?"),tag("p","Open My league. Paste the address of the league’s website and pick your club."),myLeague());
       return;
     }
     const seasons = picker(list.map(s=>[s.id,s.name]),storeKey);

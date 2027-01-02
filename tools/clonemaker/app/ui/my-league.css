@@ -1,0 +1,11 @@
+.ml-head { display:grid; gap:12px; width:100%; }
+.ml-head .sd-info span { font-weight:600; }
+.ml-join { display:flex; flex-wrap:wrap; gap:10px; align-items:end; width:100%; max-width:640px; }
+.ml-join label { flex:1 1 300px; }
+.ml-alert { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; width:100%; }
+.ml-head .st-alert { width:100%; }
+.league-manager .ml-news { display:block; }
+.ml-news ul { margin:8px 0 0; padding-left:20px; overflow-wrap:anywhere; }
+.ml-own { background:var(--ice-soft); color:#132c47; }
+.my-league .lm-rail .lm-cardtext { gap:2px; }
+.my-league .lm-rail .lm-cardtext small { margin:0; }

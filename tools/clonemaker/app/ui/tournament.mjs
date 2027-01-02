@@ -1,4 +1,5 @@
 import {openManager} from "./league-manager.mjs";
+import {openMyLeague} from "./my-league.mjs";
 import {leagueGameFormat, nativeGameFormat, nativeArtwork, nativeDraftIssue, playerBuildMode, leagueFormat, enroll, newId, validateLeague, kits, validateUniforms, updateUniform, jerseySources, hasJersey, setJersey} from "./league.mjs";
 import {sides, positions, captainSlots, moveBatter, swapFieldPosition} from "./rio-roster.mjs";
 import {loadDraft, saveDraft} from "./game-plan-draft.mjs";
@@ -386,7 +387,7 @@ function makeToolbar() {
       side = which;
       draw();
     },
-    loadMatchup:replaceMatchup,
+    loadMatchup:replaceMatchup,openMyLeague:()=>openMyLeague({invoke}),
   })), "league-open");
   toolbar.append(leagues);
   if (mode === "tournament") toolbar.append(libraryPicker());
@@ -1265,6 +1266,9 @@ document.querySelector("[data-open-league]").onclick = async event => {
   if (busy || chooser.open) return;
   await openMode("plan",event.currentTarget);
   if (initialized) dialog.querySelector(".league-open")?.click();
+};
+document.querySelector("[data-open-my-league]").onclick = () => {
+  if (!busy && !chooser.open) openMyLeague({invoke});
 };
 for (const trigger of document.querySelectorAll("[data-open-tournament],[data-open-plan]")) {
   trigger.onclick = () => trigger.hasAttribute("data-open-plan") ? enterGamePlan(trigger) : openMode("tournament", trigger);
