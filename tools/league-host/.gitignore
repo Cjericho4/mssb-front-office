@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+# Your own season files never belong in this public folder.
+*.season.json

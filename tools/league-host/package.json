@@ -1,0 +1,35 @@
+{
+  "name": "front-office-league-site",
+  "version": "0.1.0",
+  "description": "A small website for one baseball league: standings, schedule, results, rosters and player stats. Made for Front Office.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wrangler": "4.177.0"
+  },
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "test": "node --test test/*.test.mjs",
+    "example": "node scripts/example-season.mjs",
+    "sync-rules": "node scripts/sync-rules.mjs"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "The database that holds the published seasons. Create a new one."
+      },
+      "PUBLISH_KEY": {
+        "description": "The secret password for publishing. Make up a **new** one of at least 24 characters, for example with a password manager. Keep a copy. Do not keep the example text."
+      }
+    }
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}
